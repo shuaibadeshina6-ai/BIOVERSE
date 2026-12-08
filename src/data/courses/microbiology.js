@@ -938,7 +938,7 @@ export const microbiologyCourses = [
     ]
   ),
 
-  // ======================================================  createCourse(
+    createCourse(
     "MIC401",
     "Advanced Medical Microbiology",
     "400L",
