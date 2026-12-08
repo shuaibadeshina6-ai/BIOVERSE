@@ -326,7 +326,7 @@ export const microbiologyCourses = [
     ]
   ),
 
-  // ======================================================  createCourse(
+    createCourse(
     "MIC201",
     "Microbial Diversity",
     "200L",
