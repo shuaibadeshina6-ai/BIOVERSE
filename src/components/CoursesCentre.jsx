@@ -7,15 +7,16 @@ import {
   ChevronRight,
   X,
   Layers,
-  Microscope,
-  Dna,
-  FlaskConical,
-  Activity,
-  Atom,
   Bookmark,
   CheckCircle2,
-  Filter,
 } from "lucide-react";
+
+import {
+  courseCatalogue,
+  disciplineOptions,
+} from "../data/courseCatalogue.js";
+
+const courses = courseCatalogue;
 
 const levels = [
   "All Levels",
@@ -23,316 +24,12 @@ const levels = [
   "200L",
   "300L",
   "400L",
-  "Postgraduate",
-  "Masters",
+  "500L–600L",
   "PhD",
 ];
 
-const disciplines = [
-  "All Disciplines",
-  "Microbiology",
-  "Biochemistry",
-  "Botany",
-  "Zoology",
-  "Genetics",
-  "Biotechnology",
-  "Anatomy",
-  "Physiology",
-  "Ecology",
-  "Cell Biology",
-];
-
-const courses = [
-  {
-    id: "MIC101",
-    title: "Introduction to Microbiology",
-    discipline: "Microbiology",
-    level: "100L",
-    semester: "First Semester",
-    duration: "8 weeks",
-    difficulty: "Beginner",
-    icon: Microscope,
-    description:
-      "Explore microorganisms, their characteristics, classification, distribution and importance in everyday life.",
-    objectives: [
-      "Define microbiology and explain its scope.",
-      "Identify major groups of microorganisms.",
-      "Explain the history and development of microbiology.",
-      "Describe the importance of microorganisms.",
-    ],
-    modules: [
-      "Introduction and history of microbiology",
-      "The microbial world",
-      "Classification of microorganisms",
-      "Microbial structure and organisation",
-      "Microorganisms and human life",
-      "Introduction to microbial ecology",
-    ],
-  },
-  {
-    id: "BCH101",
-    title: "Fundamentals of Biochemistry",
-    discipline: "Biochemistry",
-    level: "100L",
-    semester: "First Semester",
-    duration: "10 weeks",
-    difficulty: "Beginner",
-    icon: FlaskConical,
-    description:
-      "Understand the chemical foundations of life, biological molecules and the principles governing cellular chemistry.",
-    objectives: [
-      "Explain the chemical basis of life.",
-      "Identify major biological macromolecules.",
-      "Describe the properties of water and buffers.",
-      "Explain basic biochemical reactions.",
-    ],
-    modules: [
-      "Chemistry of living systems",
-      "Water, pH and biological buffers",
-      "Carbohydrates",
-      "Lipids",
-      "Proteins and amino acids",
-      "Nucleic acids",
-    ],
-  },
-  {
-    id: "BOT101",
-    title: "General Botany",
-    discipline: "Botany",
-    level: "100L",
-    semester: "First Semester",
-    duration: "8 weeks",
-    difficulty: "Beginner",
-    icon: Activity,
-    description:
-      "Study the basic principles of plant science, including plant structure, classification and life processes.",
-    objectives: [
-      "Describe the characteristics of plants.",
-      "Identify major plant groups.",
-      "Explain basic plant structures.",
-      "Discuss the importance of plants.",
-    ],
-    modules: [
-      "Introduction to plant science",
-      "Plant classification",
-      "Plant cells and tissues",
-      "Roots, stems and leaves",
-      "Plant reproduction",
-      "Introduction to plant ecology",
-    ],
-  },
-  {
-    id: "ZOO101",
-    title: "Principles of Zoology",
-    discipline: "Zoology",
-    level: "100L",
-    semester: "First Semester",
-    duration: "8 weeks",
-    difficulty: "Beginner",
-    icon: Activity,
-    description:
-      "Explore animal diversity, organisation, classification and the fundamental principles of animal biology.",
-    objectives: [
-      "Explain the scope of zoology.",
-      "Classify major animal groups.",
-      "Describe levels of animal organisation.",
-      "Explain the importance of animal diversity.",
-    ],
-    modules: [
-      "Introduction to zoology",
-      "Animal classification",
-      "Animal body organisation",
-      "Invertebrate diversity",
-      "Vertebrate diversity",
-      "Animal adaptation",
-    ],
-  },
-  {
-    id: "BIO201",
-    title: "Cell Biology",
-    discipline: "Cell Biology",
-    level: "200L",
-    semester: "Second Semester",
-    duration: "10 weeks",
-    difficulty: "Intermediate",
-    icon: Atom,
-    description:
-      "Investigate the structure, organisation and functions of cells, including cellular communication and division.",
-    objectives: [
-      "Explain cell theory.",
-      "Compare prokaryotic and eukaryotic cells.",
-      "Describe organelle functions.",
-      "Explain the cell cycle and cell division.",
-    ],
-    modules: [
-      "Cell theory and cell organisation",
-      "Cell membranes",
-      "Cell organelles",
-      "Transport across membranes",
-      "Cell signalling",
-      "Mitosis and meiosis",
-    ],
-  },
-  {
-    id: "GEN201",
-    title: "Principles of Genetics",
-    discipline: "Genetics",
-    level: "200L",
-    semester: "First Semester",
-    duration: "10 weeks",
-    difficulty: "Intermediate",
-    icon: Dna,
-    description:
-      "Study heredity, genetic variation, Mendelian principles and the molecular basis of inheritance.",
-    objectives: [
-      "Explain fundamental genetic principles.",
-      "Solve basic Mendelian inheritance problems.",
-      "Describe chromosome structure.",
-      "Explain genetic variation.",
-    ],
-    modules: [
-      "Introduction to genetics",
-      "Mendelian inheritance",
-      "Chromosomes and genes",
-      "Extensions of Mendelian genetics",
-      "Linkage and crossing over",
-      "Mutation and variation",
-    ],
-  },
-  {
-    id: "MIC301",
-    title: "Medical Microbiology",
-    discipline: "Microbiology",
-    level: "300L",
-    semester: "First Semester",
-    duration: "12 weeks",
-    difficulty: "Advanced",
-    icon: Microscope,
-    description:
-      "Explore microorganisms associated with human diseases, mechanisms of infection, diagnosis and prevention.",
-    objectives: [
-      "Explain the relationship between microbes and disease.",
-      "Describe mechanisms of microbial pathogenicity.",
-      "Discuss principles of laboratory diagnosis.",
-      "Explain infection prevention and control.",
-    ],
-    modules: [
-      "Introduction to medical microbiology",
-      "Host-microbe interactions",
-      "Bacterial pathogens",
-      "Viral pathogens",
-      "Fungal and parasitic diseases",
-      "Principles of laboratory diagnosis",
-      "Antimicrobial resistance",
-    ],
-  },
-  {
-    id: "BCH301",
-    title: "Metabolic Biochemistry",
-    discipline: "Biochemistry",
-    level: "300L",
-    semester: "Second Semester",
-    duration: "12 weeks",
-    difficulty: "Advanced",
-    icon: FlaskConical,
-    description:
-      "Understand the interconnected metabolic pathways responsible for energy production and biomolecule synthesis.",
-    objectives: [
-      "Explain major metabolic pathways.",
-      "Describe ATP production.",
-      "Compare anabolic and catabolic processes.",
-      "Analyse metabolic regulation.",
-    ],
-    modules: [
-      "Introduction to metabolism",
-      "Glycolysis",
-      "Citric acid cycle",
-      "Oxidative phosphorylation",
-      "Lipid metabolism",
-      "Amino acid metabolism",
-      "Metabolic integration",
-    ],
-  },
-  {
-    id: "BIO401",
-    title: "Molecular Biology",
-    discipline: "Genetics",
-    level: "400L",
-    semester: "First Semester",
-    duration: "12 weeks",
-    difficulty: "Advanced",
-    icon: Dna,
-    description:
-      "Examine the molecular mechanisms of DNA replication, gene expression, transcription and translation.",
-    objectives: [
-      "Explain DNA replication mechanisms.",
-      "Describe transcription and translation.",
-      "Discuss gene regulation.",
-      "Understand molecular techniques.",
-    ],
-    modules: [
-      "DNA structure and organisation",
-      "DNA replication",
-      "Transcription",
-      "RNA processing",
-      "Translation",
-      "Gene regulation",
-      "Molecular biology techniques",
-    ],
-  },
-  {
-    id: "BIO501",
-    title: "Advanced Research Methods in Biology",
-    discipline: "Biotechnology",
-    level: "Masters",
-    semester: "Research",
-    duration: "12 weeks",
-    difficulty: "Advanced",
-    icon: BookOpen,
-    description:
-      "Develop advanced skills in biological research design, scientific methods, data interpretation and academic writing.",
-    objectives: [
-      "Design a scientific research project.",
-      "Evaluate research methodologies.",
-      "Interpret scientific data.",
-      "Prepare academic research reports.",
-    ],
-    modules: [
-      "Research philosophy and design",
-      "Literature review",
-      "Sampling and experimental design",
-      "Research ethics",
-      "Biological data analysis",
-      "Scientific writing and presentation",
-    ],
-  },
-  {
-    id: "BIO601",
-    title: "Advanced Molecular Research",
-    discipline: "Biotechnology",
-    level: "PhD",
-    semester: "Research",
-    duration: "Flexible",
-    difficulty: "Research",
-    icon: Atom,
-    description:
-      "Explore advanced molecular research approaches, critical analysis of scientific literature and independent investigation.",
-    objectives: [
-      "Critically evaluate molecular research.",
-      "Develop an independent research question.",
-      "Assess experimental approaches.",
-      "Communicate original scientific findings.",
-    ],
-    modules: [
-      "Advanced molecular research concepts",
-      "Critical literature evaluation",
-      "Research hypothesis development",
-      "Advanced experimental design",
-      "Research data interpretation",
-      "Thesis development and publication",
-    ],
-  },
-];
+const normalizeLevel = (level = "") =>
+  level.toLowerCase().replace(/[–—-]/g, "").replace(/\s/g, "");
 
 export default function CoursesCentre() {
   const [query, setQuery] = useState("");
@@ -348,7 +45,7 @@ export default function CoursesCentre() {
     return courses.filter((course) => {
       const matchesLevel =
         selectedLevel === "All Levels" ||
-        course.level === selectedLevel;
+        normalizeLevel(course.level) === normalizeLevel(selectedLevel);
 
       const matchesDiscipline =
         selectedDiscipline === "All Disciplines" ||
@@ -356,10 +53,10 @@ export default function CoursesCentre() {
 
       const matchesSearch =
         !search ||
-        course.title.toLowerCase().includes(search) ||
-        course.discipline.toLowerCase().includes(search) ||
-        course.id.toLowerCase().includes(search) ||
-        course.description.toLowerCase().includes(search);
+        course.title?.toLowerCase().includes(search) ||
+        course.discipline?.toLowerCase().includes(search) ||
+        course.id?.toLowerCase().includes(search) ||
+        course.description?.toLowerCase().includes(search);
 
       return matchesLevel && matchesDiscipline && matchesSearch;
     });
@@ -371,6 +68,12 @@ export default function CoursesCentre() {
         ? previous.filter((item) => item !== id)
         : [...previous, id]
     );
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setSelectedLevel("All Levels");
+    setSelectedDiscipline("All Disciplines");
   };
 
   return (
@@ -605,6 +308,10 @@ export default function CoursesCentre() {
           border-radius: 16px;
         }
 
+        .cc-empty button {
+          margin: 12px auto 0;
+        }
+
         .cc-modal-backdrop {
           position: fixed;
           inset: 0;
@@ -616,7 +323,7 @@ export default function CoursesCentre() {
         }
 
         .cc-modal {
-          width: min(100%, 600px);
+          width: min(100%, 650px);
           max-height: 88vh;
           overflow-y: auto;
           background: white;
@@ -641,7 +348,7 @@ export default function CoursesCentre() {
 
         .cc-modal h2 {
           font-size: 24px;
-          margin: 12px 0;
+          margin: 12px 35px 12px 0;
         }
 
         .cc-modal p {
@@ -659,7 +366,7 @@ export default function CoursesCentre() {
           display: flex;
           gap: 10px;
           align-items: flex-start;
-          padding: 12px 0;
+          padding: 13px 0;
           border-bottom: 1px solid #edf2ee;
           color: #4f6b5e;
           font-size: 13px;
@@ -668,6 +375,17 @@ export default function CoursesCentre() {
         .cc-module svg {
           color: #16835d;
           flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .cc-module ul {
+          margin-top: 8px;
+          padding-left: 18px;
+        }
+
+        .cc-module li {
+          margin-bottom: 6px;
+          line-height: 1.6;
         }
 
         .cc-objective {
@@ -696,18 +414,32 @@ export default function CoursesCentre() {
         }
 
         @media (max-width: 600px) {
-          .cc-hero { padding: 23px; }
-          .cc-select { flex: 1; }
-          .cc-grid { grid-template-columns: 1fr; }
+          .cc-hero {
+            padding: 23px;
+          }
+
+          .cc-select {
+            flex: 1;
+          }
+
+          .cc-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .cc-modal {
+            padding: 22px;
+          }
         }
       `}</style>
       <div className="cc-hero">
         <div className="cc-eyebrow">BIOVERSE LEARNING SYSTEM</div>
+
         <h1>Courses Centre</h1>
+
         <p>
           Discover structured courses across the Life Sciences.
           Build your knowledge from undergraduate foundations
-          to advanced postgraduate research.
+          to advanced postgraduate and doctoral research.
         </p>
 
         <div className="cc-summary">
@@ -715,13 +447,15 @@ export default function CoursesCentre() {
             <BookOpen size={15} />
             {courses.length} Courses
           </span>
+
           <span>
             <GraduationCap size={15} />
-            Undergraduate to PhD
+            100L to PhD
           </span>
+
           <span>
             <Layers size={15} />
-            Multiple Disciplines
+            {disciplineOptions.length - 1} Disciplines
           </span>
         </div>
       </div>
@@ -729,6 +463,7 @@ export default function CoursesCentre() {
       <div className="cc-toolbar">
         <div className="cc-search">
           <Search size={18} color="#82968a" />
+
           <input
             type="search"
             placeholder="Search courses, codes or disciplines..."
@@ -758,7 +493,7 @@ export default function CoursesCentre() {
           }
           aria-label="Filter by discipline"
         >
-          {disciplines.map((discipline) => (
+          {disciplineOptions.map((discipline) => (
             <option key={discipline} value={discipline}>
               {discipline}
             </option>
@@ -768,6 +503,7 @@ export default function CoursesCentre() {
 
       <div className="cc-section-heading">
         <h2>Explore Courses</h2>
+
         <span>
           {filteredCourses.length} result
           {filteredCourses.length !== 1 ? "s" : ""}
@@ -784,7 +520,7 @@ export default function CoursesCentre() {
               <article className="cc-card" key={course.id}>
                 <div className="cc-card-top">
                   <div className="cc-icon">
-                    <Icon size={21} />
+                    {Icon ? <Icon size={21} /> : <BookOpen size={21} />}
                   </div>
 
                   <button
@@ -838,17 +574,15 @@ export default function CoursesCentre() {
         <div className="cc-empty">
           <Search size={30} />
           <h3>No courses found</h3>
+
           <p>
             Try another search term or adjust your filters.
           </p>
+
           <button
             type="button"
             className="cc-details"
-            onClick={() => {
-              setQuery("");
-              setSelectedLevel("All Levels");
-              setSelectedDiscipline("All Disciplines");
-            }}
+            onClick={clearFilters}
           >
             Clear filters
           </button>
@@ -888,9 +622,11 @@ export default function CoursesCentre() {
               <span className="cc-tag">
                 {selectedCourse.level}
               </span>
+
               <span className="cc-tag">
                 {selectedCourse.semester}
               </span>
+
               <span className="cc-tag">
                 {selectedCourse.difficulty}
               </span>
@@ -900,29 +636,45 @@ export default function CoursesCentre() {
 
             <h3>Learning Objectives</h3>
 
-            {selectedCourse.objectives.map((objective, index) => (
-              <div className="cc-objective" key={index}>
-                <CheckCircle2 size={16} />
-                <span>{objective}</span>
-              </div>
-            ))}
+            {(selectedCourse.objectives || []).map(
+              (objective, index) => (
+                <div className="cc-objective" key={index}>
+                  <CheckCircle2 size={16} />
+                  <span>{objective}</span>
+                </div>
+              )
+            )}
 
             <h3>Course Modules</h3>
 
-            {selectedCourse.modules.map((module, index) => (
-              <div className="cc-module" key={index}>
-                <BookOpen size={16} />
-                <span>
-                  <strong>Module {index + 1}:</strong> {module}
-                </span>
-              </div>
-            ))}
+            {(selectedCourse.moduleDetails || []).map(
+              (module, index) => (
+                <div className="cc-module" key={index}>
+                  <BookOpen size={16} />
+
+                  <span>
+                    <strong>
+                      Module {index + 1}: {module.title}
+                    </strong>
+
+                    <ul>
+                      {(module.topics || []).map(
+                        (topic, topicIndex) => (
+                          <li key={topicIndex}>{topic}</li>
+                        )
+                      )}
+                    </ul>
+                  </span>
+                </div>
+              )
+            )}
 
             <div className="cc-notice">
-              This course catalogue is currently a learning
-              foundation. Enrolment, lesson delivery, assessments
-              and progress tracking will be connected in subsequent
-              development stages.
+              This is a proposed academic curriculum for BIOVERSE.
+              Course outlines are being developed into detailed
+              lessons, scientific illustrations, practical activities,
+              revision exercises and assessments. Course structures
+              may be adapted to institutional requirements.
             </div>
           </div>
         </div>
