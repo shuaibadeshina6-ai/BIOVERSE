@@ -168,7 +168,6 @@ export const zoologyCourses = [
     ],
     ["Begon, Townsend and Harper — Ecology: From Individuals to Ecosystems", "Krebs — Ecology", "Alcock — Animal Behavior: An Evolutionary Approach", "Campbell et al. — Biology"]
   ),
-];
   createCourse(
     "ZOO 201",
     "Invertebrate Zoology I: Lower Invertebrates",
