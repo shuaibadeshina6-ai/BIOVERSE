@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import Dashboard from "./components/Dashboard.jsx";
+import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
 
 import "./styles/app.css";
 
@@ -191,6 +192,9 @@ function App() {
                       activePage === item.name ? "active" : ""
                     }`}
                     onClick={() => navigate(item.name)}
+                    aria-current={
+                      activePage === item.name ? "page" : undefined
+                    }
                   >
                     <Icon size={18} />
 
@@ -304,6 +308,10 @@ function App() {
               searchQuery={searchQuery}
               modules={modules}
             />
+
+          ) : activePage === "Disciplines" ? (
+
+            <DisciplinesCentre />
 
           ) : activeModule ? (
 
