@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+
 import {
   LayoutDashboard,
   BookOpen,
@@ -27,6 +28,9 @@ import {
 
 import Dashboard from "./components/Dashboard.jsx";
 import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
+import CoursesCentre from "./components/CoursesCentre.jsx";
+import LearningCentre from "./components/LearningCentre.jsx";
+import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
 
 import "./styles/app.css";
 
@@ -166,9 +170,11 @@ function App() {
 
     if (!query) return [];
 
-    return searchablePages.filter((page) =>
-      page.name.toLowerCase().includes(query)
-    ).slice(0, 8);
+    return searchablePages
+      .filter((page) =>
+        page.name.toLowerCase().includes(query)
+      )
+      .slice(0, 8);
   }, [searchQuery]);
 
   const handleSearchKeyDown = (event) => {
@@ -192,8 +198,6 @@ function App() {
 
   return (
     <div className="app-layout">
-
-      {/* SEARCH DROPDOWN STYLES */}
 
       <style>{`
         .global-search {
@@ -575,6 +579,18 @@ function App() {
           ) : activePage === "Disciplines" ? (
 
             <DisciplinesCentre />
+
+          ) : activePage === "Courses" ? (
+
+            <CoursesCentre />
+
+          ) : activePage === "Learning Centre" ? (
+
+            <LearningCentre />
+
+          ) : activePage === "Laboratory" ? (
+
+            <LaboratoryCentre />
 
           ) : activeModule ? (
 
