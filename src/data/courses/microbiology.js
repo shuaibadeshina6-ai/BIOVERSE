@@ -1642,7 +1642,8 @@ export const microbiologyCourses = [
       "Mahon, Lehman and Manuselis — Textbook of Diagnostic Microbiology",
       "Tille — Bailey and Scott's Diagnostic Microbiology",
     ]
-  ),  createCourse(
+  ),  
+createCourse(
     "MIC401",
     "Advanced Medical Microbiology",
     "400L",
