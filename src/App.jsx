@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   LayoutDashboard,
   BookOpen,
@@ -21,6 +21,8 @@ import {
   Compass,
   UserCircle,
   Activity,
+  ArrowRight,
+  Command,
 } from "lucide-react";
 
 import Dashboard from "./components/Dashboard.jsx";
@@ -122,22 +124,197 @@ const modules = [
   },
 ];
 
+const searchablePages = [
+  ...navigation.flatMap((group) =>
+    group.items.map((item) => ({
+      name: item.name,
+      icon: item.icon,
+      group: group.title,
+    }))
+  ),
+  {
+    name: "Account",
+    icon: UserCircle,
+    group: "PERSONAL",
+  },
+  {
+    name: "Settings",
+    icon: Settings,
+    group: "PERSONAL",
+  },
+];
+
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const navigate = (page) => {
     setActivePage(page);
     setSidebarOpen(false);
+    setSearchOpen(false);
+    setSearchQuery("");
   };
 
   const activeModule = modules.find(
     (module) => module.page === activePage
   );
 
+  const searchResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) return [];
+
+    return searchablePages.filter((page) =>
+      page.name.toLowerCase().includes(query)
+    ).slice(0, 8);
+  }, [searchQuery]);
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+
+      if (searchResults.length > 0) {
+        navigate(searchResults[0].name);
+      }
+    }
+
+    if (event.key === "Escape") {
+      setSearchOpen(false);
+      setSearchQuery("");
+    }
+  };
+
+  const handleSearchResult = (page) => {
+    navigate(page);
+  };
+
   return (
     <div className="app-layout">
+
+      {/* SEARCH DROPDOWN STYLES */}
+
+      <style>{`
+        .global-search {
+          position: relative;
+        }
+
+        .global-search input {
+          min-width: 0;
+        }
+
+        .global-search-results {
+          position: absolute;
+          top: calc(100% + 12px);
+          right: 0;
+          width: min(340px, 85vw);
+          max-height: 390px;
+          overflow-y: auto;
+          background: #ffffff;
+          border: 1px solid #e1ebe5;
+          border-radius: 14px;
+          box-shadow: 0 15px 40px rgba(20, 50, 35, 0.14);
+          padding: 10px;
+          z-index: 999;
+        }
+
+        .global-search-heading {
+          padding: 9px 10px;
+          color: #82948a;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1.2px;
+        }
+
+        .global-search-result {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 11px 10px;
+          border: none;
+          background: transparent;
+          border-radius: 9px;
+          text-align: left;
+          cursor: pointer;
+          color: #244b3c;
+        }
+
+        .global-search-result:hover,
+        .global-search-result:focus {
+          background: #edf7f0;
+          outline: none;
+        }
+
+        .global-search-result-icon {
+          width: 34px;
+          height: 34px;
+          display: grid;
+          place-items: center;
+          border-radius: 9px;
+          background: #e8f4ec;
+          color: #16835d;
+          flex-shrink: 0;
+        }
+
+        .global-search-result-text {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .global-search-result-text strong {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .global-search-result-text small {
+          display: block;
+          margin-top: 3px;
+          color: #899a90;
+          font-size: 10px;
+        }
+
+        .global-search-result-arrow {
+          color: #9aaba1;
+        }
+
+        .global-search-empty {
+          padding: 22px 12px;
+          text-align: center;
+          color: #82948a;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .global-search-footer {
+          border-top: 1px solid #edf2ee;
+          margin-top: 6px;
+          padding: 10px;
+          color: #91a097;
+          font-size: 10px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .search-clear-button {
+          border: none;
+          background: transparent;
+          color: #82948a;
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          padding: 4px;
+        }
+
+        @media (max-width: 600px) {
+          .global-search-results {
+            right: -65px;
+          }
+        }
+      `}</style>
 
       {/* SIDEBAR */}
 
@@ -182,7 +359,6 @@ function App() {
               </p>
 
               {group.items.map((item) => {
-
                 const Icon = item.icon;
 
                 return (
@@ -205,7 +381,6 @@ function App() {
                     )}
                   </button>
                 );
-
               })}
 
             </div>
@@ -264,17 +439,100 @@ function App() {
 
           <div className="topbar-right">
 
+            {/* GLOBAL SEARCH */}
+
             <div className="global-search">
+
               <Search size={17} />
 
               <input
                 type="search"
                 placeholder="Search BIOVERSE..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={handleSearchKeyDown}
+                aria-label="Search BIOVERSE sections"
+                aria-expanded={searchOpen}
+                aria-controls="global-search-results"
               />
 
-              <span className="search-shortcut">/</span>
+              {searchQuery && (
+                <button
+                  className="search-clear-button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchOpen(true);
+                  }}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
+
+              {!searchQuery && (
+                <span className="search-shortcut">/</span>
+              )}
+
+              {searchOpen && searchQuery.trim() && (
+                <div
+                  className="global-search-results"
+                  id="global-search-results"
+                >
+
+                  <div className="global-search-heading">
+                    SEARCH RESULTS
+                  </div>
+
+                  {searchResults.length > 0 ? (
+                    searchResults.map((result) => {
+                      const Icon = result.icon;
+
+                      return (
+                        <button
+                          className="global-search-result"
+                          key={result.name}
+                          onClick={() =>
+                            handleSearchResult(result.name)
+                          }
+                        >
+                          <span className="global-search-result-icon">
+                            <Icon size={17} />
+                          </span>
+
+                          <span className="global-search-result-text">
+                            <strong>{result.name}</strong>
+                            <small>{result.group}</small>
+                          </span>
+
+                          <ArrowRight
+                            size={15}
+                            className="global-search-result-arrow"
+                          />
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="global-search-empty">
+                      <Search size={22} />
+                      <p>
+                        No matching BIOVERSE sections found.
+                        Try another keyword.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="global-search-footer">
+                    <Command size={12} />
+                    Press Enter to open the first result
+                  </div>
+
+                </div>
+              )}
+
             </div>
 
             <button
@@ -299,7 +557,12 @@ function App() {
 
         {/* PAGE CONTENT */}
 
-        <div className="page-content">
+        <div
+          className="page-content"
+          onClick={() => {
+            if (searchOpen) setSearchOpen(false);
+          }}
+        >
 
           {activePage === "Dashboard" ? (
 
@@ -364,7 +627,6 @@ function App() {
 /* MODULE PAGE */
 
 function ModulePage({ module }) {
-
   const Icon = module.icon;
 
   return (
