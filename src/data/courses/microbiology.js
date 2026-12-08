@@ -3251,6 +3251,6 @@ createCourse(
       "Committee on Publication Ethics — Core Practices",
       "Resnik — The Ethics of Science: An Introduction",
     ]
-  );
+  )
 
 ];
