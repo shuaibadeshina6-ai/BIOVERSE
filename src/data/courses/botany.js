@@ -611,7 +611,6 @@ export const botanyCourses = [
       "Ricklefs, R. E., & Relyea, R. The Economy of Nature.",
     ]
   ),
-];
 
   createCourse(
     "BOT 201",
