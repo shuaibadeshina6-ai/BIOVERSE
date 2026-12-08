@@ -39,96 +39,39 @@ export const LESSON_LEVELS = {
     depth: "Specialised",
     approach: "Advanced analysis, integration and problem solving.",
   },
-  "500L–600L": {
+  "500L-600L": {
     depth: "Postgraduate",
     approach: "Specialist knowledge, advanced methods and critical evaluation.",
   },
-  PhD: {
+  PHD: {
     depth: "Doctoral",
     approach: "Original research, critical literature analysis and scientific argumentation.",
   },
 };
 
-export const createLesson = ({
-  id,
-  courseCode,
-  discipline,
-  academicLevel,
-  title,
-  duration = 30,
-  learningObjectives = [],
-  keyConcepts = [],
-  detailedExplanation = [],
-  scientificMechanisms = [],
-  equationsAndFormulas = [],
-  scientificExamples = [],
-  realWorldApplications = [],
-  diagramsAndIllustrations = [],
-  commonMisconceptions = [],
-  revisionQuestions = [],
-  lessonSummary = [],
-  references = [],
-  advancedResearchMethods = [],
-  criticalLiteratureAnalysis = [],
-  researchDesign = [],
-  scientificArgumentation = [],
-  researchEthics = [],
-  originalResearchDevelopment = [],
-}) => {
-  const lesson = {
-    id,
-    courseCode,
-    discipline,
-    academicLevel,
-    title,
-    duration,
-    levelProfile: LESSON_LEVELS[academicLevel],
-    learningObjectives,
-    keyConcepts,
-    detailedExplanation,
-    scientificMechanisms,
-    equationsAndFormulas,
-    scientificExamples,
-    realWorldApplications,
-    diagramsAndIllustrations,
-    commonMisconceptions,
-    revisionQuestions,
-    lessonSummary,
-    references,
-  };
-
-  if (academicLevel === "PhD") {
-    Object.assign(lesson, {
-      advancedResearchMethods,
-      criticalLiteratureAnalysis,
-      researchDesign,
-      scientificArgumentation,
-      researchEthics,
-      originalResearchDevelopment,
-    });
-  }
-
-  return lesson;
-};
+export const createLesson = (data) => ({
+  ...data,
+  levelProfile: LESSON_LEVELS[data.academicLevel],
+});
 
 export const validateLesson = (lesson) => {
+  if (!lesson || typeof lesson !== "object") {
+    return { valid: false, missing: ["lesson"] };
+  }
+
   const missing = LESSON_SECTIONS.filter((section) => {
     const value = lesson[section];
-
-    return (
-      value === undefined ||
-      value === null ||
-      (Array.isArray(value) && value.length === 0)
-    );
+    return value == null ||
+      (Array.isArray(value) && value.length === 0) ||
+      (typeof value === "string" && !value.trim());
   });
 
-  if (lesson.academicLevel === "PhD") {
+  if (lesson.academicLevel === "PHD") {
     DOCTORAL_REQUIREMENTS.forEach((section) => {
       const value = lesson[section];
 
       if (
-        value === undefined ||
-        value === null ||
+        value == null ||
         (Array.isArray(value) && value.length === 0)
       ) {
         missing.push(section);
