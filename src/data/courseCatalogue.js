@@ -51,37 +51,55 @@ const rawCourses = [
   ...biochemistryCourses,
 ];
 
-const levelOrder = [
-  "100L",
-  "200L",
-  "300L",
-  "400L",
-  "500L–600L",
-  "PhD",
-];
+const normalizeLevel = (value = "") =>
+  value.toLowerCase().replace(/[–—-]/g, "").replace(/\s/g, "");
+
+const canonicalLevel = (value) => {
+  const match = ACADEMIC_LEVELS.find(
+    (level) =>
+      normalizeLevel(level.id) === normalizeLevel(value) ||
+      normalizeLevel(level.name) === normalizeLevel(value)
+  );
+
+  if (!match) return value;
+
+  if (match.id === "500L-600L") return "500L–600L";
+  if (match.id === "PHD") return "PhD";
+
+  return match.id;
+};
+
+const levelOrder = ACADEMIC_LEVELS.map((level) =>
+  canonicalLevel(level.id)
+);
 
 export const courseCatalogue = rawCourses
-  .map((course) => ({
-    ...course,
-    id: course.code,
-    level: course.academicLevel,
-    semester: "Structured curriculum",
-    duration: `${course.modules.length} modules`,
+  .map((course) => {
+    const academicLevel = canonicalLevel(course.academicLevel);
 
-    difficulty:
-      course.academicLevel === "100L"
-        ? "Foundation"
-        : course.academicLevel === "200L"
-          ? "Intermediate"
-          : course.academicLevel === "PhD"
-            ? "Doctoral research"
-            : "Advanced",
+    return {
+      ...course,
+      id: course.code,
+      level: academicLevel,
+      academicLevel,
+      semester: "Structured curriculum",
+      duration: `${course.modules.length} modules`,
 
-    icon: disciplineIcons[course.disciplineId] || Atom,
-    objectives: course.learningOutcomes,
-    moduleDetails: course.modules,
-    modules: course.modules.map((module) => module.title),
-  }))
+      difficulty:
+        academicLevel === "100L"
+          ? "Foundation"
+          : academicLevel === "200L"
+            ? "Intermediate"
+            : academicLevel === "PhD"
+              ? "Doctoral research"
+              : "Advanced",
+
+      icon: disciplineIcons[course.disciplineId] || Atom,
+      objectives: course.learningOutcomes,
+      moduleDetails: course.modules,
+      modules: course.modules.map((module) => module.title),
+    };
+  })
   .sort((a, b) => {
     return (
       levelOrder.indexOf(a.academicLevel) -
