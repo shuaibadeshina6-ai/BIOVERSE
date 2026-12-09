@@ -14,6 +14,10 @@ import { bioinformaticsCourses } from "./courses/bioinformatics.js";
 import mic101Lesson01 from "./lessons/microbiology/mic101-lesson-01.js";
 import mic101Lesson02 from "./lessons/microbiology/mic101-lesson-02.js";
 
+import {
+  generateCurriculumLessonBlueprints,
+} from "./lessonGenerationEngine.js";
+
 const allCourses = [
   ...microbiologyCourses,
   ...biochemistryCourses,
@@ -44,49 +48,41 @@ const detailedLessonMap = new Map(
   ])
 );
 
-export const lessonCatalogue = allCourses.flatMap((course) => {
-  const modules = course.modules || [];
+const lessonBlueprints =
+  generateCurriculumLessonBlueprints(allCourses);
 
-  return modules.flatMap((module, moduleIndex) => {
-    const moduleLessons = module.lessons || module.topics || [];
+export const lessonCatalogue = lessonBlueprints.map(
+  (blueprint) => {
+    const detailedLesson = detailedLessonMap.get(
+      `${normalize(blueprint.courseCode)}::${normalize(blueprint.title)}`
+    );
 
-    return moduleLessons.map((item, lessonIndex) => {
-      const title =
-        typeof item === "string" ? item : item.title;
+    return {
+      ...blueprint,
 
-      const detailedLesson = detailedLessonMap.get(
-        `${normalize(course.code)}::${normalize(title)}`
-      );
+      ...(detailedLesson || {}),
 
-      return {
-        id: detailedLesson?.id ||
-          `${normalize(course.code)}-module-${moduleIndex + 1}-lesson-${lessonIndex + 1}`,
+      id: detailedLesson?.id || blueprint.id,
 
-        courseCode: course.code,
-        courseTitle: course.title,
-        discipline: course.discipline,
-        academicLevel: course.academicLevel,
+      content:
+        detailedLesson?.content ||
+        blueprint.description ||
+        "",
 
-        moduleTitle: module.title,
-        moduleIndex,
-        lessonIndex,
+      duration:
+        detailedLesson?.duration ||
+        blueprint.duration,
 
-        title,
-        content:
-          typeof item === "string"
-            ? ""
-            : item.content || "",
+      isDetailed: Boolean(detailedLesson),
 
-        duration: detailedLesson?.duration || 30,
+      isGenerated: Boolean(detailedLesson),
 
-        isDetailed: Boolean(detailedLesson),
-
-        ...detailedLesson,
-      };
-    });
-  });
-});
-
+      generationStatus: detailedLesson
+        ? "complete"
+        : "blueprint",
+    };
+  }
+);
 export const getLessonsByCourse = (courseCode) =>
   lessonCatalogue.filter(
     (lesson) =>
@@ -114,15 +110,37 @@ export const getLessonByCourseAndTitle = (
       normalize(lesson.title) === normalize(title)
   );
 
+export const getLessonsByGenerationStatus = (status) =>
+  lessonCatalogue.filter(
+    (lesson) => lesson.generationStatus === status
+  );
+
 export const LESSON_CATALOGUE_STATS = {
   totalCourses: allCourses.length,
+
   totalLessons: lessonCatalogue.length,
+
   detailedLessons: lessonCatalogue.filter(
     (lesson) => lesson.isDetailed
   ).length,
-  outlineLessons: lessonCatalogue.filter(
-    (lesson) => !lesson.isDetailed
+
+  generatedLessons: lessonCatalogue.filter(
+    (lesson) => lesson.isGenerated
   ).length,
+
+  blueprintLessons: lessonCatalogue.filter(
+    (lesson) => lesson.generationStatus === "blueprint"
+  ).length,
+
+  lessonsByDiscipline: lessonCatalogue.reduce(
+    (result, lesson) => {
+      result[lesson.discipline] =
+        (result[lesson.discipline] || 0) + 1;
+
+      return result;
+    },
+    {}
+  ),
 };
 
 export default lessonCatalogue;
