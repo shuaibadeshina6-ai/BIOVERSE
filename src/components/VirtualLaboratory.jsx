@@ -1,17 +1,17 @@
 import React, { useMemo, useState } from "react";
 import {
   Activity,
-  Beaker,
-  FlaskConical,
-  Microscope,
-  Search,
-  Play,
-  RotateCcw,
-  CheckCircle2,
   AlertTriangle,
   Atom,
   BarChart3,
+  Beaker,
+  CheckCircle2,
   ChevronRight,
+  FlaskConical,
+  Microscope,
+  Play,
+  RotateCcw,
+  Search,
 } from "lucide-react";
 
 import {
@@ -31,6 +31,488 @@ const icons = {
   experiments: Activity,
   analysis: BarChart3,
 };
+
+const styles = `
+.virtual-lab {
+  color: #173b32;
+  animation: vlFade .3s ease;
+}
+
+@keyframes vlFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.vl-hero {
+  padding: 30px;
+  border-radius: 22px;
+  background: linear-gradient(125deg, #123f32, #087b59);
+  color: white;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.vl-eyebrow {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  color: #a9e8c5;
+}
+
+.vl-hero h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  margin: 13px 0;
+}
+
+.vl-hero p {
+  max-width: 650px;
+  color: #d3eee0;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.vl-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.vl-hero-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d8f4e4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vl-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid #f1e4c4;
+  background: #fff9eb;
+  color: #80652f;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.vl-notice svg {
+  flex-shrink: 0;
+}
+
+.vl-heading {
+  margin-bottom: 17px;
+}
+
+.vl-heading h2 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+
+.vl-heading p {
+  font-size: 12px;
+  color: #809287;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.vl-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 13px;
+  margin-bottom: 28px;
+}
+
+.vl-category {
+  border: 1px solid #e0ebe4;
+  border-radius: 15px;
+  background: white;
+  padding: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition: .2s ease;
+  color: #244b3c;
+}
+
+.vl-category:hover,
+.vl-category.active {
+  border-color: #16835d;
+  background: #f0f8f2;
+  transform: translateY(-2px);
+}
+
+.vl-category-icon,
+.vl-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #e8f5ed;
+  color: #16835d;
+  margin-bottom: 12px;
+}
+
+.vl-category strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.vl-category small {
+  color: #809287;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.vl-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.vl-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  border: 1px solid #dfeae3;
+  border-radius: 11px;
+  padding: 12px 14px;
+  background: white;
+  color: #82968a;
+}
+
+.vl-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  color: #173b32;
+}
+
+.vl-experiment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 15px;
+}
+
+.vl-experiment-card {
+  background: white;
+  border: 1px solid #e1ebe5;
+  border-radius: 16px;
+  padding: 20px;
+  transition: .2s ease;
+}
+
+.vl-experiment-card:hover {
+  border-color: #9bcdb0;
+  box-shadow: 0 12px 25px rgba(20,90,60,.07);
+  transform: translateY(-3px);
+}
+
+.vl-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vl-level {
+  padding: 6px 9px;
+  background: #f1f6f2;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #638171;
+}
+
+.vl-experiment-card h3 {
+  font-size: 15px;
+  margin: 17px 0 8px;
+}
+
+.vl-experiment-card p {
+  color: #788c80;
+  font-size: 11px;
+  line-height: 1.7;
+  min-height: 55px;
+}
+
+.vl-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.vl-meta-tag {
+  background: #f0f6f2;
+  color: #5e7b6d;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.vl-open-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: #16835d;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 14px;
+}
+
+.vl-open-button:hover {
+  background: #106b4c;
+}
+
+.vl-empty {
+  text-align: center;
+  padding: 45px 20px;
+  border: 1px dashed #d2e1d7;
+  border-radius: 15px;
+  color: #82948a;
+}
+
+.vl-workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(8,28,20,.72);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.vl-workspace-panel {
+  background: #f7faf8;
+  width: min(100%, 850px);
+  max-height: 94vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 25px;
+}
+
+.vl-workspace-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.vl-workspace-header h2 {
+  margin: 7px 0;
+  font-size: 22px;
+}
+
+.vl-workspace-header p {
+  color: #82948a;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.vl-close {
+  border: none;
+  background: #e8f1eb;
+  color: #315a47;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vl-objective {
+  background: #eaf5ee;
+  border: 1px solid #d5e9db;
+  padding: 14px;
+  border-radius: 11px;
+  color: #426d56;
+  font-size: 11px;
+  line-height: 1.7;
+  margin-bottom: 18px;
+}
+
+.vl-form {
+  background: white;
+  border: 1px solid #e0eae3;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.vl-form h3 {
+  font-size: 15px;
+  margin: 0 0 17px;
+}
+
+.vl-field {
+  margin-bottom: 16px;
+}
+
+.vl-field label {
+  display: block;
+  color: #557064;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.vl-field input,
+.vl-field select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce8e1;
+  border-radius: 9px;
+  padding: 12px;
+  background: white;
+  color: #173b32;
+  font: inherit;
+  font-size: 12px;
+}
+
+.vl-field input:focus,
+.vl-field select:focus {
+  outline: 2px solid #b5dfc4;
+  border-color: #16835d;
+}
+
+.vl-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.vl-run,
+.vl-reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.vl-run {
+  background: #16835d;
+  color: white;
+  flex: 1;
+}
+
+.vl-reset {
+  background: #edf4ef;
+  color: #527362;
+}
+
+.vl-result {
+  margin-top: 18px;
+  padding: 18px;
+  background: #edf7f0;
+  border: 1px solid #d4e9da;
+  border-radius: 13px;
+}
+
+.vl-result.error {
+  background: #fff3ef;
+  border-color: #f0d7ce;
+}
+
+.vl-result h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #245c40;
+}
+
+.vl-result.error h3 {
+  color: #a34a34;
+}
+
+.vl-result-value {
+  font-size: 26px;
+  font-weight: 900;
+  color: #16835d;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.vl-result p {
+  color: #627c6d;
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 8px 0 0;
+}
+
+.vl-observation {
+  padding: 12px 0;
+  border-bottom: 1px solid #dcebe0;
+  color: #557064;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.vl-result-note {
+  display: flex;
+  gap: 8px;
+  color: #80652f;
+  background: #fff8e9;
+  border: 1px solid #f1e4c4;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 10px;
+  line-height: 1.7;
+  margin-top: 15px;
+}
+
+.vl-result-note svg {
+  flex-shrink: 0;
+}
+
+.vl-workspace-footer {
+  margin-top: 17px;
+  color: #8a9b91;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+  .vl-hero { padding: 23px; }
+
+  .vl-category-grid,
+  .vl-experiment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vl-workspace-panel { padding: 17px; }
+
+  .vl-actions { flex-direction: column; }
+}
+`;
 
 export default function VirtualLaboratory() {
   const [activeCategory, setActiveCategory] = useState("all");
@@ -57,6 +539,10 @@ export default function VirtualLaboratory() {
     });
   }, [activeCategory, search]);
 
+  const selectedSpecimen = virtualLabSpecimens.find(
+    (specimen) => specimen.id === inputs.specimenId
+  );
+
   const updateInput = (name, value) => {
     setInputs((previous) => ({
       ...previous,
@@ -78,6 +564,11 @@ export default function VirtualLaboratory() {
     setResult(null);
   };
 
+  const resetExperiment = () => {
+    setInputs({});
+    setResult(null);
+  };
+
   const executeExperiment = () => {
     if (!selectedExperiment) return;
 
@@ -89,529 +580,10 @@ export default function VirtualLaboratory() {
     setResult(response);
   };
 
-  const resetExperiment = () => {
-    setInputs({});
-    setResult(null);
-  };
-
   return (
     <section className="virtual-lab">
-      <style>{`
-        .virtual-lab {
-          color: #173b32;
-          animation: vlFade .3s ease;
-        }
+      <style>{styles}</style>
 
-        @keyframes vlFade {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .vl-hero {
-          padding: 32px;
-          border-radius: 22px;
-          background: linear-gradient(125deg, #123f32, #087b59);
-          color: white;
-          margin-bottom: 25px;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .vl-hero::after {
-          content: "";
-          position: absolute;
-          width: 220px;
-          height: 220px;
-          border: 1px solid rgba(255,255,255,.13);
-          border-radius: 50%;
-          right: -65px;
-          top: -90px;
-          box-shadow: 0 0 0 25px rgba(255,255,255,.04),
-            0 0 0 55px rgba(255,255,255,.03);
-        }
-
-        .vl-eyebrow {
-          font-size: 10px;
-          font-weight: 900;
-          letter-spacing: 1.8px;
-          color: #a9e8c5;
-        }
-
-        .vl-hero h1 {
-          font-size: clamp(28px, 5vw, 42px);
-          margin: 13px 0;
-        }
-
-        .vl-hero p {
-          max-width: 650px;
-          color: #d3eee0;
-          font-size: 13px;
-          line-height: 1.8;
-          margin: 0;
-        }
-
-        .vl-hero-stats {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 20px;
-          margin-top: 24px;
-        }
-
-        .vl-hero-stat {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #d8f4e4;
-          font-size: 11px;
-          font-weight: 700;
-        }
-
-        .vl-notice {
-          display: flex;
-          gap: 10px;
-          align-items: flex-start;
-          padding: 14px;
-          border: 1px solid #f1e4c4;
-          background: #fff9eb;
-          color: #80652f;
-          border-radius: 12px;
-          font-size: 11px;
-          line-height: 1.7;
-          margin-bottom: 25px;
-        }
-
-        .vl-notice svg {
-          flex-shrink: 0;
-          margin-top: 2px;
-        }
-
-        .vl-heading {
-          margin-bottom: 17px;
-        }
-
-        .vl-heading h2 {
-          font-size: 19px;
-          margin: 0 0 6px;
-        }
-
-        .vl-heading p {
-          font-size: 12px;
-          color: #809287;
-          margin: 0;
-          line-height: 1.6;
-        }
-
-        .vl-category-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-          gap: 13px;
-          margin-bottom: 28px;
-        }
-
-        .vl-category {
-          border: 1px solid #e0ebe4;
-          border-radius: 15px;
-          background: white;
-          padding: 17px;
-          text-align: left;
-          cursor: pointer;
-          transition: .2s ease;
-          color: #244b3c;
-        }
-
-        .vl-category:hover,
-        .vl-category.active {
-          border-color: #16835d;
-          background: #f0f8f2;
-          transform: translateY(-2px);
-        }
-
-        .vl-category-icon {
-          width: 39px;
-          height: 39px;
-          border-radius: 11px;
-          display: grid;
-          place-items: center;
-          background: #e8f5ed;
-          color: #16835d;
-          margin-bottom: 13px;
-        }
-
-        .vl-category strong {
-          display: block;
-          font-size: 13px;
-          margin-bottom: 6px;
-        }
-
-        .vl-category small {
-          color: #809287;
-          font-size: 10px;
-          line-height: 1.6;
-        }
-
-        .vl-toolbar {
-          display: flex;
-          gap: 12px;
-          margin-bottom: 20px;
-          flex-wrap: wrap;
-        }
-
-        .vl-search {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex: 1;
-          min-width: 200px;
-          border: 1px solid #dfeae3;
-          border-radius: 11px;
-          padding: 12px 14px;
-          background: white;
-          color: #82968a;
-        }
-
-        .vl-search input {
-          border: none;
-          outline: none;
-          background: transparent;
-          width: 100%;
-          font: inherit;
-          font-size: 12px;
-          color: #173b32;
-        }
-
-        .vl-experiment-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 15px;
-        }
-
-        .vl-experiment-card {
-          background: white;
-          border: 1px solid #e1ebe5;
-          border-radius: 16px;
-          padding: 20px;
-          transition: .2s ease;
-        }
-
-        .vl-experiment-card:hover {
-          border-color: #9bcdb0;
-          box-shadow: 0 12px 25px rgba(20,90,60,.07);
-          transform: translateY(-3px);
-        }
-
-        .vl-card-top {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .vl-card-icon {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
-          background: #eaf5ee;
-          color: #16835d;
-          display: grid;
-          place-items: center;
-        }
-
-        .vl-level {
-          padding: 6px 9px;
-          background: #f1f6f2;
-          border-radius: 20px;
-          font-size: 9px;
-          font-weight: 800;
-          color: #638171;
-        }
-
-        .vl-experiment-card h3 {
-          font-size: 15px;
-          margin: 17px 0 8px;
-        }
-
-        .vl-experiment-card p {
-          color: #788c80;
-          font-size: 11px;
-          line-height: 1.7;
-          min-height: 55px;
-        }
-
-        .vl-card-meta {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 7px;
-          margin: 14px 0;
-        }
-
-        .vl-meta-tag {
-          background: #f0f6f2;
-          color: #5e7b6d;
-          padding: 6px 9px;
-          border-radius: 20px;
-          font-size: 9px;
-          font-weight: 700;
-        }
-
-        .vl-open-button {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 8px;
-          width: 100%;
-          padding: 12px;
-          border: none;
-          border-radius: 9px;
-          background: #16835d;
-          color: white;
-          font-size: 11px;
-          font-weight: 800;
-          cursor: pointer;
-          margin-top: 14px;
-        }
-
-        .vl-open-button:hover {
-          background: #106b4c;
-        }
-
-        .vl-empty {
-          text-align: center;
-          padding: 45px 20px;
-          border: 1px dashed #d2e1d7;
-          border-radius: 15px;
-          color: #82948a;
-        }
-
-        .vl-workspace {
-          position: fixed;
-          inset: 0;
-          z-index: 1200;
-          background: rgba(8,28,20,.72);
-          display: grid;
-          place-items: center;
-          padding: 12px;
-        }
-
-        .vl-workspace-panel {
-          background: #f7faf8;
-          width: min(100%, 850px);
-          max-height: 94vh;
-          overflow-y: auto;
-          border-radius: 20px;
-          padding: 25px;
-        }
-
-        .vl-workspace-header {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 15px;
-          margin-bottom: 20px;
-        }
-
-        .vl-workspace-header h2 {
-          margin: 7px 0;
-          font-size: 22px;
-        }
-
-        .vl-workspace-header p {
-          color: #82948a;
-          font-size: 11px;
-          line-height: 1.6;
-          margin: 0;
-        }
-
-        .vl-close {
-          border: none;
-          background: #e8f1eb;
-          color: #315a47;
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          cursor: pointer;
-          flex-shrink: 0;
-        }
-
-        .vl-objective {
-          background: #eaf5ee;
-          border: 1px solid #d5e9db;
-          padding: 14px;
-          border-radius: 11px;
-          color: #426d56;
-          font-size: 11px;
-          line-height: 1.7;
-          margin-bottom: 18px;
-        }
-
-        .vl-form {
-          background: white;
-          border: 1px solid #e0eae3;
-          border-radius: 14px;
-          padding: 20px;
-        }
-
-        .vl-form h3 {
-          font-size: 15px;
-          margin: 0 0 17px;
-        }
-
-        .vl-field {
-          margin-bottom: 16px;
-        }
-
-        .vl-field label {
-          display: block;
-          color: #557064;
-          font-size: 11px;
-          font-weight: 800;
-          margin-bottom: 7px;
-        }
-
-        .vl-field input,
-        .vl-field select {
-          width: 100%;
-          box-sizing: border-box;
-          border: 1px solid #dce8e1;
-          border-radius: 9px;
-          padding: 12px;
-          background: white;
-          color: #173b32;
-          font: inherit;
-          font-size: 12px;
-        }
-
-        .vl-field input:focus,
-        .vl-field select:focus {
-          outline: 2px solid #b5dfc4;
-          border-color: #16835d;
-        }
-
-        .vl-actions {
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-          margin-top: 18px;
-        }
-
-        .vl-run,
-        .vl-reset {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          border: none;
-          border-radius: 9px;
-          padding: 12px 17px;
-          font-size: 11px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .vl-run {
-          background: #16835d;
-          color: white;
-          flex: 1;
-        }
-
-        .vl-reset {
-          background: #edf4ef;
-          color: #527362;
-        }
-
-        .vl-result {
-          margin-top: 18px;
-          padding: 18px;
-          background: #edf7f0;
-          border: 1px solid #d4e9da;
-          border-radius: 13px;
-        }
-
-        .vl-result.error {
-          background: #fff3ef;
-          border-color: #f0d7ce;
-        }
-
-        .vl-result h3 {
-          margin: 0 0 12px;
-          font-size: 14px;
-          color: #245c40;
-        }
-
-        .vl-result.error h3 {
-          color: #a34a34;
-        }
-
-        .vl-result-value {
-          font-size: 26px;
-          font-weight: 900;
-          color: #16835d;
-          margin: 10px 0;
-          overflow-wrap: anywhere;
-        }
-
-        .vl-result p {
-          color: #627c6d;
-          font-size: 11px;
-          line-height: 1.8;
-          margin: 8px 0 0;
-        }
-
-        .vl-observation {
-          padding: 12px 0;
-          border-bottom: 1px solid #dcebe0;
-          color: #557064;
-          font-size: 11px;
-          line-height: 1.7;
-        }
-
-        .vl-observation:last-child {
-          border-bottom: none;
-        }
-
-        .vl-result-note {
-          display: flex;
-          gap: 8px;
-          color: #80652f;
-          background: #fff8e9;
-          border: 1px solid #f1e4c4;
-          padding: 12px;
-          border-radius: 9px;
-          font-size: 10px;
-          line-height: 1.7;
-          margin-top: 15px;
-        }
-
-        .vl-result-note svg {
-          flex-shrink: 0;
-        }
-
-        .vl-workspace-footer {
-          margin-top: 17px;
-          color: #8a9b91;
-          font-size: 10px;
-          line-height: 1.7;
-        }
-
-        @media (max-width: 600px) {
-          .vl-hero {
-            padding: 23px;
-          }
-
-          .vl-category-grid,
-          .vl-experiment-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .vl-workspace-panel {
-            padding: 17px;
-          }
-
-          .vl-actions {
-            flex-direction: column;
-          }
-        }
-      `}</style>
       <div className="vl-hero">
         <div className="vl-eyebrow">
           BIOVERSE INTERACTIVE SCIENCE
@@ -647,16 +619,14 @@ export default function VirtualLaboratory() {
       <div className="vl-notice">
         <AlertTriangle size={17} />
         <span>
-          {virtualLabRules.simulationNotice} This workspace
-          does not replace a supervised physical laboratory.
+          {virtualLabRules.simulationNotice}
+          {" "}This workspace does not replace a supervised physical laboratory.
         </span>
       </div>
 
       <div className="vl-heading">
         <h2>Choose Your Workspace</h2>
-        <p>
-          Select an area of science to begin exploring.
-        </p>
+        <p>Select an area of science to begin exploring.</p>
       </div>
 
       <div className="vl-category-grid">
@@ -699,15 +669,12 @@ export default function VirtualLaboratory() {
 
       <div className="vl-heading">
         <h2>Available Experiments</h2>
-        <p>
-          Choose an experiment to enter its interactive workspace.
-        </p>
+        <p>Choose an experiment to enter its interactive workspace.</p>
       </div>
 
       <div className="vl-toolbar">
         <div className="vl-search">
           <Search size={17} />
-
           <input
             type="search"
             placeholder="Search experiments or disciplines..."
@@ -771,61 +738,66 @@ export default function VirtualLaboratory() {
           <p>Try another search or workspace category.</p>
         </div>
       )}
-
       {selectedExperiment && (
         <div
           className="vl-workspace"
-          onClick={closeExperiment}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeExperiment();
+            }
+          }}
         >
           <div
             className="vl-workspace-panel"
-            onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Virtual experiment workspace"
+            aria-labelledby="vl-workspace-title"
           >
             <div className="vl-workspace-header">
               <div>
                 <div className="vl-eyebrow">
-                  VIRTUAL LAB WORKSPACE
+                  VIRTUAL EXPERIMENT WORKSPACE
                 </div>
 
-                <h2>{selectedExperiment.title}</h2>
+                <h2 id="vl-workspace-title">
+                  {selectedExperiment.title}
+                </h2>
 
-                <p>
-                  {selectedExperiment.discipline} ·{" "}
-                  {selectedExperiment.level}
-                </p>
+                <p>{selectedExperiment.description}</p>
               </div>
 
               <button
                 type="button"
                 className="vl-close"
                 onClick={closeExperiment}
-                aria-label="Close laboratory"
+                aria-label="Close experiment"
               >
-                <span>×</span>
+                ×
               </button>
             </div>
 
             <div className="vl-objective">
-              <strong>Experiment Objective</strong>
+              <strong>Experiment overview</strong>
               <br />
-              {selectedExperiment.objective}
+              {selectedExperiment.objective ||
+                selectedExperiment.description}
             </div>
 
             <div className="vl-form">
               <h3>Experiment Controls</h3>
 
-              {selectedExperiment.model === "mass-concentration" && (
+              {selectedExperiment.id === "solution-concentration" && (
                 <>
                   <div className="vl-field">
-                    <label>Solute Mass (grams)</label>
+                    <label htmlFor="vl-mass">
+                      Solute mass (g)
+                    </label>
                     <input
+                      id="vl-mass"
                       type="number"
                       min="0"
                       step="any"
-                      placeholder="e.g. 10"
+                      placeholder="Enter solute mass"
                       value={inputs.mass ?? ""}
                       onChange={(event) =>
                         updateInput("mass", event.target.value)
@@ -834,12 +806,15 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Solution Volume (litres)</label>
+                    <label htmlFor="vl-volume">
+                      Solution volume (L)
+                    </label>
                     <input
+                      id="vl-volume"
                       type="number"
-                      min="0.0001"
+                      min="0"
                       step="any"
-                      placeholder="e.g. 2"
+                      placeholder="Enter solution volume"
                       value={inputs.volume ?? ""}
                       onChange={(event) =>
                         updateInput("volume", event.target.value)
@@ -849,15 +824,18 @@ export default function VirtualLaboratory() {
                 </>
               )}
 
-              {selectedExperiment.model === "dilution" && (
+              {selectedExperiment.id === "solution-dilution" && (
                 <>
                   <div className="vl-field">
-                    <label>Initial Concentration (g/L)</label>
+                    <label htmlFor="vl-initial-concentration">
+                      Initial concentration (g/L)
+                    </label>
                     <input
+                      id="vl-initial-concentration"
                       type="number"
                       min="0"
                       step="any"
-                      placeholder="e.g. 20"
+                      placeholder="Enter initial concentration"
                       value={inputs.initialConcentration ?? ""}
                       onChange={(event) =>
                         updateInput(
@@ -869,12 +847,15 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Initial Volume (litres)</label>
+                    <label htmlFor="vl-initial-volume">
+                      Initial volume (mL)
+                    </label>
                     <input
+                      id="vl-initial-volume"
                       type="number"
-                      min="0.0001"
+                      min="0"
                       step="any"
-                      placeholder="e.g. 1"
+                      placeholder="Enter initial volume"
                       value={inputs.initialVolume ?? ""}
                       onChange={(event) =>
                         updateInput(
@@ -886,12 +867,15 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Final Volume (litres)</label>
+                    <label htmlFor="vl-final-volume">
+                      Final volume (mL)
+                    </label>
                     <input
+                      id="vl-final-volume"
                       type="number"
-                      min="0.0001"
+                      min="0"
                       step="any"
-                      placeholder="e.g. 2"
+                      placeholder="Enter final volume"
                       value={inputs.finalVolume ?? ""}
                       onChange={(event) =>
                         updateInput(
@@ -904,18 +888,21 @@ export default function VirtualLaboratory() {
                 </>
               )}
 
-              {selectedExperiment.model === "diffusion" && (
+              {selectedExperiment.id === "diffusion-simulation" && (
                 <>
                   <div className="vl-field">
-                    <label>Initial High Concentration</label>
+                    <label htmlFor="vl-start">
+                      Starting concentration
+                    </label>
                     <input
+                      id="vl-start"
                       type="number"
                       min="0"
                       step="any"
-                      value={inputs.highConcentration ?? "100"}
+                      value={inputs.initialConcentration ?? "100"}
                       onChange={(event) =>
                         updateInput(
-                          "highConcentration",
+                          "initialConcentration",
                           event.target.value
                         )
                       }
@@ -923,24 +910,11 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Initial Low Concentration</label>
+                    <label htmlFor="vl-time">
+                      Time elapsed (minutes)
+                    </label>
                     <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={inputs.lowConcentration ?? "0"}
-                      onChange={(event) =>
-                        updateInput(
-                          "lowConcentration",
-                          event.target.value
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div className="vl-field">
-                    <label>Simulation Time (arbitrary model units)</label>
-                    <input
+                      id="vl-time"
                       type="number"
                       min="0"
                       step="any"
@@ -952,30 +926,40 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Temperature (°C)</label>
+                    <label htmlFor="vl-rate">
+                      Diffusion rate
+                    </label>
                     <input
+                      id="vl-rate"
                       type="number"
                       min="0"
                       step="any"
-                      value={inputs.temperature ?? "25"}
+                      value={inputs.rate ?? "0.2"}
                       onChange={(event) =>
-                        updateInput("temperature", event.target.value)
+                        updateInput("rate", event.target.value)
                       }
                     />
                   </div>
                 </>
               )}
 
-              {selectedExperiment.model === "microscopy" && (
+              {selectedExperiment.id === "virtual-microscopy" && (
                 <>
                   <div className="vl-field">
-                    <label>Select Specimen</label>
-
+                    <label htmlFor="vl-specimen">
+                      Select specimen
+                    </label>
                     <select
+                      id="vl-specimen"
                       value={inputs.specimenId ?? ""}
-                      onChange={(event) =>
-                        updateInput("specimenId", event.target.value)
-                      }
+                      onChange={(event) => {
+                        setInputs((previous) => ({
+                          ...previous,
+                          specimenId: event.target.value,
+                          magnification: "",
+                        }));
+                        setResult(null);
+                      }}
                     >
                       <option value="">
                         Choose a specimen
@@ -993,9 +977,11 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label>Magnification</label>
-
+                    <label htmlFor="vl-magnification">
+                      Microscope magnification
+                    </label>
                     <select
+                      id="vl-magnification"
                       value={inputs.magnification ?? ""}
                       onChange={(event) =>
                         updateInput(
@@ -1003,18 +989,29 @@ export default function VirtualLaboratory() {
                           event.target.value
                         )
                       }
+                      disabled={!selectedSpecimen}
                     >
                       <option value="">
                         Choose magnification
                       </option>
 
-                      {[40, 100, 400, 1000].map((power) => (
-                        <option key={power} value={power}>
-                          {power}×
-                        </option>
-                      ))}
+                      {(selectedSpecimen?.magnifications || []).map(
+                        (power) => (
+                          <option key={power} value={power}>
+                            {power}×
+                          </option>
+                        )
+                      )}
                     </select>
                   </div>
+
+                  {selectedSpecimen && (
+                    <div className="vl-objective">
+                      <strong>Specimen information</strong>
+                      <br />
+                      {selectedSpecimen.description}
+                    </div>
+                  )}
                 </>
               )}
 
@@ -1024,7 +1021,7 @@ export default function VirtualLaboratory() {
                   className="vl-run"
                   onClick={executeExperiment}
                 >
-                  <Play size={16} />
+                  <Play size={15} />
                   Run Simulation
                 </button>
 
@@ -1037,110 +1034,114 @@ export default function VirtualLaboratory() {
                   Reset
                 </button>
               </div>
+
+              {result && (
+                <div
+                  className={`vl-result ${
+                    result.error ? "error" : ""
+                  }`}
+                  aria-live="polite"
+                >
+                  <h3>
+                    {result.error
+                      ? "Unable to Run Simulation"
+                      : "Simulation Results"}
+                  </h3>
+
+                  {result.error ? (
+                    <p>{result.error}</p>
+                  ) : (
+                    <>
+                      {result.value !== undefined && (
+                        <div className="vl-result-value">
+                          {typeof result.value === "number"
+                            ? Number(result.value.toFixed(4)).toLocaleString()
+                            : result.value}
+                          {result.unit ? ` ${result.unit}` : ""}
+                        </div>
+                      )}
+
+                      {result.title && (
+                        <p>
+                          <strong>{result.title}</strong>
+                        </p>
+                      )}
+
+                      {result.explanation && (
+                        <p>{result.explanation}</p>
+                      )}
+
+                      {result.observations && (
+                        <div>
+                          <strong>Observations</strong>
+
+                          {Array.isArray(result.observations)
+                            ? result.observations.map(
+                                (observation, index) => (
+                                  <div
+                                    className="vl-observation"
+                                    key={index}
+                                  >
+                                    {observation}
+                                  </div>
+                                )
+                              )
+                            : (
+                              <div className="vl-observation">
+                                {result.observations}
+                              </div>
+                            )}
+                        </div>
+                      )}
+
+                      {result.interpretation && (
+                        <p>
+                          <strong>Interpretation:</strong>{" "}
+                          {result.interpretation}
+                        </p>
+                      )}
+
+                      {result.formula && (
+                        <p>
+                          <strong>Formula:</strong> {result.formula}
+                        </p>
+                      )}
+
+                      {result.note && (
+                        <div className="vl-result-note">
+                          <AlertTriangle size={15} />
+                          <span>{result.note}</span>
+                        </div>
+                      )}
+
+                      {!result.value &&
+                        !result.observations &&
+                        !result.explanation &&
+                        !result.interpretation &&
+                        !result.formula && (
+                          <p>
+                            The simulation has completed. Review the
+                            returned result and its scientific context.
+                          </p>
+                        )}
+
+                      <div className="vl-result-note">
+                        <CheckCircle2 size={15} />
+                        <span>
+                          This is an educational simulation. Interpret
+                          results within the limitations of the model.
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
-            {result && (
-              <div
-                className={`vl-result ${
-                  result.success ? "" : "error"
-                }`}
-              >
-                <h3>
-                  {result.success
-                    ? "Simulation Results"
-                    : "Unable to Run Simulation"}
-                </h3>
-
-                {!result.success ? (
-                  <p>{result.error}</p>
-                ) : (
-                  <>
-                    {typeof result.value === "number" && (
-                      <div className="vl-result-value">
-                        {result.value.toFixed(4)} {result.unit}
-                      </div>
-                    )}
-
-                    {result.explanation && (
-                      <p>{result.explanation}</p>
-                    )}
-
-                    {result.final && (
-                      <>
-                        <div className="vl-observation">
-                          Initial high concentration:{" "}
-                          {result.initial.high}
-                        </div>
-
-                        <div className="vl-observation">
-                          Initial low concentration:{" "}
-                          {result.initial.low}
-                        </div>
-
-                        <div className="vl-observation">
-                          Final high concentration:{" "}
-                          {result.final.high}
-                        </div>
-
-                        <div className="vl-observation">
-                          Final low concentration:{" "}
-                          {result.final.low}
-                        </div>
-                      </>
-                    )}
-
-                    {result.observations && (
-                      <>
-                        <h3>Microscopic Observations</h3>
-
-                        {result.observations.map((observation, index) => (
-                          <div
-                            className="vl-observation"
-                            key={index}
-                          >
-                            <CheckCircle2
-                              size={14}
-                              style={{
-                                verticalAlign: "middle",
-                                marginRight: 7,
-                              }}
-                            />
-                            {observation}
-                          </div>
-                        ))}
-
-                        <h3 style={{ marginTop: 18 }}>
-                          Structures to Identify
-                        </h3>
-
-                        {result.visibleStructures.map((structure) => (
-                          <div
-                            className="vl-observation"
-                            key={structure}
-                          >
-                            {structure}
-                          </div>
-                        ))}
-
-                        <p>{result.description}</p>
-                      </>
-                    )}
-
-                    <div className="vl-result-note">
-                      <AlertTriangle size={15} />
-                      <span>
-                        {result.notice || virtualLabRules.simulationNotice}
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
             <div className="vl-workspace-footer">
-              BIOVERSE Virtual Laboratory · Educational simulation
-              environment. Results depend on the scientific model
-              implemented for each experiment.
+              {virtualLabRules.safetyNotice}
+              {" "}
+              {virtualLabRules.unsupportedNotice}
             </div>
           </div>
         </div>
