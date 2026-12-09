@@ -1,4 +1,4 @@
-import createLesson from "../../lessonStructure.js";
+impor createLesson from "../../lessonStructure.js";
 
 const biochemistry100Lessons = [
   createLesson({
