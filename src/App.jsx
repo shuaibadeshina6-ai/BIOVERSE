@@ -1,0 +1,640 @@
+import React, { useMemo, useState } from "react";
+
+import {
+  LayoutDashboard,
+  BookOpen,
+  Microscope,
+  FlaskConical,
+  GraduationCap,
+  Calculator,
+  Search,
+  Library,
+  BrainCircuit,
+  FileText,
+  Award,
+  Settings,
+  Bell,
+  ChevronRight,
+  Menu,
+  X,
+  Atom,
+  Dna,
+  Compass,
+  UserCircle,
+  Activity,
+  ArrowRight,
+  Command,
+} from "lucide-react";
+
+import Dashboard from "./components/Dashboard.jsx";
+import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
+import CoursesCentre from "./components/CoursesCentre.jsx";
+import LearningCentre from "./components/LearningCentre.jsx";
+import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
+import VirtualLaboratory from "./components/VirtualLaboratory.jsx";
+
+import "./styles/app.css";
+
+const navigation = [
+  {
+    title: "OVERVIEW",
+    items: [
+      { name: "Dashboard", icon: LayoutDashboard },
+      { name: "Disciplines", icon: Atom },
+      { name: "Courses", icon: BookOpen },
+    ],
+  },
+  {
+    title: "LEARNING",
+    items: [
+      { name: "Learning Centre", icon: GraduationCap },
+      { name: "Laboratory", icon: Microscope },
+      { name: "Virtual Lab", icon: FlaskConical },
+      { name: "Sample Identification", icon: Search },
+      { name: "Assessment Centre", icon: FileText },
+    ],
+  },
+  {
+    title: "SCIENCE & RESEARCH",
+    items: [
+      { name: "Science Tools", icon: Calculator },
+      { name: "Research Centre", icon: FlaskConical },
+      { name: "Scientific Library", icon: Library },
+    ],
+  },
+  {
+    title: "INTELLIGENCE",
+    items: [
+      { name: "BIOVERSE AI", icon: BrainCircuit },
+      { name: "Achievements", icon: Award },
+    ],
+  },
+];
+
+const modules = [
+  {
+    title: "Explore Disciplines",
+    description: "Discover the fascinating fields of life sciences.",
+    icon: Atom,
+    color: "green",
+    page: "Disciplines",
+  },
+  {
+    title: "Learning Centre",
+    description: "Study structured courses and scientific concepts.",
+    icon: BookOpen,
+    color: "blue",
+    page: "Learning Centre",
+  },
+  {
+    title: "Laboratory Centre",
+    description:
+      "Explore laboratory equipment, techniques and procedures.",
+    icon: Microscope,
+    color: "purple",
+    page: "Laboratory",
+  },
+  {
+    title: "Virtual Lab",
+    description:
+      "Conduct scientific simulations, examine specimens and analyse results.",
+    icon: FlaskConical,
+    color: "green",
+    page: "Virtual Lab",
+  },
+  {
+    title: "Assessment Centre",
+    description: "Evaluate your knowledge and track your progress.",
+    icon: GraduationCap,
+    color: "orange",
+    page: "Assessment Centre",
+  },
+  {
+    title: "Research Centre",
+    description: "Explore scientific literature and research.",
+    icon: FlaskConical,
+    color: "teal",
+    page: "Research Centre",
+  },
+  {
+    title: "Scientific Library",
+    description: "Access educational and scientific resources.",
+    icon: Library,
+    color: "pink",
+    page: "Scientific Library",
+  },
+  {
+    title: "Science Tools",
+    description: "Use scientific calculators and utilities.",
+    icon: Calculator,
+    color: "yellow",
+    page: "Science Tools",
+  },
+  {
+    title: "BIOVERSE AI",
+    description: "Your intelligent companion for scientific learning.",
+    icon: BrainCircuit,
+    color: "indigo",
+    page: "BIOVERSE AI",
+  },
+];
+
+const searchablePages = [
+  ...navigation.flatMap((group) =>
+    group.items.map((item) => ({
+      name: item.name,
+      icon: item.icon,
+      group: group.title,
+    }))
+  ),
+  {
+    name: "Account",
+    icon: UserCircle,
+    group: "PERSONAL",
+  },
+  {
+    name: "Settings",
+    icon: Settings,
+    group: "PERSONAL",
+  },
+];
+
+function App() {
+  const [activePage, setActivePage] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const navigate = (page) => {
+    setActivePage(page);
+    setSidebarOpen(false);
+    setSearchOpen(false);
+    setSearchQuery("");
+  };
+
+  const activeModule = modules.find(
+    (module) => module.page === activePage
+  );
+
+  const searchResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) return [];
+
+    return searchablePages
+      .filter((page) =>
+        page.name.toLowerCase().includes(query)
+      )
+      .slice(0, 8);
+  }, [searchQuery]);
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+
+      if (searchResults.length > 0) {
+        navigate(searchResults[0].name);
+      }
+    }
+
+    if (event.key === "Escape") {
+      setSearchOpen(false);
+      setSearchQuery("");
+    }
+  };
+
+  const handleSearchResult = (page) => {
+    navigate(page);
+  };
+
+  return (
+    <div className="app-layout">
+      <style>{`
+        .global-search {
+          position: relative;
+        }
+
+        .global-search input {
+          min-width: 0;
+        }
+
+        .global-search-results {
+          position: absolute;
+          top: calc(100% + 12px);
+          right: 0;
+          width: min(340px, 85vw);
+          max-height: 390px;
+          overflow-y: auto;
+          background: #ffffff;
+          border: 1px solid #e1ebe5;
+          border-radius: 14px;
+          box-shadow: 0 15px 40px rgba(20, 50, 35, 0.14);
+          padding: 10px;
+          z-index: 999;
+        }
+
+        .global-search-heading {
+          padding: 9px 10px;
+          color: #82948a;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1.2px;
+        }
+
+        .global-search-result {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 11px 10px;
+          border: none;
+          background: transparent;
+          border-radius: 9px;
+          text-align: left;
+          cursor: pointer;
+          color: #244b3c;
+        }
+
+        .global-search-result:hover,
+        .global-search-result:focus {
+          background: #edf7f0;
+          outline: none;
+        }
+
+        .global-search-result-icon {
+          width: 34px;
+          height: 34px;
+          display: grid;
+          place-items: center;
+          border-radius: 9px;
+          background: #e8f4ec;
+          color: #16835d;
+          flex-shrink: 0;
+        }
+
+        .global-search-result-text {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .global-search-result-text strong {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .global-search-result-text small {
+          display: block;
+          margin-top: 3px;
+          color: #899a90;
+          font-size: 10px;
+        }
+
+        .global-search-result-arrow {
+          color: #9aaba1;
+        }
+
+        .global-search-empty {
+          padding: 22px 12px;
+          text-align: center;
+          color: #82948a;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .global-search-footer {
+          border-top: 1px solid #edf2ee;
+          margin-top: 6px;
+          padding: 10px;
+          color: #91a097;
+          font-size: 10px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .search-clear-button {
+          border: none;
+          background: transparent;
+          color: #82948a;
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          padding: 4px;
+        }
+
+        @media (max-width: 600px) {
+          .global-search-results {
+            right: -65px;
+          }
+        }
+      `}</style>
+
+      {/* SIDEBAR */}
+
+      <aside
+        className={`sidebar ${
+          sidebarOpen ? "sidebar-open" : ""
+        }`}
+      >
+        <div className="sidebar-brand">
+          <div className="brand-icon">
+            <Dna size={25} />
+          </div>
+
+          <div className="brand-details">
+            <h2>BIOVERSE</h2>
+            <span>EXPLORE LIFE. UNDERSTAND SCIENCE.</span>
+          </div>
+
+          <button
+            className="mobile-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="sidebar-content">
+          <div className="workspace-label">
+            SCIENCE WORKSPACE
+          </div>
+
+          {navigation.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <p className="nav-group-title">
+                {group.title}
+              </p>
+
+              {group.items.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <button
+                    key={item.name}
+                    className={`nav-item ${
+                      activePage === item.name ? "active" : ""
+                    }`}
+                    onClick={() => navigate(item.name)}
+                    aria-current={
+                      activePage === item.name
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    <Icon size={18} />
+                    <span>{item.name}</span>
+
+                    {activePage === item.name && (
+                      <span className="active-indicator" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        <div className="sidebar-bottom">
+          <button
+            className={`nav-item ${
+              activePage === "Settings" ? "active" : ""
+            }`}
+            onClick={() => navigate("Settings")}
+          >
+            <Settings size={18} />
+            <span>Settings</span>
+          </button>
+
+          <div className="sidebar-version">
+            <div className="version-indicator" />
+            <span>BIOVERSE V1.0</span>
+            <span className="version-status">FOUNDATION</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+
+      <main className="main-content">
+        {/* TOPBAR */}
+
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              className="menu-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={22} />
+            </button>
+
+            <div className="breadcrumb">
+              <span>BIOVERSE</span>
+              <ChevronRight size={14} />
+              <strong>{activePage}</strong>
+            </div>
+          </div>
+
+          <div className="topbar-right">
+            {/* GLOBAL SEARCH */}
+
+            <div className="global-search">
+              <Search size={17} />
+
+              <input
+                type="search"
+                placeholder="Search BIOVERSE..."
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={handleSearchKeyDown}
+                aria-label="Search BIOVERSE sections"
+                aria-expanded={searchOpen}
+                aria-controls="global-search-results"
+              />
+
+              {searchQuery && (
+                <button
+                  className="search-clear-button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchOpen(true);
+                  }}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
+
+              {!searchQuery && (
+                <span className="search-shortcut">/</span>
+              )}
+
+              {searchOpen && searchQuery.trim() && (
+                <div
+                  className="global-search-results"
+                  id="global-search-results"
+                >
+                  <div className="global-search-heading">
+                    SEARCH RESULTS
+                  </div>
+
+                  {searchResults.length > 0 ? (
+                    searchResults.map((result) => {
+                      const Icon = result.icon;
+
+                      return (
+                        <button
+                          className="global-search-result"
+                          key={result.name}
+                          onClick={() =>
+                            handleSearchResult(result.name)
+                          }
+                        >
+                          <span className="global-search-result-icon">
+                            <Icon size={17} />
+                          </span>
+
+                          <span className="global-search-result-text">
+                            <strong>{result.name}</strong>
+                            <small>{result.group}</small>
+                          </span>
+
+                          <ArrowRight
+                            size={15}
+                            className="global-search-result-arrow"
+                          />
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="global-search-empty">
+                      <Search size={22} />
+                      <p>
+                        No matching BIOVERSE sections found.
+                        Try another keyword.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="global-search-footer">
+                    <Command size={12} />
+                    Press Enter to open the first result
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              className="notification-button"
+              aria-label="Notifications"
+            >
+              <Bell size={19} />
+              <span className="notification-dot" />
+            </button>
+
+            <button
+              className="profile-button"
+              onClick={() => navigate("Account")}
+              aria-label="My account"
+            >
+              <UserCircle size={25} />
+            </button>
+          </div>
+        </header>
+
+        {/* PAGE CONTENT */}
+
+        <div
+          className="page-content"
+          onClick={() => {
+            if (searchOpen) setSearchOpen(false);
+          }}
+        >
+          {activePage === "Dashboard" ? (
+            <Dashboard
+              navigate={navigate}
+              searchQuery={searchQuery}
+              modules={modules}
+            />
+          ) : activePage === "Disciplines" ? (
+            <DisciplinesCentre />
+          ) : activePage === "Courses" ? (
+            <CoursesCentre />
+          ) : activePage === "Learning Centre" ? (
+            <LearningCentre />
+          ) : activePage === "Laboratory" ? (
+            <LaboratoryCentre />
+          ) : activePage === "Virtual Lab" ? (
+            <VirtualLaboratory />
+          ) : activeModule ? (
+            <ModulePage module={activeModule} />
+          ) : (
+            <div className="coming-page">
+              <div className="coming-icon">
+                <Compass size={34} />
+              </div>
+
+              <span className="section-eyebrow">
+                BIOVERSE WORKSPACE
+              </span>
+
+              <h1>{activePage}</h1>
+
+              <p>
+                This module is part of the BIOVERSE ecosystem.
+                Its dedicated functionality will be developed
+                and integrated into the platform.
+              </p>
+
+              <div className="coming-badge">
+                <Activity size={15} />
+                Module foundation in progress
+              </div>
+
+              <button
+                className="back-dashboard"
+                onClick={() => navigate("Dashboard")}
+              >
+                Return to Dashboard
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* MODULE PAGE */
+
+function ModulePage({ module }) {
+  const Icon = module.icon;
+
+  return (
+    <div className="module-page animate-fade">
+      <div className={`module-page-icon ${module.color}`}>
+        <Icon size={34} />
+      </div>
+
+      <span className="section-eyebrow">
+        BIOVERSE SCIENCE ECOSYSTEM
+      </span>
+
+      <h1>{module.title}</h1>
+
+      <p>{module.description}</p>
+
+      <div className="coming-badge">
+        Module development in progress
+      </div>
+    </div>
+  );
+}
+
+export default App;
