@@ -12,6 +12,7 @@ import {
   Play,
   RotateCcw,
   Search,
+  X,
 } from "lucide-react";
 
 import {
@@ -25,7 +26,7 @@ import {
   runVirtualExperiment,
 } from "../data/virtualLabEngine.js";
 
-const icons = {
+const categoryIcons = {
   mixing: FlaskConical,
   microscopy: Microscope,
   experiments: Activity,
@@ -49,8 +50,6 @@ const styles = `
   background: linear-gradient(125deg, #123f32, #087b59);
   color: white;
   margin-bottom: 24px;
-  position: relative;
-  overflow: hidden;
 }
 
 .vl-eyebrow {
@@ -554,8 +553,18 @@ export default function VirtualLaboratory() {
 
   const openExperiment = (experiment) => {
     setSelectedExperiment(experiment);
-    setInputs({});
     setResult(null);
+
+    if (experiment.model === "diffusion") {
+      setInputs({
+        highConcentration: "100",
+        lowConcentration: "0",
+        time: "5",
+        temperature: "25",
+      });
+    } else {
+      setInputs({});
+    }
   };
 
   const closeExperiment = () => {
@@ -565,7 +574,17 @@ export default function VirtualLaboratory() {
   };
 
   const resetExperiment = () => {
-    setInputs({});
+    if (selectedExperiment?.model === "diffusion") {
+      setInputs({
+        highConcentration: "100",
+        lowConcentration: "0",
+        time: "5",
+        temperature: "25",
+      });
+    } else {
+      setInputs({});
+    }
+
     setResult(null);
   };
 
@@ -645,7 +664,7 @@ export default function VirtualLaboratory() {
         </button>
 
         {virtualLabCategories.map((category) => {
-          const Icon = icons[category.id] || Activity;
+          const Icon = categoryIcons[category.id] || Activity;
 
           return (
             <button
@@ -687,7 +706,7 @@ export default function VirtualLaboratory() {
       {experiments.length > 0 ? (
         <div className="vl-experiment-grid">
           {experiments.map((experiment) => {
-            const Icon = icons[experiment.category] || Beaker;
+            const Icon = categoryIcons[experiment.category] || Beaker;
 
             return (
               <article
@@ -772,21 +791,20 @@ export default function VirtualLaboratory() {
                 onClick={closeExperiment}
                 aria-label="Close experiment"
               >
-                ×
+                <X size={19} />
               </button>
             </div>
 
             <div className="vl-objective">
-              <strong>Experiment overview</strong>
+              <strong>Experiment objective</strong>
               <br />
-              {selectedExperiment.objective ||
-                selectedExperiment.description}
+              {selectedExperiment.objective}
             </div>
 
             <div className="vl-form">
               <h3>Experiment Controls</h3>
 
-              {selectedExperiment.id === "solution-concentration" && (
+              {selectedExperiment.model === "mass-concentration" && (
                 <>
                   <div className="vl-field">
                     <label htmlFor="vl-mass">
@@ -824,7 +842,7 @@ export default function VirtualLaboratory() {
                 </>
               )}
 
-              {selectedExperiment.id === "solution-dilution" && (
+              {selectedExperiment.model === "dilution" && (
                 <>
                   <div className="vl-field">
                     <label htmlFor="vl-initial-concentration">
@@ -888,21 +906,40 @@ export default function VirtualLaboratory() {
                 </>
               )}
 
-              {selectedExperiment.id === "diffusion-simulation" && (
+              {selectedExperiment.model === "diffusion" && (
                 <>
                   <div className="vl-field">
-                    <label htmlFor="vl-start">
-                      Starting concentration
+                    <label htmlFor="vl-high">
+                      Initial high concentration
                     </label>
                     <input
-                      id="vl-start"
+                      id="vl-high"
                       type="number"
                       min="0"
                       step="any"
-                      value={inputs.initialConcentration ?? "100"}
+                      value={inputs.highConcentration ?? "100"}
                       onChange={(event) =>
                         updateInput(
-                          "initialConcentration",
+                          "highConcentration",
+                          event.target.value
+                        )
+                      }
+                    />
+                  </div>
+
+                  <div className="vl-field">
+                    <label htmlFor="vl-low">
+                      Initial low concentration
+                    </label>
+                    <input
+                      id="vl-low"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={inputs.lowConcentration ?? "0"}
+                      onChange={(event) =>
+                        updateInput(
+                          "lowConcentration",
                           event.target.value
                         )
                       }
@@ -926,24 +963,24 @@ export default function VirtualLaboratory() {
                   </div>
 
                   <div className="vl-field">
-                    <label htmlFor="vl-rate">
-                      Diffusion rate
+                    <label htmlFor="vl-temperature">
+                      Temperature (°C)
                     </label>
                     <input
-                      id="vl-rate"
+                      id="vl-temperature"
                       type="number"
                       min="0"
                       step="any"
-                      value={inputs.rate ?? "0.2"}
+                      value={inputs.temperature ?? "25"}
                       onChange={(event) =>
-                        updateInput("rate", event.target.value)
+                        updateInput("temperature", event.target.value)
                       }
                     />
                   </div>
                 </>
               )}
 
-              {selectedExperiment.id === "virtual-microscopy" && (
+              {selectedExperiment.model === "microscopy" && (
                 <>
                   <div className="vl-field">
                     <label htmlFor="vl-specimen">
@@ -1038,32 +1075,36 @@ export default function VirtualLaboratory() {
               {result && (
                 <div
                   className={`vl-result ${
-                    result.error ? "error" : ""
+                    result.success ? "" : "error"
                   }`}
                   aria-live="polite"
                 >
                   <h3>
-                    {result.error
-                      ? "Unable to Run Simulation"
-                      : "Simulation Results"}
+                    {result.success
+                      ? "Simulation Results"
+                      : "Unable to Run Simulation"}
                   </h3>
 
-                  {result.error ? (
-                    <p>{result.error}</p>
-                  ) : (
+                  {result.success ? (
                     <>
                       {result.value !== undefined && (
                         <div className="vl-result-value">
-                          {typeof result.value === "number"
-                            ? Number(result.value.toFixed(4)).toLocaleString()
-                            : result.value}
+                          {Number(result.value.toFixed(4)).toLocaleString()}
                           {result.unit ? ` ${result.unit}` : ""}
                         </div>
                       )}
 
-                      {result.title && (
+                      {result.specimen && (
                         <p>
-                          <strong>{result.title}</strong>
+                          <strong>Specimen:</strong>{" "}
+                          {result.specimen}
+                        </p>
+                      )}
+
+                      {result.magnification && (
+                        <p>
+                          <strong>Magnification:</strong>{" "}
+                          {result.magnification}×
                         </p>
                       )}
 
@@ -1075,64 +1116,70 @@ export default function VirtualLaboratory() {
                         <div>
                           <strong>Observations</strong>
 
-                          {Array.isArray(result.observations)
-                            ? result.observations.map(
-                                (observation, index) => (
-                                  <div
-                                    className="vl-observation"
-                                    key={index}
-                                  >
-                                    {observation}
-                                  </div>
-                                )
-                              )
-                            : (
-                              <div className="vl-observation">
-                                {result.observations}
+                          {result.observations.map(
+                            (observation, index) => (
+                              <div
+                                className="vl-observation"
+                                key={index}
+                              >
+                                {observation}
                               </div>
-                            )}
+                            )
+                          )}
                         </div>
                       )}
 
-                      {result.interpretation && (
+                      {result.visibleStructures && (
+                        <div>
+                          <strong>Visible Structures</strong>
+
+                          {result.visibleStructures.map(
+                            (structure, index) => (
+                              <div
+                                className="vl-observation"
+                                key={index}
+                              >
+                                {structure}
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {result.final && (
+                        <div>
+                          <strong>Modelled final concentrations</strong>
+
+                          <div className="vl-observation">
+                            High concentration: {result.final.high}
+                          </div>
+
+                          <div className="vl-observation">
+                            Low concentration: {result.final.low}
+                          </div>
+                        </div>
+                      )}
+
+                      {result.initial && (
                         <p>
-                          <strong>Interpretation:</strong>{" "}
-                          {result.interpretation}
+                          Initial concentration difference:{" "}
+                          {result.initial.high - result.initial.low}
                         </p>
                       )}
 
-                      {result.formula && (
-                        <p>
-                          <strong>Formula:</strong> {result.formula}
-                        </p>
+                      {result.description && (
+                        <p>{result.description}</p>
                       )}
 
-                      {result.note && (
+                      {result.notice && (
                         <div className="vl-result-note">
                           <AlertTriangle size={15} />
-                          <span>{result.note}</span>
+                          <span>{result.notice}</span>
                         </div>
                       )}
-
-                      {!result.value &&
-                        !result.observations &&
-                        !result.explanation &&
-                        !result.interpretation &&
-                        !result.formula && (
-                          <p>
-                            The simulation has completed. Review the
-                            returned result and its scientific context.
-                          </p>
-                        )}
-
-                      <div className="vl-result-note">
-                        <CheckCircle2 size={15} />
-                        <span>
-                          This is an educational simulation. Interpret
-                          results within the limitations of the model.
-                        </span>
-                      </div>
                     </>
+                  ) : (
+                    <p>{result.error}</p>
                   )}
                 </div>
               )}
