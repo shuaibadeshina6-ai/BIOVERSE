@@ -4,7 +4,22 @@ import {
   virtualLabSpecimens,
 } from "./virtualLabExperiments.js";
 
+function isEmpty(value) {
+  return (
+    value === undefined ||
+    value === null ||
+    String(value).trim() === ""
+  );
+}
+
 export function calculateConcentration(mass, volume) {
+  if (isEmpty(mass) || isEmpty(volume)) {
+    return {
+      success: false,
+      error: "Enter both the solute mass and solution volume.",
+    };
+  }
+
   const m = Number(mass);
   const v = Number(volume);
 
@@ -23,7 +38,22 @@ export function calculateConcentration(mass, volume) {
   };
 }
 
-export function calculateDilution(initialConcentration, initialVolume, finalVolume) {
+export function calculateDilution(
+  initialConcentration,
+  initialVolume,
+  finalVolume
+) {
+  if (
+    isEmpty(initialConcentration) ||
+    isEmpty(initialVolume) ||
+    isEmpty(finalVolume)
+  ) {
+    return {
+      success: false,
+      error: "Complete all dilution fields before running the calculation.",
+    };
+  }
+
   const c1 = Number(initialConcentration);
   const v1 = Number(initialVolume);
   const v2 = Number(finalVolume);
@@ -50,7 +80,7 @@ export function calculateDilution(initialConcentration, initialVolume, finalVolu
     value: result,
     unit: "g/L",
     explanation:
-      "Using the dilution equation C₁V₁ = C₂V₂, final concentration = (C₁ × V₁) ÷ V₂.",
+      "Using C₁V₁ = C₂V₂, final concentration = (C₁ × V₁) ÷ V₂.",
   };
 }
 
@@ -60,6 +90,18 @@ export function simulateDiffusion({
   time = 5,
   temperature = 25,
 }) {
+  if (
+    isEmpty(highConcentration) ||
+    isEmpty(lowConcentration) ||
+    isEmpty(time) ||
+    isEmpty(temperature)
+  ) {
+    return {
+      success: false,
+      error: "Complete all diffusion experiment fields.",
+    };
+  }
+
   const high = Number(highConcentration);
   const low = Number(lowConcentration);
   const duration = Number(time);
@@ -121,7 +163,14 @@ export function getMicroscopeObservation(specimenId, magnification) {
   if (!specimen) {
     return {
       success: false,
-      error: "Specimen not found.",
+      error: "Select a valid specimen.",
+    };
+  }
+
+  if (isEmpty(magnification)) {
+    return {
+      success: false,
+      error: "Select a magnification before examining the specimen.",
     };
   }
 
