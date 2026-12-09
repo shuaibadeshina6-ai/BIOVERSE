@@ -9,251 +9,207 @@ import {
   CheckCircle2,
   Circle,
   PlayCircle,
-  Layers,
-  Target,
   BookMarked,
+  Target,
   X,
+  Layers,
+  FileText,
+  Sparkles,
 } from "lucide-react";
 
-const learningPaths = [
-  {
-    id: "microbiology",
-    title: "Microbiology Foundations",
-    discipline: "Microbiology",
-    level: "100L",
-    duration: "6 weeks",
-    description:
-      "Build a strong foundation in microorganisms, microbial structures, classification and their importance.",
-    lessons: [
-      {
-        title: "Introduction to Microbiology",
-        duration: "25 min",
-        objectives: [
-          "Define microbiology and its scope.",
-          "Identify the major branches of microbiology.",
-          "Explain the importance of microorganisms.",
-        ],
-        content: [
-          {
-            heading: "What is Microbiology?",
-            text: "Microbiology is the scientific study of microorganisms. These are organisms and biological agents that are generally too small to be observed clearly without magnification.",
-          },
-          {
-            heading: "Major Groups of Microorganisms",
-            text: "The major groups studied in microbiology include bacteria, archaea, fungi, protozoa, microscopic algae and viruses.",
-          },
-          {
-            heading: "Importance of Microbiology",
-            text: "Microbiology contributes to medicine, agriculture, food production, biotechnology, environmental management and scientific research.",
-          },
-        ],
-      },
-      {
-        title: "History of Microbiology",
-        duration: "30 min",
-        objectives: [
-          "Describe early observations of microorganisms.",
-          "Explain the contributions of major microbiologists.",
-          "Discuss the development of germ theory.",
-        ],
-        content: [
-          {
-            heading: "Early Development",
-            text: "The development of microscopy made it possible for scientists to observe microscopic life and investigate previously invisible biological structures.",
-          },
-          {
-            heading: "Scientific Contributions",
-            text: "Researchers such as Antonie van Leeuwenhoek, Louis Pasteur and Robert Koch made important contributions to the development of microbiology.",
-          },
-          {
-            heading: "Germ Theory",
-            text: "Germ theory established that specific microorganisms can cause particular infectious diseases, transforming medical science.",
-          },
-        ],
-      },
-      {
-        title: "Classification of Microorganisms",
-        duration: "35 min",
-        objectives: [
-          "Identify major microbial groups.",
-          "Distinguish cellular and acellular agents.",
-          "Explain basic classification principles.",
-        ],
-        content: [
-          {
-            heading: "Cellular Microorganisms",
-            text: "Bacteria, archaea, fungi, protozoa and microscopic algae are cellular organisms with different structural and biological characteristics.",
-          },
-          {
-            heading: "Acellular Agents",
-            text: "Viruses are acellular infectious agents. They depend on host cells for replication.",
-          },
-          {
-            heading: "Classification",
-            text: "Microorganisms can be classified using characteristics such as cell structure, genetic information, metabolism and evolutionary relationships.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "biochemistry",
-    title: "Biochemistry Essentials",
-    discipline: "Biochemistry",
-    level: "100L",
-    duration: "5 weeks",
-    description:
-      "Understand the molecules, chemical reactions and processes that make life possible.",
-    lessons: [
-      {
-        title: "Introduction to Biochemistry",
-        duration: "25 min",
-        objectives: [
-          "Define biochemistry.",
-          "Explain the relationship between chemistry and biology.",
-          "Identify major biochemical areas.",
-        ],
-        content: [
-          {
-            heading: "Meaning of Biochemistry",
-            text: "Biochemistry is the study of the chemical substances and reactions occurring in living organisms.",
-          },
-          {
-            heading: "Biochemistry and Life",
-            text: "Biochemical processes explain how cells obtain energy, build structures, communicate and maintain biological functions.",
-          },
-          {
-            heading: "Major Areas",
-            text: "Important areas include structural biochemistry, enzymology, metabolism and molecular biology.",
-          },
-        ],
-      },
-      {
-        title: "Water and Biological Systems",
-        duration: "30 min",
-        objectives: [
-          "Explain the structure of water.",
-          "Describe hydrogen bonding.",
-          "Discuss water's biological importance.",
-        ],
-        content: [
-          {
-            heading: "Water Structure",
-            text: "Water is a polar molecule consisting of two hydrogen atoms covalently bonded to one oxygen atom.",
-          },
-          {
-            heading: "Hydrogen Bonding",
-            text: "Hydrogen bonds between water molecules contribute to its unusual physical and chemical properties.",
-          },
-          {
-            heading: "Biological Importance",
-            text: "Water acts as a solvent, supports transport, participates in biochemical reactions and helps regulate temperature.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "cell-biology",
-    title: "Cell Biology Fundamentals",
-    discipline: "Cell Biology",
-    level: "200L",
-    duration: "4 weeks",
-    description:
-      "Explore cellular organisation, membranes, organelles and the processes that sustain cells.",
-    lessons: [
-      {
-        title: "Cell Theory and Organisation",
-        duration: "30 min",
-        objectives: [
-          "Explain the principles of cell theory.",
-          "Compare prokaryotic and eukaryotic cells.",
-          "Describe cellular organisation.",
-        ],
-        content: [
-          {
-            heading: "Cell Theory",
-            text: "Cell theory states that all living organisms are composed of cells, the cell is the basic unit of life, and new cells arise from existing cells.",
-          },
-          {
-            heading: "Prokaryotic Cells",
-            text: "Prokaryotic cells lack a membrane-bound nucleus. Their genetic material is located in a nucleoid region.",
-          },
-          {
-            heading: "Eukaryotic Cells",
-            text: "Eukaryotic cells possess a membrane-bound nucleus and specialised organelles.",
-          },
-        ],
-      },
-      {
-        title: "Cell Membranes",
-        duration: "35 min",
-        objectives: [
-          "Describe membrane structure.",
-          "Explain the fluid mosaic model.",
-          "Discuss membrane transport.",
-        ],
-        content: [
-          {
-            heading: "Membrane Structure",
-            text: "Cell membranes consist primarily of a phospholipid bilayer containing proteins and other molecules.",
-          },
-          {
-            heading: "Fluid Mosaic Model",
-            text: "The fluid mosaic model describes the membrane as a dynamic structure in which proteins are embedded within or associated with the lipid bilayer.",
-          },
-          {
-            heading: "Membrane Transport",
-            text: "Materials cross membranes through processes including diffusion, osmosis, facilitated diffusion and active transport.",
-          },
-        ],
-      },
-    ],
-  },
-];
+import {
+  lessonCatalogue,
+  LESSON_CATALOGUE_STATS,
+} from "../data/lessonCatalogue.js";
+
+const normalize = (value = "") =>
+  String(value ?? "").trim().toLowerCase();
+
+const getLessonKey = (lesson) =>
+  lesson.id || `${lesson.courseCode}-${lesson.title}`;
+
+const getObjectives = (lesson) =>
+  Array.isArray(lesson.learningObjectives)
+    ? lesson.learningObjectives
+    : [];
+
+const getDuration = (lesson) => {
+  const duration = lesson.duration;
+
+  if (typeof duration === "number") {
+    return `${duration} minutes`;
+  }
+
+  return duration || "30–45 minutes";
+};
+
+const getCourseGroups = () => {
+  const groups = new Map();
+
+  lessonCatalogue.forEach((lesson) => {
+    if (!lesson.courseCode) return;
+
+    if (!groups.has(lesson.courseCode)) {
+      groups.set(lesson.courseCode, {
+        id: lesson.courseCode,
+        courseCode: lesson.courseCode,
+        title: lesson.courseTitle || lesson.courseCode,
+        discipline: lesson.discipline || "Life Sciences",
+        level: lesson.academicLevel || "Unspecified",
+        description:
+          lesson.courseDescription ||
+          `Explore the curriculum of ${lesson.courseTitle || lesson.courseCode}.`,
+        lessons: [],
+      });
+    }
+
+    groups.get(lesson.courseCode).lessons.push(lesson);
+  });
+
+  return Array.from(groups.values());
+};
+
+const learningPaths = getCourseGroups();
+
+const getSectionContent = (lesson) => {
+  const sections = [];
+
+  const add = (heading, items, formatter) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    sections.push({
+      heading,
+      items: items.map(formatter),
+    });
+  };
+
+  add("Detailed Explanation", lesson.detailedExplanation, (item) => ({
+    heading: item.heading || item.title || "Explanation",
+    text: item.content || item.explanation || item.text || "",
+  }));
+
+  add("Scientific Mechanisms", lesson.scientificMechanisms, (item) => ({
+    heading: item.heading || "Scientific Mechanism",
+    text: item.explanation || item.content || item.text || "",
+  }));
+
+  add("Equations and Formulas", lesson.equationsAndFormulas, (item) => ({
+    heading: item.name || "Formula",
+    text: [
+      item.formula,
+      item.example,
+      item.explanation,
+    ].filter(Boolean).join("\n"),
+  }));
+
+  add("Scientific Examples", lesson.scientificExamples, (item) => ({
+    heading: item.example || item.title || "Example",
+    text: item.explanation || item.description || "",
+  }));
+
+  add("Real-World Applications", lesson.realWorldApplications, (item) => ({
+    heading: "Application",
+    text: typeof item === "string"
+      ? item
+      : item.description || item.text || "",
+  }));
+
+  add("Diagrams and Illustrations", lesson.diagramsAndIllustrations, (item) => ({
+    heading: item.title || "Illustration",
+    text: item.description || item.explanation || "",
+  }));
+
+  add("Common Misconceptions", lesson.commonMisconceptions, (item) => ({
+    heading: item.misconception || "Misconception",
+    text: item.correction || item.explanation || "",
+  }));
+
+  add("Revision Questions", lesson.revisionQuestions, (item) => ({
+    heading: item.question || "Revision Question",
+    text: item.answer || "",
+  }));
+
+  add("Lesson Summary", lesson.lessonSummary, (item) => ({
+    heading: "Key Point",
+    text: typeof item === "string"
+      ? item
+      : item.text || item.content || "",
+  }));
+
+  add("References", lesson.references, (item) => ({
+    heading: "Reference",
+    text: typeof item === "string"
+      ? item
+      : item.title || item.reference || item.text || "",
+  }));
+
+  return sections;
+};
 
 export default function LearningCentre() {
   const [search, setSearch] = useState("");
   const [selectedDiscipline, setSelectedDiscipline] =
     useState("All Disciplines");
+  const [selectedLevel, setSelectedLevel] =
+    useState("All Levels");
   const [activePath, setActivePath] = useState(null);
   const [activeLesson, setActiveLesson] = useState(0);
   const [completedLessons, setCompletedLessons] = useState([]);
-  const [showLesson, setShowLesson] = useState(false);
 
-  const disciplines = [
-    "All Disciplines",
-    ...new Set(learningPaths.map((path) => path.discipline)),
-  ];
+  const disciplines = useMemo(
+    () => [
+      "All Disciplines",
+      ...new Set(learningPaths.map((path) => path.discipline)),
+    ],
+    []
+  );
+
+  const levels = useMemo(
+    () => [
+      "All Levels",
+      ...new Set(learningPaths.map((path) => path.level)),
+    ],
+    []
+  );
 
   const filteredPaths = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalize(search);
 
     return learningPaths.filter((path) => {
       const matchesDiscipline =
         selectedDiscipline === "All Disciplines" ||
         path.discipline === selectedDiscipline;
 
+      const matchesLevel =
+        selectedLevel === "All Levels" ||
+        path.level === selectedLevel;
+
       const matchesSearch =
         !term ||
-        path.title.toLowerCase().includes(term) ||
-        path.discipline.toLowerCase().includes(term) ||
-        path.description.toLowerCase().includes(term);
+        normalize(path.title).includes(term) ||
+        normalize(path.courseCode).includes(term) ||
+        normalize(path.discipline).includes(term) ||
+        normalize(path.description).includes(term) ||
+        path.lessons.some((lesson) =>
+          normalize(lesson.title).includes(term)
+        );
 
-      return matchesDiscipline && matchesSearch;
+      return matchesDiscipline && matchesLevel && matchesSearch;
     });
-  }, [search, selectedDiscipline]);
+  }, [search, selectedDiscipline, selectedLevel]);
 
   const getProgress = (path) => {
+    if (!path.lessons.length) return 0;
+
     const completed = path.lessons.filter((lesson) =>
-      completedLessons.includes(`${path.id}-${lesson.title}`)
+      completedLessons.includes(getLessonKey(lesson))
     ).length;
 
     return Math.round((completed / path.lessons.length) * 100);
   };
 
-  const toggleComplete = (path, lesson) => {
-    const key = `${path.id}-${lesson.title}`;
+  const toggleComplete = (lesson) => {
+    const key = getLessonKey(lesson);
 
     setCompletedLessons((previous) =>
       previous.includes(key)
@@ -265,13 +221,18 @@ export default function LearningCentre() {
   const openPath = (path) => {
     setActivePath(path);
     setActiveLesson(0);
-    setShowLesson(false);
   };
 
-  const closePath = () => {
-    setActivePath(null);
-    setShowLesson(false);
-  };
+  const closePath = () => setActivePath(null);
+
+  const currentLesson =
+    activePath?.lessons?.[activeLesson] || null;
+
+  const isDetailed = Boolean(currentLesson?.isDetailed);
+
+  const lessonSections = currentLesson
+    ? getSectionContent(currentLesson)
+    : [];
   return (
     <section className="learning-centre">
       <style>{`
@@ -332,7 +293,7 @@ export default function LearningCentre() {
 
         .lc-search {
           flex: 1;
-          min-width: 220px;
+          min-width: 200px;
           display: flex;
           align-items: center;
           gap: 10px;
@@ -352,7 +313,7 @@ export default function LearningCentre() {
         }
 
         .lc-select {
-          min-width: 170px;
+          min-width: 145px;
           max-width: 100%;
           border: 1px solid #dce8e1;
           border-radius: 12px;
@@ -418,7 +379,7 @@ export default function LearningCentre() {
           color: #74877d;
           font-size: 12px;
           line-height: 1.7;
-          min-height: 60px;
+          min-height: 55px;
         }
 
         .lc-tags {
@@ -435,6 +396,15 @@ export default function LearningCentre() {
           border-radius: 20px;
           font-size: 10px;
           font-weight: 700;
+        }
+
+        .lc-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 10px;
+          font-weight: 800;
+          color: #16835d;
         }
 
         .lc-progress-track {
@@ -499,7 +469,7 @@ export default function LearningCentre() {
         }
 
         .lc-panel {
-          width: min(100%, 760px);
+          width: min(100%, 850px);
           max-height: 90vh;
           overflow-y: auto;
           background: white;
@@ -535,7 +505,7 @@ export default function LearningCentre() {
 
         .lc-lesson-layout {
           display: grid;
-          grid-template-columns: 220px minmax(0, 1fr);
+          grid-template-columns: 230px minmax(0, 1fr);
           gap: 20px;
           margin-top: 25px;
         }
@@ -573,12 +543,12 @@ export default function LearningCentre() {
         }
 
         .lc-lesson-content h3 {
-          font-size: 18px;
-          margin: 0 0 15px;
+          font-size: 19px;
+          margin: 10px 0 15px;
         }
 
         .lc-content-block {
-          margin-bottom: 19px;
+          margin-bottom: 20px;
         }
 
         .lc-content-block h4 {
@@ -592,6 +562,7 @@ export default function LearningCentre() {
           font-size: 13px;
           line-height: 1.8;
           margin: 0;
+          white-space: pre-line;
         }
 
         .lc-objectives {
@@ -618,6 +589,25 @@ export default function LearningCentre() {
         .lc-objective svg {
           color: #16835d;
           flex-shrink: 0;
+        }
+
+        .lc-blueprint {
+          padding: 20px;
+          border: 1px dashed #c8dfd0;
+          background: #f5faf6;
+          border-radius: 13px;
+          margin-top: 20px;
+        }
+
+        .lc-blueprint h4 {
+          margin: 0 0 9px;
+          color: #16835d;
+        }
+
+        .lc-blueprint p {
+          color: #60786c;
+          font-size: 12px;
+          line-height: 1.7;
         }
 
         .lc-lesson-actions {
@@ -684,26 +674,37 @@ export default function LearningCentre() {
       `}</style>
 
       <div className="lc-hero">
-        <div className="lc-eyebrow">BIOVERSE LEARNING SYSTEM</div>
+        <div className="lc-eyebrow">
+          BIOVERSE ACADEMIC LEARNING SYSTEM
+        </div>
+
         <h1>Learning Centre</h1>
+
         <p>
-          Learn science systematically through structured
-          pathways, guided lessons and clear learning objectives.
-          Build understanding one lesson at a time.
+          Explore structured university-level courses
+          across the Life Sciences. Study curriculum-based
+          lessons and track your learning progress.
         </p>
 
         <div className="lc-stats">
           <span className="lc-stat">
             <BookOpen size={16} />
-            {learningPaths.length} Learning Paths
+            {LESSON_CATALOGUE_STATS.totalCourses} Courses
           </span>
+
+          <span className="lc-stat">
+            <Layers size={16} />
+            {LESSON_CATALOGUE_STATS.totalLessons} Lessons
+          </span>
+
           <span className="lc-stat">
             <GraduationCap size={16} />
-            Multiple Academic Levels
+            {disciplines.length - 1} Disciplines
           </span>
+
           <span className="lc-stat">
             <Target size={16} />
-            {completedLessons.length} Lessons Completed
+            {completedLessons.length} Completed
           </span>
         </div>
       </div>
@@ -711,9 +712,10 @@ export default function LearningCentre() {
       <div className="lc-toolbar">
         <div className="lc-search">
           <Search size={18} color="#82968a" />
+
           <input
             type="search"
-            placeholder="Search learning pathways..."
+            placeholder="Search courses, topics or course codes..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -722,7 +724,9 @@ export default function LearningCentre() {
         <select
           className="lc-select"
           value={selectedDiscipline}
-          onChange={(event) => setSelectedDiscipline(event.target.value)}
+          onChange={(event) =>
+            setSelectedDiscipline(event.target.value)
+          }
           aria-label="Filter by discipline"
         >
           {disciplines.map((discipline) => (
@@ -731,17 +735,36 @@ export default function LearningCentre() {
             </option>
           ))}
         </select>
+
+        <select
+          className="lc-select"
+          value={selectedLevel}
+          onChange={(event) =>
+            setSelectedLevel(event.target.value)
+          }
+          aria-label="Filter by academic level"
+        >
+          {levels.map((level) => (
+            <option key={level} value={level}>
+              {level}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="lc-heading">
-        <h2>Learning Pathways</h2>
-        <span>{filteredPaths.length} available</span>
+        <h2>Available Courses</h2>
+        <span>{filteredPaths.length} courses available</span>
       </div>
 
       {filteredPaths.length > 0 ? (
         <div className="lc-grid">
           {filteredPaths.map((path) => {
             const progress = getProgress(path);
+
+            const detailedCount = path.lessons.filter(
+              (lesson) => lesson.isDetailed
+            ).length;
 
             return (
               <article className="lc-card" key={path.id}>
@@ -750,12 +773,26 @@ export default function LearningCentre() {
                 </div>
 
                 <div className="lc-tags">
-                  <span className="lc-tag">{path.level}</span>
-                  <span className="lc-tag">{path.discipline}</span>
+                  <span className="lc-tag">
+                    {path.courseCode}
+                  </span>
+
+                  <span className="lc-tag">
+                    {path.level}
+                  </span>
+
+                  <span className="lc-tag">
+                    {path.discipline}
+                  </span>
                 </div>
 
                 <h3>{path.title}</h3>
                 <p>{path.description}</p>
+
+                <div className="lc-status">
+                  <Sparkles size={13} />
+                  {detailedCount} detailed lessons
+                </div>
 
                 <div className="lc-progress-track">
                   <div
@@ -766,9 +803,7 @@ export default function LearningCentre() {
 
                 <div className="lc-progress-label">
                   <span>{progress}% completed</span>
-                  <span>
-                    {path.lessons.length} lessons
-                  </span>
+                  <span>{path.lessons.length} lessons</span>
                 </div>
 
                 <button
@@ -777,7 +812,7 @@ export default function LearningCentre() {
                   onClick={() => openPath(path)}
                 >
                   <PlayCircle size={16} />
-                  Open Learning Path
+                  Explore Course
                   <ChevronRight size={15} />
                 </button>
               </article>
@@ -787,13 +822,17 @@ export default function LearningCentre() {
       ) : (
         <div className="lc-empty">
           <Search size={30} />
-          <h3>No learning pathways found</h3>
-          <p>Try changing your search or discipline filter.</p>
+          <h3>No courses found</h3>
+          <p>
+            Try changing your search or academic filters.
+          </p>
         </div>
       )}
-
       {activePath && (
-        <div className="lc-overlay" onClick={closePath}>
+        <div
+          className="lc-overlay"
+          onClick={closePath}
+        >
           <div
             className="lc-panel"
             onClick={(event) => event.stopPropagation()}
@@ -805,16 +844,18 @@ export default function LearningCentre() {
               type="button"
               className="lc-close"
               onClick={closePath}
-              aria-label="Close learning path"
+              aria-label="Close course"
             >
               <X size={19} />
             </button>
 
             <div className="lc-eyebrow">
-              {activePath.discipline} · {activePath.level}
+              {activePath.courseCode} · {activePath.level}
             </div>
 
-            <h2 id="lc-path-title">{activePath.title}</h2>
+            <h2 id="lc-path-title">
+              {activePath.title}
+            </h2>
 
             <p className="lc-panel-intro">
               {activePath.description}
@@ -823,8 +864,10 @@ export default function LearningCentre() {
             <div className="lc-lesson-layout">
               <aside className="lc-lesson-list">
                 {activePath.lessons.map((lesson, index) => {
-                  const key = `${activePath.id}-${lesson.title}`;
-                  const completed = completedLessons.includes(key);
+                  const key = getLessonKey(lesson);
+
+                  const completed =
+                    completedLessons.includes(key);
 
                   return (
                     <button
@@ -833,16 +876,14 @@ export default function LearningCentre() {
                       className={`lc-lesson-item ${
                         activeLesson === index ? "active" : ""
                       }`}
-                      onClick={() => {
-                        setActiveLesson(index);
-                        setShowLesson(true);
-                      }}
+                      onClick={() => setActiveLesson(index)}
                     >
                       {completed ? (
                         <CheckCircle2 size={15} />
                       ) : (
                         <Circle size={15} />
                       )}
+
                       <span>
                         {index + 1}. {lesson.title}
                       </span>
@@ -852,86 +893,132 @@ export default function LearningCentre() {
               </aside>
 
               <div className="lc-lesson-content">
-                {(() => {
-                  const lesson = activePath.lessons[activeLesson];
-                  const key = `${activePath.id}-${lesson.title}`;
-                  const completed = completedLessons.includes(key);
+                {currentLesson && (
+                  <>
+                    <div className="lc-eyebrow">
+                      LESSON {activeLesson + 1} OF{" "}
+                      {activePath.lessons.length}
+                    </div>
 
-                  return (
-                    <>
-                      <div className="lc-eyebrow">
-                        LESSON {activeLesson + 1} OF{" "}
-                        {activePath.lessons.length}
-                      </div>
+                    <h3>{currentLesson.title}</h3>
 
-                      <h3>{lesson.title}</h3>
+                    <div className="lc-stat">
+                      <Clock size={14} />
+                      {getDuration(currentLesson)}
+                    </div>
 
-                      <div className="lc-stat">
-                        <Clock size={14} />
-                        {lesson.duration}
-                      </div>
-
+                    {getObjectives(currentLesson).length > 0 && (
                       <div className="lc-objectives">
                         <h4>Learning Objectives</h4>
 
-                        {lesson.objectives.map((objective, index) => (
-                          <div className="lc-objective" key={index}>
-                            <CheckCircle2 size={15} />
-                            <span>{objective}</span>
+                        {getObjectives(currentLesson).map(
+                          (objective, index) => (
+                            <div
+                              className="lc-objective"
+                              key={index}
+                            >
+                              <CheckCircle2 size={15} />
+                              <span>{objective}</span>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
+
+                    {isDetailed ? (
+                      <>
+                        {lessonSections.map((section, index) => (
+                          <div key={index}>
+                            <h3>{section.heading}</h3>
+
+                            {section.items.map((item, itemIndex) => (
+                              <div
+                                className="lc-content-block"
+                                key={itemIndex}
+                              >
+                                <h4>{item.heading}</h4>
+                                <p>{item.text}</p>
+                              </div>
+                            ))}
                           </div>
                         ))}
+                      </>
+                    ) : (
+                      <div className="lc-blueprint">
+                        <FileText size={23} />
+
+                        <h4>Lesson Blueprint</h4>
+
+                        <p>
+                          This topic is part of the BIOVERSE
+                          curriculum. Its lesson structure has
+                          been prepared, but the full teaching
+                          content has not yet been generated.
+                        </p>
+
+                        {currentLesson.description && (
+                          <p>
+                            <strong>Curriculum description:</strong>
+                            <br />
+                            {currentLesson.description}
+                          </p>
+                        )}
+
+                        <span className="lc-status">
+                          <Sparkles size={13} />
+                          Awaiting full lesson generation
+                        </span>
                       </div>
+                    )}
 
-                      {lesson.content.map((block, index) => (
-                        <div className="lc-content-block" key={index}>
-                          <h4>{block.heading}</h4>
-                          <p>{block.text}</p>
-                        </div>
-                      ))}
+                    <div className="lc-lesson-actions">
+                      <button
+                        type="button"
+                        className="lc-action"
+                        disabled={activeLesson === 0}
+                        onClick={() =>
+                          setActiveLesson((current) => current - 1)
+                        }
+                      >
+                        <ChevronLeft size={15} />
+                        Previous
+                      </button>
 
-                      <div className="lc-lesson-actions">
-                        <button
-                          type="button"
-                          className="lc-action"
-                          disabled={activeLesson === 0}
-                          onClick={() =>
-                            setActiveLesson((current) => current - 1)
-                          }
-                        >
-                          <ChevronLeft size={15} />
-                          Previous
-                        </button>
-
+                      {isDetailed && (
                         <button
                           type="button"
                           className="lc-action primary"
                           onClick={() =>
-                            toggleComplete(activePath, lesson)
+                            toggleComplete(currentLesson)
                           }
                         >
                           <CheckCircle2 size={15} />
-                          {completed
-                            ? "Mark as incomplete"
-                            : "Mark as completed"}
-                        </button>
 
-                        <button
-                          type="button"
-                          className="lc-action"
-                          disabled={
-                            activeLesson === activePath.lessons.length - 1
-                          }
-                          onClick={() =>
-                            setActiveLesson((current) => current + 1)
-                          }
-                        >
-                          Next
-                          <ChevronRight size={15} />
+                          {completedLessons.includes(
+                            getLessonKey(currentLesson)
+                          )
+                            ? "Mark incomplete"
+                            : "Mark completed"}
                         </button>
-                      </div>
-                    </>
-                  );
-                })()}
+                      )}
+
+                      <button
+                        type="button"
+                        className="lc-action"
+                        disabled={
+                          activeLesson ===
+                          activePath.lessons.length - 1
+                        }
+                        onClick={() =>
+                          setActiveLesson((current) => current + 1)
+                        }
+                      >
+                        Next
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
