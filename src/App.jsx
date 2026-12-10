@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from "react";
 
 import {
@@ -207,6 +206,14 @@ function App() {
   const handleSearchResult = (page) => {
     navigate(page);
   };
+
+  const PlaceholderIcon =
+    activeModule?.icon ||
+    (activePage === "BIOVERSE AI"
+      ? BrainCircuit
+      : activePage === "Account"
+      ? UserCircle
+      : Compass);
 
   return (
     <div className="app-layout">
@@ -546,7 +553,8 @@ function App() {
       >
         {activePage === "Dashboard" ? (
           <Dashboard
-            onNavigate={navigate}
+            navigate={navigate}
+            searchQuery=""
             modules={modules}
           />
         ) : activePage === "Disciplines" ? (
@@ -564,15 +572,7 @@ function App() {
         ) : (
           <section className="module-placeholder">
             <div className="placeholder-icon">
-              {activeModule?.icon ? (
-                <activeModule.icon size={34} />
-              ) : activePage === "BIOVERSE AI" ? (
-                <BrainCircuit size={34} />
-              ) : activePage === "Account" ? (
-                <UserCircle size={34} />
-              ) : (
-                <Compass size={34} />
-              )}
+              <PlaceholderIcon size={34} />
             </div>
 
             <span className="placeholder-label">
