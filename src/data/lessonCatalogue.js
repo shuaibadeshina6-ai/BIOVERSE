@@ -1,88 +1,257 @@
-import { microbiologyCourses } from "./courses/microbiology.js";
-import { biochemistryCourses } from "./courses/biochemistry.js";
-import { botanyCourses } from "./courses/botany.js";
-import { zoologyCourses } from "./courses/zoology.js";
-import { biologyCourses } from "./courses/biology.js";
-import { anatomyCourses } from "./courses/anatomy.js";
-import { physiologyCourses } from "./courses/physiology.js";
-import { geneticsCourses } from "./courses/genetics.js";
-import { biomedicalCourses } from "./courses/biomedical.js";
-import { neuroscienceCourses } from "./courses/neuroscience.js";
-import { biotechnologyCourses } from "./courses/biotechnology.js";
-import { bioinformaticsCourses } from "./courses/bioinformatics.js";
-
-import mic101Lesson01 from "./lessons/microbiology/mic101-lesson-01.js";
-import mic101Lesson02 from "./lessons/microbiology/mic101-lesson-02.js";
-
 import {
-  generateCurriculumLessonBlueprints,
+  generateCourseLessonBlueprints,
 } from "./lessonGenerationEngine.js";
 
-const allCourses = [
-  ...microbiologyCourses,
-  ...biochemistryCourses,
-  ...botanyCourses,
-  ...zoologyCourses,
-  ...biologyCourses,
-  ...anatomyCourses,
-  ...physiologyCourses,
-  ...geneticsCourses,
-  ...biomedicalCourses,
-  ...neuroscienceCourses,
-  ...biotechnologyCourses,
-  ...bioinformaticsCourses,
-];
+export const lessonCatalogue = [];
 
-const detailedLessons = [
-  mic101Lesson01,
-  mic101Lesson02,
+export const LESSON_CATALOGUE_STATS = {
+  totalCourses: 0,
+  totalLessons: 0,
+  detailedLessons: 0,
+  generatedLessons: 0,
+  blueprintLessons: 0,
+  lessonsByDiscipline: {},
+  loadedDisciplines: 0,
+  totalDisciplines: 12,
+  loading: false,
+  complete: false,
+};
+
+const COURSE_SOURCES = [
+  {
+    name: "Microbiology",
+    load: () => import("./courses/microbiology.js"),
+    exportName: "microbiologyCourses",
+  },
+  {
+    name: "Biochemistry",
+    load: () => import("./courses/biochemistry.js"),
+    exportName: "biochemistryCourses",
+  },
+  {
+    name: "Botany",
+    load: () => import("./courses/botany.js"),
+    exportName: "botanyCourses",
+  },
+  {
+    name: "Zoology",
+    load: () => import("./courses/zoology.js"),
+    exportName: "zoologyCourses",
+  },
+  {
+    name: "Biology",
+    load: () => import("./courses/biology.js"),
+    exportName: "biologyCourses",
+  },
+  {
+    name: "Anatomy",
+    load: () => import("./courses/anatomy.js"),
+    exportName: "anatomyCourses",
+  },
+  {
+    name: "Physiology",
+    load: () => import("./courses/physiology.js"),
+    exportName: "physiologyCourses",
+  },
+  {
+    name: "Genetics",
+    load: () => import("./courses/genetics.js"),
+    exportName: "geneticsCourses",
+  },
+  {
+    name: "Biomedical Science",
+    load: () => import("./courses/biomedical.js"),
+    exportName: "biomedicalCourses",
+  },
+  {
+    name: "Neuroscience",
+    load: () => import("./courses/neuroscience.js"),
+    exportName: "neuroscienceCourses",
+  },
+  {
+    name: "Biotechnology",
+    load: () => import("./courses/biotechnology.js"),
+    exportName: "biotechnologyCourses",
+  },
+  {
+    name: "Bioinformatics",
+    load: () => import("./courses/bioinformatics.js"),
+    exportName: "bioinformaticsCourses",
+  },
 ];
 
 const normalize = (value = "") =>
-  String(value).trim().toLowerCase();
+  String(value ?? "").trim().toLowerCase();
 
-const detailedLessonMap = new Map(
-  detailedLessons.map((lesson) => [
-    `${normalize(lesson.courseCode)}::${normalize(lesson.title)}`,
-    lesson,
-  ])
-);
+let loadingPromise = null;
+let detailedLessonMap = new Map();
 
-const lessonBlueprints =
-  generateCurriculumLessonBlueprints(allCourses);
+const yieldToBrowser = () =>
+  new Promise((resolve) => setTimeout(resolve, 0));
 
-export const lessonCatalogue = lessonBlueprints.map(
-  (blueprint) => {
-    const detailedLesson = detailedLessonMap.get(
-      `${normalize(blueprint.courseCode)}::${normalize(blueprint.title)}`
+const notifyCatalogueUpdate = () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("bioverse:catalogue-updated")
     );
-
-    return {
-      ...blueprint,
-
-      ...(detailedLesson || {}),
-
-      id: detailedLesson?.id || blueprint.id,
-
-      content:
-        detailedLesson?.content ||
-        blueprint.description ||
-        "",
-
-      duration:
-        detailedLesson?.duration ||
-        blueprint.duration,
-
-      isDetailed: Boolean(detailedLesson),
-
-      isGenerated: Boolean(detailedLesson),
-
-      generationStatus: detailedLesson
-        ? "complete"
-        : "blueprint",
-    };
   }
-);
+};
+
+const updateStatistics = () => {
+  const disciplines = {};
+
+  let detailed = 0;
+
+  lessonCatalogue.forEach((lesson) => {
+    const discipline =
+      lesson.discipline || "Unspecified";
+
+    disciplines[discipline] =
+      (disciplines[discipline] || 0) + 1;
+
+    if (lesson.isDetailed) detailed += 1;
+  });
+
+  LESSON_CATALOGUE_STATS.totalLessons =
+    lessonCatalogue.length;
+
+  LESSON_CATALOGUE_STATS.detailedLessons = detailed;
+
+  LESSON_CATALOGUE_STATS.generatedLessons = detailed;
+
+  LESSON_CATALOGUE_STATS.blueprintLessons =
+    lessonCatalogue.length - detailed;
+
+  LESSON_CATALOGUE_STATS.lessonsByDiscipline =
+    disciplines;
+};
+
+const loadDetailedLessons = async () => {
+  const [first, second] = await Promise.all([
+    import("./lessons/microbiology/mic101-lesson-01.js"),
+    import("./lessons/microbiology/mic101-lesson-02.js"),
+  ]);
+
+  const lessons = [
+    first.default,
+    second.default,
+  ].filter(Boolean);
+
+  detailedLessonMap = new Map(
+    lessons.map((lesson) => [
+      `${normalize(lesson.courseCode)}::${normalize(lesson.title)}`,
+      lesson,
+    ])
+  );
+};
+
+const addCourseLessons = (courses) => {
+  const safeCourses = Array.isArray(courses)
+    ? courses
+    : [];
+
+  safeCourses.forEach((course) => {
+    const blueprints =
+      generateCourseLessonBlueprints(course);
+
+    blueprints.forEach((blueprint) => {
+      const detailedLesson = detailedLessonMap.get(
+        `${normalize(blueprint.courseCode)}::${normalize(blueprint.title)}`
+      );
+
+      lessonCatalogue.push({
+        ...blueprint,
+        ...(detailedLesson || {}),
+
+        id: detailedLesson?.id || blueprint.id,
+
+        content:
+          detailedLesson?.content ||
+          blueprint.description ||
+          "",
+
+        duration:
+          detailedLesson?.duration ||
+          blueprint.duration,
+
+        isDetailed: Boolean(detailedLesson),
+
+        isGenerated: Boolean(detailedLesson),
+
+        generationStatus: detailedLesson
+          ? "complete"
+          : "blueprint",
+      });
+    });
+  });
+
+  LESSON_CATALOGUE_STATS.totalCourses +=
+    safeCourses.length;
+
+  updateStatistics();
+};
+
+export const loadLessonCatalogue = () => {
+  if (LESSON_CATALOGUE_STATS.complete) {
+    return Promise.resolve(lessonCatalogue);
+  }
+
+  if (loadingPromise) {
+    return loadingPromise;
+  }
+
+  loadingPromise = (async () => {
+    LESSON_CATALOGUE_STATS.loading = true;
+    LESSON_CATALOGUE_STATS.complete = false;
+
+    notifyCatalogueUpdate();
+
+    try {
+      await loadDetailedLessons();
+
+      for (let index = 0; index < COURSE_SOURCES.length; index += 1) {
+        const source = COURSE_SOURCES[index];
+
+        const module = await source.load();
+
+        const courses = module[source.exportName] || [];
+
+        addCourseLessons(courses);
+
+        LESSON_CATALOGUE_STATS.loadedDisciplines =
+          index + 1;
+
+        notifyCatalogueUpdate();
+
+        // Allow the browser to render between disciplines.
+        await yieldToBrowser();
+      }
+
+      LESSON_CATALOGUE_STATS.loading = false;
+      LESSON_CATALOGUE_STATS.complete = true;
+
+      updateStatistics();
+      notifyCatalogueUpdate();
+
+      return lessonCatalogue;
+    } catch (error) {
+      LESSON_CATALOGUE_STATS.loading = false;
+      loadingPromise = null;
+
+      notifyCatalogueUpdate();
+
+      console.error(
+        "BIOVERSE curriculum loading failed:",
+        error
+      );
+
+      throw error;
+    }
+  })();
+
+  return loadingPromise;
+};
+
 export const getLessonsByCourse = (courseCode) =>
   lessonCatalogue.filter(
     (lesson) =>
@@ -114,33 +283,5 @@ export const getLessonsByGenerationStatus = (status) =>
   lessonCatalogue.filter(
     (lesson) => lesson.generationStatus === status
   );
-
-export const LESSON_CATALOGUE_STATS = {
-  totalCourses: allCourses.length,
-
-  totalLessons: lessonCatalogue.length,
-
-  detailedLessons: lessonCatalogue.filter(
-    (lesson) => lesson.isDetailed
-  ).length,
-
-  generatedLessons: lessonCatalogue.filter(
-    (lesson) => lesson.isGenerated
-  ).length,
-
-  blueprintLessons: lessonCatalogue.filter(
-    (lesson) => lesson.generationStatus === "blueprint"
-  ).length,
-
-  lessonsByDiscipline: lessonCatalogue.reduce(
-    (result, lesson) => {
-      result[lesson.discipline] =
-        (result[lesson.discipline] || 0) + 1;
-
-      return result;
-    },
-    {}
-  ),
-};
 
 export default lessonCatalogue;
