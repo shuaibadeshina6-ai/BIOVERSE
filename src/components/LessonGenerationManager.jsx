@@ -12,6 +12,7 @@ import {
   ClipboardList,
   AlertTriangle,
   Microscope,
+  ListChecks,
 } from "lucide-react";
 
 import {
@@ -24,6 +25,8 @@ import {
   getLessonDrafts,
   deleteLessonDraft,
 } from "../data/lessonGenerationService.js";
+
+import LessonGenerationQueue from "./LessonGenerationQueue.jsx";
 
 const normalize = (value = "") =>
   String(value ?? "").trim().toLowerCase();
@@ -114,12 +117,6 @@ export default function LessonGenerationManager() {
     });
   }, [search, discipline, level, course]);
 
-  const blueprintCount =
-    LESSON_CATALOGUE_STATS.blueprintLessons;
-
-  const detailedCount =
-    LESSON_CATALOGUE_STATS.detailedLessons;
-
   const inspectLesson = (lesson) => {
     try {
       const prepared = prepareLessonGeneration(lesson);
@@ -159,12 +156,12 @@ export default function LessonGenerationManager() {
     },
     {
       label: "Detailed lessons",
-      value: detailedCount,
+      value: LESSON_CATALOGUE_STATS.detailedLessons,
       icon: CheckCircle2,
     },
     {
       label: "Blueprints awaiting generation",
-      value: blueprintCount,
+      value: LESSON_CATALOGUE_STATS.blueprintLessons,
       icon: Sparkles,
     },
   ];
@@ -206,7 +203,7 @@ export default function LessonGenerationManager() {
 
         .lgm-stats {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 12px;
           margin-bottom: 20px;
         }
@@ -419,7 +416,23 @@ export default function LessonGenerationManager() {
           border: 1px dashed #d2e1d7;
           border-radius: 13px;
         }
+
+        @media (max-width: 600px) {
+          .lgm-item {
+            align-items: flex-start;
+            flex-wrap: wrap;
+          }
+
+          .lgm-item-info {
+            min-width: calc(100% - 60px);
+          }
+
+          .lgm-action {
+            margin-left: 55px;
+          }
+        }
       `}</style>
+
       <header className="lgm-hero">
         <div className="lgm-eyebrow">
           BIOVERSE ACADEMIC CONTENT SYSTEM
@@ -428,11 +441,11 @@ export default function LessonGenerationManager() {
         <h1>Lesson Generation Manager</h1>
 
         <p>
-          Manage the official BIOVERSE curriculum,
-          inspect lesson blueprints, prepare scientific
-          generation prompts and monitor saved lesson
-          drafts. Every lesson remains connected to its
-          approved course, module, topic and academic level.
+          Manage the approved BIOVERSE curriculum,
+          prepare scientific lessons and monitor
+          generated lesson drafts. Lessons follow
+          their official course, module, topic and
+          academic level.
         </p>
       </header>
 
@@ -468,9 +481,22 @@ export default function LessonGenerationManager() {
 
         <button
           className={`lgm-tab ${
+            activeTab === "queue" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("queue")}
+        >
+          <ListChecks size={15} />
+          Generation Queue
+        </button>
+
+        <button
+          className={`lgm-tab ${
             activeTab === "drafts" ? "active" : ""
           }`}
-          onClick={() => setActiveTab("drafts")}
+          onClick={() => {
+            refreshDrafts();
+            setActiveTab("drafts");
+          }}
         >
           <FileText size={15} />
           Saved drafts ({drafts.length})
@@ -486,6 +512,10 @@ export default function LessonGenerationManager() {
           Curriculum audit
         </button>
       </nav>
+
+      {activeTab === "queue" && (
+        <LessonGenerationQueue />
+      )}
 
       {activeTab === "curriculum" && (
         <>
@@ -599,7 +629,6 @@ export default function LessonGenerationManager() {
           </div>
         </>
       )}
-
       {activeTab === "drafts" && (
         <div>
           <div className="lgm-section-heading">
@@ -670,19 +699,22 @@ export default function LessonGenerationManager() {
             {LESSON_CATALOGUE_STATS.blueprintLessons}
           </p>
 
-          <div style={{
-            display: "flex",
-            gap: 9,
-            alignItems: "center",
-            justifyContent: "center",
-            marginTop: 15,
-            color: "#85652b",
-            fontSize: 11,
-          }}>
+          <div
+            style={{
+              display: "flex",
+              gap: 9,
+              alignItems: "center",
+              justifyContent: "center",
+              marginTop: 15,
+              color: "#85652b",
+              fontSize: 11,
+            }}
+          >
             <AlertTriangle size={17} />
+
             <span>
-              This is a coverage overview, not yet a complete
-              curriculum validation report.
+              This is a coverage overview, not yet a
+              complete curriculum validation report.
             </span>
           </div>
         </div>
@@ -765,8 +797,8 @@ export default function LessonGenerationManager() {
               }}
             >
               This prompt is prepared from the existing
-              curriculum blueprint. No AI generation has
-              occurred yet.
+              curriculum blueprint. Actual AI generation
+              requires an AI provider to be connected.
             </div>
 
             <pre
