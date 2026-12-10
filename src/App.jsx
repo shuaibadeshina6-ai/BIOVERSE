@@ -32,6 +32,7 @@ import CoursesCentre from "./components/CoursesCentre.jsx";
 import LearningCentre from "./components/LearningCentre.jsx";
 import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
 import VirtualLabHub from "./components/VirtualLabHub.jsx";
+import LessonGenerationManager from "./components/LessonGenerationManager.jsx";
 
 import "./styles/app.css";
 
@@ -48,6 +49,7 @@ const navigation = [
     title: "LEARNING",
     items: [
       { name: "Learning Centre", icon: GraduationCap },
+      { name: "Lesson Generation Manager", icon: FileText },
       { name: "Laboratory", icon: Microscope },
       { name: "Virtual Lab", icon: FlaskConical },
       { name: "Sample Identification", icon: Search },
@@ -557,6 +559,8 @@ function App() {
             <CoursesCentre />
           ) : activePage === "Learning Centre" ? (
             <LearningCentre />
+          ) : activePage === "Lesson Generation Manager" ? (
+            <LessonGenerationManager />
           ) : activePage === "Laboratory" ? (
             <LaboratoryCentre />
           ) : activePage === "Virtual Lab" ? (
