@@ -31,7 +31,7 @@ import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
 import CoursesCentre from "./components/CoursesCentre.jsx";
 import LearningCentre from "./components/LearningCentre.jsx";
 import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
-import VirtualLaboratory from "./components/VirtualLaboratory.jsx";
+import Laboratory from "./pages/Laboratory.jsx";
 
 import "./styles/app.css";
 
@@ -330,8 +330,6 @@ function App() {
         }
       `}</style>
 
-      {/* SIDEBAR */}
-
       <aside
         className={`sidebar ${
           sidebarOpen ? "sidebar-open" : ""
@@ -415,11 +413,7 @@ function App() {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
-
       <main className="main-content">
-        {/* TOPBAR */}
-
         <header className="topbar">
           <div className="topbar-left">
             <button
@@ -438,8 +432,6 @@ function App() {
           </div>
 
           <div className="topbar-right">
-            {/* GLOBAL SEARCH */}
-
             <div className="global-search">
               <Search size={17} />
 
@@ -548,8 +540,6 @@ function App() {
           </div>
         </header>
 
-        {/* PAGE CONTENT */}
-
         <div
           className="page-content"
           onClick={() => {
@@ -571,7 +561,7 @@ function App() {
           ) : activePage === "Laboratory" ? (
             <LaboratoryCentre />
           ) : activePage === "Virtual Lab" ? (
-            <VirtualLaboratory />
+            <Laboratory />
           ) : activeModule ? (
             <ModulePage module={activeModule} />
           ) : (
@@ -610,8 +600,6 @@ function App() {
     </div>
   );
 }
-
-/* MODULE PAGE */
 
 function ModulePage({ module }) {
   const Icon = module.icon;
