@@ -5,7 +5,7 @@ import React, {
 } from "react";
 
 import {
-  BookOpen
+  BookOpen,
   Search,
   GraduationCap,
   Clock,
