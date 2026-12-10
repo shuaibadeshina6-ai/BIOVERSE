@@ -31,7 +31,7 @@ import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
 import CoursesCentre from "./components/CoursesCentre.jsx";
 import LearningCentre from "./components/LearningCentre.jsx";
 import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
-import Laboratory from "./pages/Laboratory.jsx";
+import VirtualLabHub from "./components/VirtualLabHub.jsx";
 
 import "./styles/app.css";
 
@@ -393,7 +393,6 @@ function App() {
             </div>
           ))}
         </div>
-
         <div className="sidebar-bottom">
           <button
             className={`nav-item ${
@@ -561,7 +560,7 @@ function App() {
           ) : activePage === "Laboratory" ? (
             <LaboratoryCentre />
           ) : activePage === "Virtual Lab" ? (
-            <Laboratory />
+            <VirtualLabHub />
           ) : activeModule ? (
             <ModulePage module={activeModule} />
           ) : (
