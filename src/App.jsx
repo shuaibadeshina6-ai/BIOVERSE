@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 
 import {
@@ -32,7 +33,7 @@ import CoursesCentre from "./components/CoursesCentre.jsx";
 import LearningCentre from "./components/LearningCentre.jsx";
 import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
 import VirtualLabHub from "./components/VirtualLabHub.jsx";
-import LessonGenerationManager from "./components/LessonGenerationManager.jsx";
+import LessonGenerationManagerLoader from "./components/LessonGenerationManagerLoader.jsx";
 
 import "./styles/app.css";
 
@@ -90,16 +91,14 @@ const modules = [
   },
   {
     title: "Laboratory Centre",
-    description:
-      "Explore laboratory equipment, techniques and procedures.",
+    description: "Explore laboratory equipment, techniques and procedures.",
     icon: Microscope,
     color: "purple",
     page: "Laboratory",
   },
   {
     title: "Virtual Lab",
-    description:
-      "Conduct scientific simulations, examine specimens and analyse results.",
+    description: "Conduct scientific simulations, examine specimens and analyse results.",
     icon: FlaskConical,
     color: "green",
     page: "Virtual Lab",
@@ -378,9 +377,7 @@ function App() {
                     }`}
                     onClick={() => navigate(item.name)}
                     aria-current={
-                      activePage === item.name
-                        ? "page"
-                        : undefined
+                      activePage === item.name ? "page" : undefined
                     }
                   >
                     <Icon size={18} />
@@ -395,6 +392,7 @@ function App() {
             </div>
           ))}
         </div>
+
         <div className="sidebar-bottom">
           <button
             className={`nav-item ${
@@ -540,90 +538,89 @@ function App() {
             </button>
           </div>
         </header>
-
-        <div
-          className="page-content"
-          onClick={() => {
-            if (searchOpen) setSearchOpen(false);
-          }}
-        >
-          {activePage === "Dashboard" ? (
-            <Dashboard
-              navigate={navigate}
-              searchQuery={searchQuery}
-              modules={modules}
-            />
-          ) : activePage === "Disciplines" ? (
-            <DisciplinesCentre />
-          ) : activePage === "Courses" ? (
-            <CoursesCentre />
-          ) : activePage === "Learning Centre" ? (
-            <LearningCentre />
-          ) : activePage === "Lesson Generation Manager" ? (
-            <LessonGenerationManager />
-          ) : activePage === "Laboratory" ? (
-            <LaboratoryCentre />
-          ) : activePage === "Virtual Lab" ? (
-            <VirtualLabHub />
-          ) : activeModule ? (
-            <ModulePage module={activeModule} />
-          ) : (
-            <div className="coming-page">
-              <div className="coming-icon">
+      <div
+        className="page-content"
+        onClick={() => {
+          if (searchOpen) setSearchOpen(false);
+        }}
+      >
+        {activePage === "Dashboard" ? (
+          <Dashboard
+            onNavigate={navigate}
+            modules={modules}
+          />
+        ) : activePage === "Disciplines" ? (
+          <DisciplinesCentre />
+        ) : activePage === "Courses" ? (
+          <CoursesCentre />
+        ) : activePage === "Learning Centre" ? (
+          <LearningCentre />
+        ) : activePage === "Lesson Generation Manager" ? (
+          <LessonGenerationManagerLoader />
+        ) : activePage === "Laboratory" ? (
+          <LaboratoryCentre />
+        ) : activePage === "Virtual Lab" ? (
+          <VirtualLabHub />
+        ) : (
+          <section className="module-placeholder">
+            <div className="placeholder-icon">
+              {activeModule?.icon ? (
+                <activeModule.icon size={34} />
+              ) : activePage === "BIOVERSE AI" ? (
+                <BrainCircuit size={34} />
+              ) : activePage === "Account" ? (
+                <UserCircle size={34} />
+              ) : (
                 <Compass size={34} />
-              </div>
-
-              <span className="section-eyebrow">
-                BIOVERSE WORKSPACE
-              </span>
-
-              <h1>{activePage}</h1>
-
-              <p>
-                This module is part of the BIOVERSE ecosystem.
-                Its dedicated functionality will be developed
-                and integrated into the platform.
-              </p>
-
-              <div className="coming-badge">
-                <Activity size={15} />
-                Module foundation in progress
-              </div>
-
-              <button
-                className="back-dashboard"
-                onClick={() => navigate("Dashboard")}
-              >
-                Return to Dashboard
-              </button>
+              )}
             </div>
-          )}
-        </div>
+
+            <span className="placeholder-label">
+              BIOVERSE SCIENCE WORKSPACE
+            </span>
+
+            <h1>{activePage}</h1>
+
+            <p>
+              {activeModule?.description ||
+                `The ${activePage} workspace is part of the BIOVERSE platform.`}
+            </p>
+
+            <div className="placeholder-status">
+              <Activity size={16} />
+              <span>
+                This workspace is awaiting its full implementation.
+              </span>
+            </div>
+
+            <button
+              className="placeholder-back-button"
+              onClick={() => navigate("Dashboard")}
+            >
+              <ArrowRight size={16} />
+              Return to Dashboard
+            </button>
+          </section>
+        )}
+      </div>
+
+      <footer className="app-footer">
+        <span>
+          © {new Date().getFullYear()} BIOVERSE
+        </span>
+
+        <span>
+          Explore Life. Understand Science.
+        </span>
+      </footer>
       </main>
-    </div>
-  );
-}
 
-function ModulePage({ module }) {
-  const Icon = module.icon;
-
-  return (
-    <div className="module-page animate-fade">
-      <div className={`module-page-icon ${module.color}`}>
-        <Icon size={34} />
-      </div>
-
-      <span className="section-eyebrow">
-        BIOVERSE SCIENCE ECOSYSTEM
-      </span>
-
-      <h1>{module.title}</h1>
-
-      <p>{module.description}</p>
-
-      <div className="coming-badge">
-        Module development in progress
-      </div>
+      {sidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
     </div>
   );
 }
