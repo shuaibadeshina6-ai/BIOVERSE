@@ -1,0 +1,795 @@
+import React, { useMemo, useState } from "react";
+import {
+  BookOpen,
+  GraduationCap,
+  CheckCircle2,
+  Sparkles,
+  Search,
+  Eye,
+  FileText,
+  Trash2,
+  X,
+  ClipboardList,
+  AlertTriangle,
+  Microscope,
+} from "lucide-react";
+
+import {
+  lessonCatalogue,
+  LESSON_CATALOGUE_STATS,
+} from "../data/lessonCatalogue.js";
+
+import {
+  prepareLessonGeneration,
+  getLessonDrafts,
+  deleteLessonDraft,
+} from "../data/lessonGenerationService.js";
+
+const normalize = (value = "") =>
+  String(value ?? "").trim().toLowerCase();
+
+export default function LessonGenerationManager() {
+  const [activeTab, setActiveTab] = useState("curriculum");
+  const [search, setSearch] = useState("");
+  const [discipline, setDiscipline] = useState("All Disciplines");
+  const [level, setLevel] = useState("All Levels");
+  const [course, setCourse] = useState("All Courses");
+
+  const [selectedLesson, setSelectedLesson] = useState(null);
+  const [promptPreview, setPromptPreview] = useState("");
+
+  const [drafts, setDrafts] = useState(() =>
+    getLessonDrafts()
+  );
+
+  const refreshDrafts = () => {
+    setDrafts(getLessonDrafts());
+  };
+
+  const disciplines = useMemo(
+    () => [
+      "All Disciplines",
+      ...new Set(
+        lessonCatalogue
+          .map((item) => item.discipline)
+          .filter(Boolean)
+      ),
+    ],
+    []
+  );
+
+  const levels = useMemo(
+    () => [
+      "All Levels",
+      ...new Set(
+        lessonCatalogue
+          .map((item) => item.academicLevel)
+          .filter(Boolean)
+      ),
+    ],
+    []
+  );
+
+  const courses = useMemo(
+    () => [
+      "All Courses",
+      ...new Set(
+        lessonCatalogue
+          .map((item) => item.courseCode)
+          .filter(Boolean)
+      ),
+    ],
+    []
+  );
+
+  const filteredLessons = useMemo(() => {
+    const term = normalize(search);
+
+    return lessonCatalogue.filter((lesson) => {
+      const matchesSearch =
+        !term ||
+        normalize(lesson.title).includes(term) ||
+        normalize(lesson.courseCode).includes(term) ||
+        normalize(lesson.courseTitle).includes(term) ||
+        normalize(lesson.discipline).includes(term);
+
+      const matchesDiscipline =
+        discipline === "All Disciplines" ||
+        lesson.discipline === discipline;
+
+      const matchesLevel =
+        level === "All Levels" ||
+        lesson.academicLevel === level;
+
+      const matchesCourse =
+        course === "All Courses" ||
+        lesson.courseCode === course;
+
+      return (
+        matchesSearch &&
+        matchesDiscipline &&
+        matchesLevel &&
+        matchesCourse
+      );
+    });
+  }, [search, discipline, level, course]);
+
+  const blueprintCount =
+    LESSON_CATALOGUE_STATS.blueprintLessons;
+
+  const detailedCount =
+    LESSON_CATALOGUE_STATS.detailedLessons;
+
+  const inspectLesson = (lesson) => {
+    try {
+      const prepared = prepareLessonGeneration(lesson);
+
+      setPromptPreview(prepared.prompt);
+      setSelectedLesson(lesson);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const removeDraft = (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this lesson draft?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      deleteLessonDraft(id);
+      refreshDrafts();
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const stats = [
+    {
+      label: "Courses",
+      value: LESSON_CATALOGUE_STATS.totalCourses,
+      icon: GraduationCap,
+    },
+    {
+      label: "Curriculum topics",
+      value: LESSON_CATALOGUE_STATS.totalLessons,
+      icon: BookOpen,
+    },
+    {
+      label: "Detailed lessons",
+      value: detailedCount,
+      icon: CheckCircle2,
+    },
+    {
+      label: "Blueprints awaiting generation",
+      value: blueprintCount,
+      icon: Sparkles,
+    },
+  ];
+
+  return (
+    <div className="lesson-generation-manager">
+      <style>{`
+        .lesson-generation-manager {
+          color: #173b32;
+          padding: 8px 0 40px;
+        }
+
+        .lgm-hero {
+          padding: 25px;
+          margin-bottom: 20px;
+          color: white;
+          background: linear-gradient(135deg, #105c43, #16835d);
+          border-radius: 17px;
+        }
+
+        .lgm-eyebrow {
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1.4px;
+          opacity: .8;
+        }
+
+        .lgm-hero h1 {
+          margin: 12px 0;
+          font-size: clamp(22px, 4vw, 30px);
+        }
+
+        .lgm-hero p {
+          max-width: 700px;
+          font-size: 12px;
+          line-height: 1.8;
+          opacity: .9;
+        }
+
+        .lgm-stats {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+          margin-bottom: 20px;
+        }
+
+        .lgm-stat {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          min-width: 0;
+          padding: 15px;
+          background: white;
+          border: 1px solid #e1ebe5;
+          border-radius: 12px;
+        }
+
+        .lgm-stat-icon {
+          display: grid;
+          place-items: center;
+          width: 37px;
+          height: 37px;
+          flex-shrink: 0;
+          color: #16835d;
+          background: #eaf5ed;
+          border-radius: 10px;
+        }
+
+        .lgm-stat span {
+          display: block;
+          color: #82948a;
+          font-size: 10px;
+          line-height: 1.5;
+        }
+
+        .lgm-stat strong {
+          display: block;
+          margin-top: 4px;
+          font-size: 19px;
+        }
+
+        .lgm-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding-bottom: 15px;
+          margin-bottom: 18px;
+          border-bottom: 1px solid #e1ebe5;
+        }
+
+        .lgm-tab {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          padding: 10px 13px;
+          color: #71867a;
+          background: white;
+          border: 1px solid #e1ebe5;
+          border-radius: 9px;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .lgm-tab.active {
+          color: white;
+          background: #16835d;
+          border-color: #16835d;
+        }
+
+        .lgm-filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 20px;
+        }
+
+        .lgm-search {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          flex: 1;
+          min-width: 190px;
+          padding: 11px 13px;
+          background: white;
+          border: 1px solid #dce8e1;
+          border-radius: 10px;
+        }
+
+        .lgm-search input {
+          width: 100%;
+          min-width: 0;
+          border: none;
+          outline: none;
+          background: transparent;
+          color: #173b32;
+          font-size: 12px;
+        }
+
+        .lgm-filters select {
+          min-width: 130px;
+          max-width: 100%;
+          padding: 11px;
+          color: #557064;
+          background: white;
+          border: 1px solid #dce8e1;
+          border-radius: 10px;
+          font-size: 11px;
+        }
+
+        .lgm-section-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin: 20px 0 13px;
+        }
+
+        .lgm-section-heading h2 {
+          font-size: 17px;
+        }
+
+        .lgm-section-heading span {
+          color: #82948a;
+          font-size: 11px;
+        }
+
+        .lgm-list {
+          display: grid;
+          gap: 11px;
+        }
+
+        .lgm-item {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          padding: 15px;
+          background: white;
+          border: 1px solid #e1ebe5;
+          border-radius: 13px;
+        }
+
+        .lgm-item-icon {
+          display: grid;
+          place-items: center;
+          width: 42px;
+          height: 42px;
+          flex-shrink: 0;
+          color: #16835d;
+          background: #eaf5ed;
+          border-radius: 11px;
+        }
+
+        .lgm-item-info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .lgm-item-info h3 {
+          font-size: 13px;
+          line-height: 1.5;
+        }
+
+        .lgm-item-info p {
+          margin-top: 4px;
+          color: #82948a;
+          font-size: 10px;
+          line-height: 1.6;
+        }
+
+        .lgm-badges {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 8px;
+        }
+
+        .lgm-badge {
+          padding: 5px 8px;
+          color: #557064;
+          background: #f0f6f2;
+          border-radius: 20px;
+          font-size: 9px;
+          font-weight: 700;
+        }
+
+        .lgm-badge.complete {
+          color: #16835d;
+          background: #e7f5ec;
+        }
+
+        .lgm-action {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 9px 11px;
+          color: white;
+          background: #16835d;
+          border: none;
+          border-radius: 8px;
+          font-size: 10px;
+          font-weight: 700;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .lgm-empty {
+          padding: 40px 20px;
+          text-align: center;
+          color: #82948a;
+          background: white;
+          border: 1px dashed #d2e1d7;
+          border-radius: 13px;
+        }
+      `}</style>
+      <header className="lgm-hero">
+        <div className="lgm-eyebrow">
+          BIOVERSE ACADEMIC CONTENT SYSTEM
+        </div>
+
+        <h1>Lesson Generation Manager</h1>
+
+        <p>
+          Manage the official BIOVERSE curriculum,
+          inspect lesson blueprints, prepare scientific
+          generation prompts and monitor saved lesson
+          drafts. Every lesson remains connected to its
+          approved course, module, topic and academic level.
+        </p>
+      </header>
+
+      <div className="lgm-stats">
+        {stats.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <article className="lgm-stat" key={item.label}>
+              <div className="lgm-stat-icon">
+                <Icon size={19} />
+              </div>
+
+              <div>
+                <span>{item.label}</span>
+                <strong>{item.value}</strong>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <nav className="lgm-tabs">
+        <button
+          className={`lgm-tab ${
+            activeTab === "curriculum" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("curriculum")}
+        >
+          <BookOpen size={15} />
+          Curriculum
+        </button>
+
+        <button
+          className={`lgm-tab ${
+            activeTab === "drafts" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("drafts")}
+        >
+          <FileText size={15} />
+          Saved drafts ({drafts.length})
+        </button>
+
+        <button
+          className={`lgm-tab ${
+            activeTab === "audit" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("audit")}
+        >
+          <ClipboardList size={15} />
+          Curriculum audit
+        </button>
+      </nav>
+
+      {activeTab === "curriculum" && (
+        <>
+          <div className="lgm-filters">
+            <label className="lgm-search">
+              <Search size={17} />
+
+              <input
+                value={search}
+                onChange={(event) =>
+                  setSearch(event.target.value)
+                }
+                placeholder="Search topics, courses or disciplines..."
+              />
+            </label>
+
+            <select
+              value={discipline}
+              onChange={(event) =>
+                setDiscipline(event.target.value)
+              }
+            >
+              {disciplines.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+
+            <select
+              value={level}
+              onChange={(event) =>
+                setLevel(event.target.value)
+              }
+            >
+              {levels.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+
+            <select
+              value={course}
+              onChange={(event) =>
+                setCourse(event.target.value)
+              }
+            >
+              {courses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lgm-section-heading">
+            <h2>Approved curriculum topics</h2>
+            <span>{filteredLessons.length} topics</span>
+          </div>
+
+          <div className="lgm-list">
+            {filteredLessons.length > 0 ? (
+              filteredLessons.map((lesson) => (
+                <article
+                  className="lgm-item"
+                  key={lesson.id}
+                >
+                  <div className="lgm-item-icon">
+                    <Microscope size={20} />
+                  </div>
+
+                  <div className="lgm-item-info">
+                    <h3>{lesson.title}</h3>
+
+                    <p>
+                      {lesson.courseCode} ·{" "}
+                      {lesson.courseTitle}
+                    </p>
+
+                    <div className="lgm-badges">
+                      <span className="lgm-badge">
+                        {lesson.discipline}
+                      </span>
+
+                      <span className="lgm-badge">
+                        {lesson.academicLevel}
+                      </span>
+
+                      <span
+                        className={`lgm-badge ${
+                          lesson.isDetailed ? "complete" : ""
+                        }`}
+                      >
+                        {lesson.isDetailed
+                          ? "Detailed lesson"
+                          : "Blueprint"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    className="lgm-action"
+                    onClick={() => inspectLesson(lesson)}
+                  >
+                    <Eye size={14} />
+                    Inspect
+                  </button>
+                </article>
+              ))
+            ) : (
+              <div className="lgm-empty">
+                <Search size={27} />
+                <p>No matching curriculum topics found.</p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {activeTab === "drafts" && (
+        <div>
+          <div className="lgm-section-heading">
+            <h2>Generated lesson drafts</h2>
+            <span>{drafts.length} saved</span>
+          </div>
+
+          {drafts.length > 0 ? (
+            drafts.map((draft) => (
+              <article className="lgm-item" key={draft.id}>
+                <div className="lgm-item-icon">
+                  <FileText size={19} />
+                </div>
+
+                <div className="lgm-item-info">
+                  <h3>{draft.title}</h3>
+
+                  <p>
+                    {draft.courseCode} ·{" "}
+                    {draft.academicLevel} · {draft.status}
+                  </p>
+                </div>
+
+                <button
+                  className="lgm-action"
+                  onClick={() => removeDraft(draft.id)}
+                  aria-label="Delete draft"
+                  title="Delete draft"
+                >
+                  <Trash2 size={15} />
+                  Delete
+                </button>
+              </article>
+            ))
+          ) : (
+            <div className="lgm-empty">
+              <FileText size={28} />
+              <p>
+                No generated lesson drafts have been saved yet.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "audit" && (
+        <div className="lgm-empty">
+          <ClipboardList size={30} />
+
+          <h3>Curriculum coverage overview</h3>
+
+          <p>
+            Total courses: {LESSON_CATALOGUE_STATS.totalCourses}
+          </p>
+
+          <p>
+            Total curriculum topics:{" "}
+            {LESSON_CATALOGUE_STATS.totalLessons}
+          </p>
+
+          <p>
+            Detailed lessons:{" "}
+            {LESSON_CATALOGUE_STATS.detailedLessons}
+          </p>
+
+          <p>
+            Blueprint lessons awaiting full content:{" "}
+            {LESSON_CATALOGUE_STATS.blueprintLessons}
+          </p>
+
+          <div style={{
+            display: "flex",
+            gap: 9,
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 15,
+            color: "#85652b",
+            fontSize: 11,
+          }}>
+            <AlertTriangle size={17} />
+            <span>
+              This is a coverage overview, not yet a complete
+              curriculum validation report.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {selectedLesson && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1100,
+            display: "grid",
+            placeItems: "center",
+            padding: 14,
+            background: "rgba(10,30,22,.65)",
+          }}
+          onClick={() => setSelectedLesson(null)}
+        >
+          <div
+            style={{
+              position: "relative",
+              width: "min(100%, 760px)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: 24,
+              background: "white",
+              borderRadius: 17,
+              color: "#173b32",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              onClick={() => setSelectedLesson(null)}
+              aria-label="Close"
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                width: 35,
+                height: 35,
+                border: "none",
+                borderRadius: "50%",
+                background: "#edf5ef",
+                cursor: "pointer",
+              }}
+            >
+              <X size={18} />
+            </button>
+
+            <div className="lgm-eyebrow">
+              CURRICULUM BLUEPRINT INSPECTION
+            </div>
+
+            <h2 style={{ margin: "14px 40px 10px 0" }}>
+              {selectedLesson.title}
+            </h2>
+
+            <p>
+              {selectedLesson.courseCode} ·{" "}
+              {selectedLesson.courseTitle}
+            </p>
+
+            <p>
+              Discipline: {selectedLesson.discipline}
+              <br />
+              Academic level: {selectedLesson.academicLevel}
+              <br />
+              Module: {selectedLesson.moduleTitle}
+            </p>
+
+            <div
+              style={{
+                padding: 13,
+                marginTop: 16,
+                color: "#85652b",
+                background: "#fff8e8",
+                borderRadius: 10,
+                fontSize: 11,
+                lineHeight: 1.6,
+              }}
+            >
+              This prompt is prepared from the existing
+              curriculum blueprint. No AI generation has
+              occurred yet.
+            </div>
+
+            <pre
+              style={{
+                maxHeight: 330,
+                overflow: "auto",
+                padding: 15,
+                marginTop: 16,
+                color: "#557064",
+                background: "#f5faf6",
+                border: "1px solid #e1ebe5",
+                borderRadius: 10,
+                fontSize: 11,
+                lineHeight: 1.7,
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {promptPreview}
+            </pre>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
