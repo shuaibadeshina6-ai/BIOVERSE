@@ -284,4 +284,4 @@ export const getLessonsByGenerationStatus = (status) =>
     (lesson) => lesson.generationStatus === status
   );
 
-export default lessonCatalogue
+export default lessonCatalogue;
