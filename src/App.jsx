@@ -1,4 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, {
+  useMemo,
+  useState,
+  lazy,
+  Suspense,
+} from "react";
 
 import {
   LayoutDashboard,
@@ -29,12 +34,15 @@ import {
 import Dashboard from "./components/Dashboard.jsx";
 import DisciplinesCentre from "./components/DisciplinesCentre.jsx";
 import CoursesCentre from "./components/CoursesCentre.jsx";
-import LearningCentre from "./components/LearningCentre.jsx";
 import LaboratoryCentre from "./components/LaboratoryCentre.jsx";
 import VirtualLabHub from "./components/VirtualLabHub.jsx";
 import LessonGenerationManagerLoader from "./components/LessonGenerationManagerLoader.jsx";
 
 import "./styles/app.css";
+
+const LearningCentre = lazy(() =>
+  import("./components/LearningCentre.jsx")
+);
 
 const navigation = [
   {
@@ -158,7 +166,6 @@ const searchablePages = [
     group: "PERSONAL",
   },
 ];
-
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -545,74 +552,83 @@ function App() {
             </button>
           </div>
         </header>
-      <div
-        className="page-content"
-        onClick={() => {
-          if (searchOpen) setSearchOpen(false);
-        }}
-      >
-        {activePage === "Dashboard" ? (
-          <Dashboard
-            navigate={navigate}
-            searchQuery=""
-            modules={modules}
-          />
-        ) : activePage === "Disciplines" ? (
-          <DisciplinesCentre />
-        ) : activePage === "Courses" ? (
-          <CoursesCentre />
-        ) : activePage === "Learning Centre" ? (
-          <LearningCentre />
-        ) : activePage === "Lesson Generation Manager" ? (
-          <LessonGenerationManagerLoader />
-        ) : activePage === "Laboratory" ? (
-          <LaboratoryCentre />
-        ) : activePage === "Virtual Lab" ? (
-          <VirtualLabHub />
-        ) : (
-          <section className="module-placeholder">
-            <div className="placeholder-icon">
-              <PlaceholderIcon size={34} />
-            </div>
 
-            <span className="placeholder-label">
-              BIOVERSE SCIENCE WORKSPACE
-            </span>
-
-            <h1>{activePage}</h1>
-
-            <p>
-              {activeModule?.description ||
-                `The ${activePage} workspace is part of the BIOVERSE platform.`}
-            </p>
-
-            <div className="placeholder-status">
-              <Activity size={16} />
-              <span>
-                This workspace is awaiting its full implementation.
-              </span>
-            </div>
-
-            <button
-              className="placeholder-back-button"
-              onClick={() => navigate("Dashboard")}
+        <div
+          className="page-content"
+          onClick={() => {
+            if (searchOpen) setSearchOpen(false);
+          }}
+        >
+          {activePage === "Dashboard" ? (
+            <Dashboard
+              navigate={navigate}
+              searchQuery=""
+              modules={modules}
+            />
+          ) : activePage === "Disciplines" ? (
+            <DisciplinesCentre />
+          ) : activePage === "Courses" ? (
+            <CoursesCentre />
+          ) : activePage === "Learning Centre" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Learning Centre...
+                </div>
+              }
             >
-              <ArrowRight size={16} />
-              Return to Dashboard
-            </button>
-          </section>
-        )}
-      </div>
+              <LearningCentre />
+            </Suspense>
+          ) : activePage === "Lesson Generation Manager" ? (
+            <LessonGenerationManagerLoader />
+          ) : activePage === "Laboratory" ? (
+            <LaboratoryCentre />
+          ) : activePage === "Virtual Lab" ? (
+            <VirtualLabHub />
+          ) : (
+            <section className="module-placeholder">
+              <div className="placeholder-icon">
+                <PlaceholderIcon size={34} />
+              </div>
 
-      <footer className="app-footer">
-        <span>
-          © {new Date().getFullYear()} BIOVERSE
-        </span>
+              <span className="placeholder-label">
+                BIOVERSE SCIENCE WORKSPACE
+              </span>
 
-        <span>
-          Explore Life. Understand Science.
-        </span>
-      </footer>
+              <h1>{activePage}</h1>
+
+              <p>
+                {activeModule?.description ||
+                  `The ${activePage} workspace is part of the BIOVERSE platform.`}
+              </p>
+
+              <div className="placeholder-status">
+                <Activity size={16} />
+                <span>
+                  This workspace is awaiting its full implementation.
+                </span>
+              </div>
+
+              <button
+                className="placeholder-back-button"
+                onClick={() => navigate("Dashboard")}
+              >
+                <ArrowRight size={16} />
+                Return to Dashboard
+              </button>
+            </section>
+          )}
+        </div>
+
+        <footer className="app-footer">
+          <span>
+            © {new Date().getFullYear()} BIOVERSE
+          </span>
+
+          <span>
+            Explore Life. Understand Science.
+          </span>
+        </footer>
       </main>
 
       {sidebarOpen && (
