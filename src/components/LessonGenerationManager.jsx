@@ -1,4 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, {
+  useMemo,
+  useState,
+  lazy,
+  Suspense,
+} from "react";
+
 import {
   BookOpen,
   GraduationCap,
@@ -13,6 +19,9 @@ import {
   AlertTriangle,
   Microscope,
   ListChecks,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
 } from "lucide-react";
 
 import {
@@ -26,7 +35,11 @@ import {
   deleteLessonDraft,
 } from "../data/lessonGenerationService.js";
 
-import LessonGenerationQueue from "./LessonGenerationQueue.jsx";
+const LessonGenerationQueue = lazy(
+  () => import("./LessonGenerationQueue.jsx")
+);
+
+const PAGE_SIZE = 20;
 
 const normalize = (value = "") =>
   String(value ?? "").trim().toLowerCase();
@@ -37,6 +50,7 @@ export default function LessonGenerationManager() {
   const [discipline, setDiscipline] = useState("All Disciplines");
   const [level, setLevel] = useState("All Levels");
   const [course, setCourse] = useState("All Courses");
+  const [page, setPage] = useState(1);
 
   const [selectedLesson, setSelectedLesson] = useState(null);
   const [promptPreview, setPromptPreview] = useState("");
@@ -49,13 +63,13 @@ export default function LessonGenerationManager() {
     setDrafts(getLessonDrafts());
   };
 
+  const resetPage = () => setPage(1);
+
   const disciplines = useMemo(
     () => [
       "All Disciplines",
       ...new Set(
-        lessonCatalogue
-          .map((item) => item.discipline)
-          .filter(Boolean)
+        lessonCatalogue.map(item => item.discipline).filter(Boolean)
       ),
     ],
     []
@@ -65,9 +79,7 @@ export default function LessonGenerationManager() {
     () => [
       "All Levels",
       ...new Set(
-        lessonCatalogue
-          .map((item) => item.academicLevel)
-          .filter(Boolean)
+        lessonCatalogue.map(item => item.academicLevel).filter(Boolean)
       ),
     ],
     []
@@ -77,9 +89,7 @@ export default function LessonGenerationManager() {
     () => [
       "All Courses",
       ...new Set(
-        lessonCatalogue
-          .map((item) => item.courseCode)
-          .filter(Boolean)
+        lessonCatalogue.map(item => item.courseCode).filter(Boolean)
       ),
     ],
     []
@@ -88,7 +98,7 @@ export default function LessonGenerationManager() {
   const filteredLessons = useMemo(() => {
     const term = normalize(search);
 
-    return lessonCatalogue.filter((lesson) => {
+    return lessonCatalogue.filter(lesson => {
       const matchesSearch =
         !term ||
         normalize(lesson.title).includes(term) ||
@@ -96,28 +106,35 @@ export default function LessonGenerationManager() {
         normalize(lesson.courseTitle).includes(term) ||
         normalize(lesson.discipline).includes(term);
 
-      const matchesDiscipline =
-        discipline === "All Disciplines" ||
-        lesson.discipline === discipline;
-
-      const matchesLevel =
-        level === "All Levels" ||
-        lesson.academicLevel === level;
-
-      const matchesCourse =
-        course === "All Courses" ||
-        lesson.courseCode === course;
-
       return (
         matchesSearch &&
-        matchesDiscipline &&
-        matchesLevel &&
-        matchesCourse
+        (discipline === "All Disciplines" ||
+          lesson.discipline === discipline) &&
+        (level === "All Levels" ||
+          lesson.academicLevel === level) &&
+        (course === "All Courses" ||
+          lesson.courseCode === course)
       );
     });
   }, [search, discipline, level, course]);
 
-  const inspectLesson = (lesson) => {
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredLessons.length / PAGE_SIZE)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const visibleLessons = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+
+    return filteredLessons.slice(
+      start,
+      start + PAGE_SIZE
+    );
+  }, [filteredLessons, currentPage]);
+
+  const inspectLesson = lesson => {
     try {
       const prepared = prepareLessonGeneration(lesson);
 
@@ -128,12 +145,8 @@ export default function LessonGenerationManager() {
     }
   };
 
-  const removeDraft = (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this lesson draft?"
-    );
-
-    if (!confirmed) return;
+  const removeDraft = id => {
+    if (!window.confirm("Delete this lesson draft?")) return;
 
     try {
       deleteLessonDraft(id);
@@ -175,45 +188,41 @@ export default function LessonGenerationManager() {
         }
 
         .lgm-hero {
-          padding: 25px;
-          margin-bottom: 20px;
+          padding: 24px;
+          margin-bottom: 18px;
           color: white;
-          background: linear-gradient(135deg, #105c43, #16835d);
-          border-radius: 17px;
+          background: linear-gradient(135deg,#105c43,#16835d);
+          border-radius: 16px;
+        }
+
+        .lgm-hero h1 {
+          margin: 12px 0;
+          font-size: clamp(22px,4vw,30px);
+        }
+
+        .lgm-hero p {
+          font-size: 12px;
+          line-height: 1.8;
         }
 
         .lgm-eyebrow {
           font-size: 10px;
           font-weight: 800;
-          letter-spacing: 1.4px;
-          opacity: .8;
-        }
-
-        .lgm-hero h1 {
-          margin: 12px 0;
-          font-size: clamp(22px, 4vw, 30px);
-        }
-
-        .lgm-hero p {
-          max-width: 700px;
-          font-size: 12px;
-          line-height: 1.8;
-          opacity: .9;
+          letter-spacing: 1.3px;
         }
 
         .lgm-stats {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
+          grid-template-columns: repeat(2,minmax(0,1fr));
+          gap: 10px;
           margin-bottom: 20px;
         }
 
         .lgm-stat {
           display: flex;
           align-items: center;
-          gap: 11px;
-          min-width: 0;
-          padding: 15px;
+          gap: 10px;
+          padding: 13px;
           background: white;
           border: 1px solid #e1ebe5;
           border-radius: 12px;
@@ -222,46 +231,43 @@ export default function LessonGenerationManager() {
         .lgm-stat-icon {
           display: grid;
           place-items: center;
-          width: 37px;
-          height: 37px;
+          width: 36px;
+          height: 36px;
           flex-shrink: 0;
           color: #16835d;
           background: #eaf5ed;
-          border-radius: 10px;
+          border-radius: 9px;
         }
 
         .lgm-stat span {
           display: block;
           color: #82948a;
           font-size: 10px;
-          line-height: 1.5;
         }
 
         .lgm-stat strong {
           display: block;
           margin-top: 4px;
-          font-size: 19px;
+          font-size: 18px;
         }
 
         .lgm-tabs {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
-          padding-bottom: 15px;
+          gap: 7px;
           margin-bottom: 18px;
-          border-bottom: 1px solid #e1ebe5;
         }
 
         .lgm-tab {
           display: flex;
           align-items: center;
-          gap: 7px;
-          padding: 10px 13px;
+          gap: 6px;
+          padding: 10px 12px;
           color: #71867a;
           background: white;
           border: 1px solid #e1ebe5;
           border-radius: 9px;
-          font-size: 11px;
+          font-size: 10px;
           font-weight: 700;
           cursor: pointer;
         }
@@ -275,20 +281,20 @@ export default function LessonGenerationManager() {
         .lgm-filters {
           display: flex;
           flex-wrap: wrap;
-          gap: 10px;
-          margin-bottom: 20px;
+          gap: 9px;
+          margin-bottom: 18px;
         }
 
         .lgm-search {
           display: flex;
           align-items: center;
-          gap: 9px;
+          gap: 8px;
           flex: 1;
-          min-width: 190px;
-          padding: 11px 13px;
+          min-width: 180px;
+          padding: 11px;
           background: white;
           border: 1px solid #dce8e1;
-          border-radius: 10px;
+          border-radius: 9px;
         }
 
         .lgm-search input {
@@ -297,62 +303,58 @@ export default function LessonGenerationManager() {
           border: none;
           outline: none;
           background: transparent;
-          color: #173b32;
-          font-size: 12px;
+          font-size: 11px;
         }
 
         .lgm-filters select {
-          min-width: 130px;
           max-width: 100%;
-          padding: 11px;
-          color: #557064;
+          padding: 10px;
           background: white;
           border: 1px solid #dce8e1;
-          border-radius: 10px;
-          font-size: 11px;
+          border-radius: 9px;
+          font-size: 10px;
         }
 
         .lgm-section-heading {
           display: flex;
-          align-items: center;
           justify-content: space-between;
           gap: 10px;
-          margin: 20px 0 13px;
+          margin: 20px 0 12px;
         }
 
         .lgm-section-heading h2 {
-          font-size: 17px;
+          font-size: 16px;
         }
 
         .lgm-section-heading span {
           color: #82948a;
-          font-size: 11px;
+          font-size: 10px;
         }
 
         .lgm-list {
           display: grid;
-          gap: 11px;
+          gap: 10px;
         }
 
         .lgm-item {
           display: flex;
           align-items: center;
-          gap: 13px;
-          padding: 15px;
+          gap: 12px;
+          padding: 13px;
           background: white;
           border: 1px solid #e1ebe5;
-          border-radius: 13px;
+          border-radius: 12px;
         }
 
         .lgm-item-icon {
           display: grid;
           place-items: center;
-          width: 42px;
-          height: 42px;
+          width: 40px;
+          height: 40px;
           flex-shrink: 0;
           color: #16835d;
           background: #eaf5ed;
-          border-radius: 11px;
+          border-radius: 10px;
         }
 
         .lgm-item-info {
@@ -361,7 +363,7 @@ export default function LessonGenerationManager() {
         }
 
         .lgm-item-info h3 {
-          font-size: 13px;
+          font-size: 12px;
           line-height: 1.5;
         }
 
@@ -375,17 +377,16 @@ export default function LessonGenerationManager() {
         .lgm-badges {
           display: flex;
           flex-wrap: wrap;
-          gap: 6px;
-          margin-top: 8px;
+          gap: 5px;
+          margin-top: 7px;
         }
 
         .lgm-badge {
-          padding: 5px 8px;
+          padding: 5px 7px;
           color: #557064;
           background: #f0f6f2;
           border-radius: 20px;
           font-size: 9px;
-          font-weight: 700;
         }
 
         .lgm-badge.complete {
@@ -396,39 +397,64 @@ export default function LessonGenerationManager() {
         .lgm-action {
           display: flex;
           align-items: center;
-          gap: 6px;
-          padding: 9px 11px;
+          gap: 5px;
+          padding: 9px 10px;
           color: white;
           background: #16835d;
           border: none;
           border-radius: 8px;
           font-size: 10px;
-          font-weight: 700;
           cursor: pointer;
           flex-shrink: 0;
         }
 
+        .lgm-pagination {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 15px;
+          padding: 18px 0;
+        }
+
+        .lgm-pagination button {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          padding: 9px 12px;
+          color: #16835d;
+          background: white;
+          border: 1px solid #dce8e1;
+          border-radius: 8px;
+          font-size: 10px;
+          cursor: pointer;
+        }
+
+        .lgm-pagination button:disabled {
+          opacity: .35;
+          cursor: not-allowed;
+        }
+
         .lgm-empty {
-          padding: 40px 20px;
+          padding: 35px 15px;
           text-align: center;
           color: #82948a;
           background: white;
           border: 1px dashed #d2e1d7;
-          border-radius: 13px;
+          border-radius: 12px;
         }
 
-        @media (max-width: 600px) {
+        @media(max-width:600px) {
           .lgm-item {
             align-items: flex-start;
             flex-wrap: wrap;
           }
 
           .lgm-item-info {
-            min-width: calc(100% - 60px);
+            min-width: calc(100% - 55px);
           }
 
           .lgm-action {
-            margin-left: 55px;
+            margin-left: 52px;
           }
         }
       `}</style>
@@ -441,16 +467,14 @@ export default function LessonGenerationManager() {
         <h1>Lesson Generation Manager</h1>
 
         <p>
-          Manage the approved BIOVERSE curriculum,
-          prepare scientific lessons and monitor
-          generated lesson drafts. Lessons follow
-          their official course, module, topic and
-          academic level.
+          Manage approved curriculum topics, prepare
+          scientific lessons and monitor generated drafts.
+          All topics follow their official academic curriculum.
         </p>
       </header>
 
       <div className="lgm-stats">
-        {stats.map((item) => {
+        {stats.map(item => {
           const Icon = item.icon;
 
           return (
@@ -458,7 +482,6 @@ export default function LessonGenerationManager() {
               <div className="lgm-stat-icon">
                 <Icon size={19} />
               </div>
-
               <div>
                 <span>{item.label}</span>
                 <strong>{item.value}</strong>
@@ -470,97 +493,84 @@ export default function LessonGenerationManager() {
 
       <nav className="lgm-tabs">
         <button
-          className={`lgm-tab ${
-            activeTab === "curriculum" ? "active" : ""
-          }`}
+          className={`lgm-tab ${activeTab === "curriculum" ? "active" : ""}`}
           onClick={() => setActiveTab("curriculum")}
         >
-          <BookOpen size={15} />
-          Curriculum
+          <BookOpen size={14} /> Curriculum
         </button>
 
         <button
-          className={`lgm-tab ${
-            activeTab === "queue" ? "active" : ""
-          }`}
+          className={`lgm-tab ${activeTab === "queue" ? "active" : ""}`}
           onClick={() => setActiveTab("queue")}
         >
-          <ListChecks size={15} />
-          Generation Queue
+          <ListChecks size={14} /> Generation Queue
         </button>
 
         <button
-          className={`lgm-tab ${
-            activeTab === "drafts" ? "active" : ""
-          }`}
+          className={`lgm-tab ${activeTab === "drafts" ? "active" : ""}`}
           onClick={() => {
             refreshDrafts();
             setActiveTab("drafts");
           }}
         >
-          <FileText size={15} />
-          Saved drafts ({drafts.length})
+          <FileText size={14} /> Drafts ({drafts.length})
         </button>
 
         <button
-          className={`lgm-tab ${
-            activeTab === "audit" ? "active" : ""
-          }`}
+          className={`lgm-tab ${activeTab === "audit" ? "active" : ""}`}
           onClick={() => setActiveTab("audit")}
         >
-          <ClipboardList size={15} />
-          Curriculum audit
+          <ClipboardList size={14} /> Audit
         </button>
       </nav>
-
-      {activeTab === "queue" && (
-        <LessonGenerationQueue />
-      )}
 
       {activeTab === "curriculum" && (
         <>
           <div className="lgm-filters">
             <label className="lgm-search">
-              <Search size={17} />
-
+              <Search size={16} />
               <input
                 value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-                placeholder="Search topics, courses or disciplines..."
+                onChange={event => {
+                  setSearch(event.target.value);
+                  resetPage();
+                }}
+                placeholder="Search curriculum..."
               />
             </label>
 
             <select
               value={discipline}
-              onChange={(event) =>
-                setDiscipline(event.target.value)
-              }
+              onChange={event => {
+                setDiscipline(event.target.value);
+                resetPage();
+              }}
             >
-              {disciplines.map((item) => (
+              {disciplines.map(item => (
                 <option key={item}>{item}</option>
               ))}
             </select>
 
             <select
               value={level}
-              onChange={(event) =>
-                setLevel(event.target.value)
-              }
+              onChange={event => {
+                setLevel(event.target.value);
+                resetPage();
+              }}
             >
-              {levels.map((item) => (
+              {levels.map(item => (
                 <option key={item}>{item}</option>
               ))}
             </select>
 
             <select
               value={course}
-              onChange={(event) =>
-                setCourse(event.target.value)
-              }
+              onChange={event => {
+                setCourse(event.target.value);
+                resetPage();
+              }}
             >
-              {courses.map((item) => (
+              {courses.map(item => (
                 <option key={item}>{item}</option>
               ))}
             </select>
@@ -572,103 +582,121 @@ export default function LessonGenerationManager() {
           </div>
 
           <div className="lgm-list">
-            {filteredLessons.length > 0 ? (
-              filteredLessons.map((lesson) => (
-                <article
-                  className="lgm-item"
-                  key={lesson.id}
-                >
-                  <div className="lgm-item-icon">
-                    <Microscope size={20} />
-                  </div>
-
-                  <div className="lgm-item-info">
-                    <h3>{lesson.title}</h3>
-
-                    <p>
-                      {lesson.courseCode} ·{" "}
-                      {lesson.courseTitle}
-                    </p>
-
-                    <div className="lgm-badges">
-                      <span className="lgm-badge">
-                        {lesson.discipline}
-                      </span>
-
-                      <span className="lgm-badge">
-                        {lesson.academicLevel}
-                      </span>
-
-                      <span
-                        className={`lgm-badge ${
-                          lesson.isDetailed ? "complete" : ""
-                        }`}
-                      >
-                        {lesson.isDetailed
-                          ? "Detailed lesson"
-                          : "Blueprint"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    className="lgm-action"
-                    onClick={() => inspectLesson(lesson)}
-                  >
-                    <Eye size={14} />
-                    Inspect
-                  </button>
-                </article>
-              ))
-            ) : (
-              <div className="lgm-empty">
-                <Search size={27} />
-                <p>No matching curriculum topics found.</p>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-      {activeTab === "drafts" && (
-        <div>
-          <div className="lgm-section-heading">
-            <h2>Generated lesson drafts</h2>
-            <span>{drafts.length} saved</span>
-          </div>
-
-          {drafts.length > 0 ? (
-            drafts.map((draft) => (
-              <article className="lgm-item" key={draft.id}>
+            {visibleLessons.map(lesson => (
+              <article className="lgm-item" key={lesson.id}>
                 <div className="lgm-item-icon">
-                  <FileText size={19} />
+                  <Microscope size={19} />
                 </div>
 
                 <div className="lgm-item-info">
-                  <h3>{draft.title}</h3>
+                  <h3>{lesson.title}</h3>
 
                   <p>
-                    {draft.courseCode} ·{" "}
-                    {draft.academicLevel} · {draft.status}
+                    {lesson.courseCode} · {lesson.courseTitle}
                   </p>
+
+                  <div className="lgm-badges">
+                    <span className="lgm-badge">
+                      {lesson.discipline}
+                    </span>
+
+                    <span className="lgm-badge">
+                      {lesson.academicLevel}
+                    </span>
+
+                    <span className={`lgm-badge ${lesson.isDetailed ? "complete" : ""}`}>
+                      {lesson.isDetailed ? "Detailed lesson" : "Blueprint"}
+                    </span>
+                  </div>
                 </div>
 
                 <button
                   className="lgm-action"
-                  onClick={() => removeDraft(draft.id)}
-                  aria-label="Delete draft"
-                  title="Delete draft"
+                  onClick={() => inspectLesson(lesson)}
                 >
-                  <Trash2 size={15} />
-                  Delete
+                  <Eye size={13} /> Inspect
                 </button>
               </article>
-            ))
+            ))}
+
+            {visibleLessons.length === 0 && (
+              <div className="lgm-empty">
+                No matching curriculum topics found.
+              </div>
+            )}
+          </div>
+
+          <div className="lgm-pagination">
+            <button
+              disabled={currentPage <= 1}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+            >
+              <ChevronLeft size={14} /> Previous
+            </button>
+
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            >
+              Next <ChevronRight size={14} />
+            </button>
+          </div>
+        </>
+      )}
+      {activeTab === "queue" && (
+        <Suspense
+          fallback={
+            <div className="lgm-empty">
+              <LoaderCircle size={24} />
+              <p>Loading generation queue...</p>
+            </div>
+          }
+        >
+          <LessonGenerationQueue />
+        </Suspense>
+      )}
+
+      {activeTab === "drafts" && (
+        <div>
+          <div className="lgm-section-heading">
+            <h2>Saved lesson drafts</h2>
+            <span>{drafts.length} saved</span>
+          </div>
+
+          {drafts.length > 0 ? (
+            <div className="lgm-list">
+              {drafts.map(draft => (
+                <article className="lgm-item" key={draft.id}>
+                  <div className="lgm-item-icon">
+                    <FileText size={19} />
+                  </div>
+
+                  <div className="lgm-item-info">
+                    <h3>{draft.title}</h3>
+                    <p>
+                      {draft.courseCode} · {draft.academicLevel}
+                      <br />
+                      Status: {draft.status}
+                    </p>
+                  </div>
+
+                  <button
+                    className="lgm-action"
+                    onClick={() => removeDraft(draft.id)}
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </article>
+              ))}
+            </div>
           ) : (
             <div className="lgm-empty">
-              <FileText size={28} />
-              <p>
-                No generated lesson drafts have been saved yet.
-              </p>
+              <FileText size={27} />
+              <p>No generated lesson drafts saved yet.</p>
             </div>
           )}
         </div>
@@ -676,7 +704,7 @@ export default function LessonGenerationManager() {
 
       {activeTab === "audit" && (
         <div className="lgm-empty">
-          <ClipboardList size={30} />
+          <ClipboardList size={28} />
 
           <h3>Curriculum coverage overview</h3>
 
@@ -685,37 +713,24 @@ export default function LessonGenerationManager() {
           </p>
 
           <p>
-            Total curriculum topics:{" "}
-            {LESSON_CATALOGUE_STATS.totalLessons}
+            Total topics: {LESSON_CATALOGUE_STATS.totalLessons}
           </p>
 
           <p>
-            Detailed lessons:{" "}
-            {LESSON_CATALOGUE_STATS.detailedLessons}
+            Detailed lessons: {LESSON_CATALOGUE_STATS.detailedLessons}
           </p>
 
           <p>
-            Blueprint lessons awaiting full content:{" "}
+            Blueprints awaiting generation:{" "}
             {LESSON_CATALOGUE_STATS.blueprintLessons}
           </p>
 
-          <div
-            style={{
-              display: "flex",
-              gap: 9,
-              alignItems: "center",
-              justifyContent: "center",
-              marginTop: 15,
-              color: "#85652b",
-              fontSize: 11,
-            }}
-          >
-            <AlertTriangle size={17} />
-
-            <span>
-              This is a coverage overview, not yet a
-              complete curriculum validation report.
-            </span>
+          <div style={{ marginTop: 14, fontSize: 11 }}>
+            <AlertTriangle size={16} />
+            <p>
+              This is a coverage overview, not a complete
+              curriculum validation report.
+            </p>
           </div>
         </div>
       )}
@@ -736,32 +751,30 @@ export default function LessonGenerationManager() {
           <div
             style={{
               position: "relative",
-              width: "min(100%, 760px)",
+              width: "min(100%,760px)",
               maxHeight: "90vh",
               overflowY: "auto",
-              padding: 24,
+              padding: 23,
               background: "white",
-              borderRadius: 17,
+              borderRadius: 16,
               color: "#173b32",
             }}
-            onClick={(event) => event.stopPropagation()}
+            onClick={event => event.stopPropagation()}
           >
             <button
               onClick={() => setSelectedLesson(null)}
-              aria-label="Close"
               style={{
                 position: "absolute",
-                top: 16,
-                right: 16,
-                width: 35,
-                height: 35,
-                border: "none",
-                borderRadius: "50%",
+                top: 14,
+                right: 14,
+                border: 0,
                 background: "#edf5ef",
-                cursor: "pointer",
+                borderRadius: "50%",
+                width: 34,
+                height: 34,
               }}
             >
-              <X size={18} />
+              <X size={17} />
             </button>
 
             <div className="lgm-eyebrow">
@@ -773,8 +786,7 @@ export default function LessonGenerationManager() {
             </h2>
 
             <p>
-              {selectedLesson.courseCode} ·{" "}
-              {selectedLesson.courseTitle}
+              {selectedLesson.courseCode} · {selectedLesson.courseTitle}
             </p>
 
             <p>
@@ -787,31 +799,30 @@ export default function LessonGenerationManager() {
 
             <div
               style={{
-                padding: 13,
-                marginTop: 16,
+                padding: 12,
+                marginTop: 15,
                 color: "#85652b",
                 background: "#fff8e8",
-                borderRadius: 10,
+                borderRadius: 9,
                 fontSize: 11,
                 lineHeight: 1.6,
               }}
             >
-              This prompt is prepared from the existing
-              curriculum blueprint. Actual AI generation
-              requires an AI provider to be connected.
+              This is a curriculum-based generation prompt.
+              Actual AI generation still requires a connected
+              AI provider.
             </div>
 
             <pre
               style={{
                 maxHeight: 330,
                 overflow: "auto",
-                padding: 15,
-                marginTop: 16,
+                padding: 14,
+                marginTop: 15,
                 color: "#557064",
                 background: "#f5faf6",
-                border: "1px solid #e1ebe5",
-                borderRadius: 10,
-                fontSize: 11,
+                borderRadius: 9,
+                fontSize: 10,
                 lineHeight: 1.7,
                 whiteSpace: "pre-wrap",
                 overflowWrap: "anywhere",
