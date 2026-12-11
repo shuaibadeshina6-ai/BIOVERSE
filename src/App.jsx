@@ -48,6 +48,10 @@ const SampleIdentificationCentre = lazy(() =>
   import("./components/SampleIdentificationCentre.jsx")
 );
 
+const AssessmentCentre = lazy(() =>
+  import("./components/AssessmentCentre.jsx")
+);
+
 const navigation = [
   {
     title: "OVERVIEW",
@@ -123,7 +127,7 @@ const modules = [
   },
   {
     title: "Assessment Centre",
-    description: "Evaluate your knowledge and track your progress.",
+    description: "Test your knowledge through interactive quizzes, examinations and practical assessments.",
     icon: GraduationCap,
     color: "orange",
     page: "Assessment Centre",
@@ -546,6 +550,7 @@ function App() {
                 </div>
               )}
             </div>
+
             <button
               className="notification-button"
               aria-label="Notifications"
@@ -605,6 +610,16 @@ function App() {
               }
             >
               <SampleIdentificationCentre />
+            </Suspense>
+          ) : activePage === "Assessment Centre" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Assessment Centre...
+                </div>
+              }
+            >
+              <AssessmentCentre />
             </Suspense>
           ) : (
             <section className="module-placeholder">
