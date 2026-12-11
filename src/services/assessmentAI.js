@@ -4,8 +4,9 @@ import {
 } from "../lib/supabaseClient.js";
 
 const FUNCTION_NAME = "assessment-ai-gemini";
+const CERTIFICATE_FUNCTION = "bioverse-certificate-eligibility";
 
-async function invokeAssessmentAI(action, payload = {}) {
+async function invokeFunction(functionName, body) {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error("BIOVERSE Supabase connection is not configured.");
   }
@@ -20,14 +21,12 @@ async function invokeAssessmentAI(action, payload = {}) {
   }
 
   const { data, error } = await supabase.functions.invoke(
-    FUNCTION_NAME,
-    {
-      body: { action, ...payload }
-    }
+    functionName,
+    { body }
   );
 
   if (error) {
-    let message = error.message || "Assessment AI request failed.";
+    let message = error.message || "Request failed.";
 
     if (error.context instanceof Response) {
       try {
@@ -41,11 +40,18 @@ async function invokeAssessmentAI(action, payload = {}) {
 
   if (!data || data.success === false) {
     throw new Error(
-      data?.error || data?.message || "Gemini request failed."
+      data?.error || data?.message || "Request failed."
     );
   }
 
   return data;
+}
+
+async function invokeAssessmentAI(action, payload = {}) {
+  return invokeFunction(FUNCTION_NAME, {
+    action,
+    ...payload
+  });
 }
 
 export async function generateAssessmentQuestions(settings = {}) {
@@ -96,13 +102,14 @@ export async function requestAcademicAdvice(payload = {}) {
   return await invokeAssessmentAI("advise", { records });
 }
 
+/* =========================================
+   INDEPENDENT CERTIFICATE ELIGIBILITY
+========================================= */
+
 export async function requestCertification(payload = {}) {
-  return await invokeAssessmentAI("certify", {
-    discipline: payload.discipline || "",
-    level: payload.level || "",
-    history: Array.isArray(payload.history)
-      ? payload.history
-      : []
+  return await invokeFunction(CERTIFICATE_FUNCTION, {
+    discipline: payload.discipline || "Biology",
+    level: payload.level || "100L"
   });
 }
 
