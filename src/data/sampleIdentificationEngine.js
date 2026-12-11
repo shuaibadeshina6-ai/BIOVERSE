@@ -7,7 +7,7 @@ import {
   SAMPLE_SPECIMENS,
   searchSampleSpecimens,
   getSampleSpecimenById,
-} from "./sampleIdentificationSpecimens.js";l
+} from "./sampleIdentificationSpecimens.js";
 
 import {
   IDENTIFICATION_DISCIPLINES,
