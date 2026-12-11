@@ -1,4 +1,4 @@
-import React,{
+import React, {
   useMemo,
   useState,
   lazy,
@@ -50,6 +50,10 @@ const SampleIdentificationCentre = lazy(() =>
 
 const AssessmentCentre = lazy(() =>
   import("./components/AssessmentCentre.jsx")
+);
+
+const ScienceToolsCentre = lazy(() =>
+  import("./components/ScienceToolsCentre.jsx")
 );
 
 const navigation = [
@@ -441,7 +445,6 @@ function App() {
           </div>
         </div>
       </aside>
-
       <main className="main-content">
         <header className="topbar">
           <div className="topbar-left">
@@ -620,6 +623,16 @@ function App() {
               }
             >
               <AssessmentCentre />
+            </Suspense>
+          ) : activePage === "Science Tools" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Science Tools Centre...
+                </div>
+              }
+            >
+              <ScienceToolsCentre />
             </Suspense>
           ) : (
             <section className="module-placeholder">
