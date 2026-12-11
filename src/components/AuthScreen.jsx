@@ -43,6 +43,21 @@ export default function AuthScreen({ onAuthSuccess }) {
     setMessage("");
   };
 
+  const formatError = (err) => {
+    console.error("BIOVERSE AUTHENTICATION DIAGNOSTIC:", err);
+
+    const details = [
+      err?.message,
+      err?.code ? `Error code: ${err.code}` : "",
+      err?.status ? `HTTP status: ${err.status}` : "",
+      err?.details ? `Details: ${err.details}` : "",
+      err?.hint ? `Hint: ${err.hint}` : "",
+    ].filter(Boolean);
+
+    return details.join(" | ") ||
+      "Unknown authentication error. Check the browser console.";
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -95,9 +110,7 @@ export default function AuthScreen({ onAuthSuccess }) {
         }
       }
     } catch (err) {
-      setError(
-        err.message || "Authentication failed. Please try again."
-      );
+      setError(formatError(err));
     } finally {
       setLoading(false);
     }
@@ -130,7 +143,7 @@ export default function AuthScreen({ onAuthSuccess }) {
         "If an account exists for this email, a password reset link will be sent."
       );
     } catch (err) {
-      setError(err.message || "Could not request password reset.");
+      setError(formatError(err));
     } finally {
       setLoading(false);
     }
@@ -287,7 +300,13 @@ export default function AuthScreen({ onAuthSuccess }) {
             )}
 
             {error && (
-              <div className="auth-message auth-error">
+              <div
+                className="auth-message auth-error"
+                style={{
+                  overflowWrap: "anywhere",
+                  lineHeight: 1.6,
+                }}
+              >
                 {error}
               </div>
             )}
