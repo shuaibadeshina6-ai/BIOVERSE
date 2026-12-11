@@ -17,69 +17,75 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
-function getOutputText(response: any): string {
-  if (typeof response.output_text === "string") {
-    return response.output_text;
-  }
-
-  const parts: string[] = [];
-
-  for (const item of response.output || []) {
-    for (const content of item.content || []) {
-      if (content.type === "output_text" && content.text) {
-        parts.push(content.text);
-      }
-    }
-  }
-
-  return parts.join("\n");
+function cleanString(value: unknown, fallback = "") {
+  return typeof value === "string" ? value.trim() : fallback;
 }
 
-function parseAIJson(response: any) {
-  const text = getOutputText(response);
-
+function parseAIJson(text: string) {
   if (!text) {
-    throw new Error("The AI returned an empty response.");
+    throw new Error("Gemini returned an empty response.");
   }
 
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error("The AI returned invalid JSON.");
+    const cleaned = text
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      throw new Error("Gemini returned invalid JSON.");
+    }
   }
 }
+
+/* =========================================
+   GEMINI AI CONNECTION
+========================================= */
 
 async function askAI(
   instructions: string,
   input: unknown,
   maxTokens = 5000
 ) {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
 
   if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is not configured.");
+    throw new Error("GEMINI_API_KEY is not configured.");
   }
 
   const model =
-    Deno.env.get("OPENAI_MODEL") || "gpt-4.1-mini";
+    Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
 
   const response = await fetch(
-    "https://api.openai.com/v1/responses",
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+        "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
-        model,
-        instructions,
-        input: JSON.stringify(input),
-        max_output_tokens: maxTokens,
-        text: {
-          format: {
-            type: "json_object",
+        systemInstruction: {
+          parts: [{ text: instructions }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: JSON.stringify(input),
+              },
+            ],
           },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          maxOutputTokens: maxTokens,
         },
       }),
     }
@@ -90,23 +96,28 @@ async function askAI(
   if (!response.ok) {
     throw new Error(
       data?.error?.message ||
-      `AI provider returned status ${response.status}.`
+      `Gemini returned status ${response.status}.`
     );
   }
 
-  if (data.status === "incomplete") {
+  const candidate = data.candidates?.[0];
+
+  if (!candidate) {
+    throw new Error("Gemini returned no response.");
+  }
+
+  if (candidate.finishReason === "MAX_TOKENS") {
     throw new Error(
-      "The AI response was incomplete. Please try again."
+      "Gemini response was incomplete. Please try again."
     );
   }
 
-  return parseAIJson(data);
-}
+  const output = (candidate.content?.parts || [])
+    .map((part: any) => part.text || "")
+    .join("")
+    .trim();
 
-function cleanString(value: unknown, fallback = "") {
-  return typeof value === "string"
-    ? value.trim()
-    : fallback;
+  return parseAIJson(output);
 }
 
 /* =========================================
@@ -134,13 +145,12 @@ async function generateQuestions(settings: any) {
     `
 You are BIOVERSE Academic Assessment Generator.
 
-Create rigorous, scientifically accurate university-level
-life-sciences assessment questions.
+Create scientifically accurate university-level life-sciences
+assessment questions.
 
-The questions must match the specified discipline,
-academic level, topic, difficulty and assessment type.
+Match the discipline, level, topic, difficulty and assessment type.
 
-Return JSON only, using this structure:
+Return JSON only:
 
 {
   "questions": [
@@ -154,13 +164,8 @@ Return JSON only, using this structure:
       "difficulty": "Medium",
       "marks": 2,
       "question": "Complete question text",
-      "options": [
-        "Option A",
-        "Option B",
-        "Option C",
-        "Option D"
-      ],
-      "correctAnswer": "Option B",
+      "options": ["A", "B", "C", "D"],
+      "correctAnswer": "A",
       "acceptableAnswers": [],
       "markingGuide": [],
       "explanation": "Scientific explanation"
@@ -169,22 +174,17 @@ Return JSON only, using this structure:
 }
 
 Rules:
-- Generate exactly the requested number of questions.
-- Never truncate a question.
-- Questions must be complete and understandable.
+- Generate exactly the requested number.
 - Avoid duplicate questions.
 - MCQs must have four plausible options.
-- MCQ correctAnswer must exactly match one option.
-- True/false correctAnswer must be a boolean.
-- Fill-in-the-blank questions must have a clear correctAnswer.
-- Short-answer, essay and practical questions must include
-  a detailed markingGuide.
-- Every question must have a positive marks value.
-- Use scientifically correct terminology.
-- Do not invent scientific facts or references.
-- Questions must test understanding, application and reasoning.
-- Do not make every question unnecessarily easy.
-- Return JSON only.
+- MCQ answers must match an option exactly.
+- True/false answers must be boolean.
+- Written questions must have detailed marking guides.
+- Every question must have positive marks.
+- Test understanding, application and reasoning.
+- Use correct scientific terminology.
+- Do not invent scientific facts.
+- Return valid JSON only.
     `,
     {
       discipline,
@@ -200,7 +200,9 @@ Rules:
   );
 
   if (!Array.isArray(result.questions)) {
-    throw new Error("The AI did not generate a valid question list.");
+    throw new Error(
+      "Gemini did not generate a valid question list."
+    );
   }
 
   const questions = result.questions
@@ -219,7 +221,7 @@ Rules:
 
   if (questions.length !== count) {
     throw new Error(
-      `The AI generated ${questions.length} of ${count} requested questions. Please generate again.`
+      `Gemini generated ${questions.length} of ${count} requested questions.`
     );
   }
 
@@ -227,10 +229,12 @@ Rules:
     success: true,
     questions,
     generatedBy: "BIOVERSE AI",
+    provider: "Google Gemini",
     discipline,
     level,
   };
 }
+
 /* =========================================
    2. AI ASSESSMENT MARKING
 ========================================= */
@@ -245,7 +249,6 @@ async function markAssessment(result: any) {
   }
 
   const questions = result.questions;
-
   const answers = result.answers || {};
 
   const writtenQuestions = questions.filter(
@@ -270,24 +273,22 @@ async function markAssessment(result: any) {
     `
 You are BIOVERSE AI Academic Examiner.
 
-Evaluate student answers fairly, consistently and academically.
+Evaluate student answers fairly and academically.
 
-Assess each written, essay and practical response using:
+Assess each written, essay and practical answer using:
 - The actual question.
 - The student's submitted answer.
 - The supplied marking guide.
-- The maximum marks available.
+- Maximum available marks.
 
 Rules:
-- Never award marks for an answer that was not submitted.
-- Do not award full marks merely because an answer contains keywords.
+- Never award marks for an unanswered question.
 - Reward scientifically correct explanations.
-- Recognise valid alternative scientific wording.
+- Accept valid alternative scientific wording.
 - Identify misconceptions and factual errors.
-- Do not invent information.
-- Award marks between zero and the question's maximum.
-- Explain why marks were awarded or deducted.
-- Give constructive improvement feedback.
+- Never award more than the maximum marks.
+- Explain marks awarded or deducted.
+- Give constructive feedback.
 
 Return JSON only:
 
@@ -297,12 +298,12 @@ Return JSON only:
       "questionId": "question-id",
       "awardedMarks": 4,
       "maximumMarks": 5,
-      "feedback": "Specific explanation of the awarded mark."
+      "feedback": "Explanation"
     }
   ],
-  "overallFeedback": "General academic feedback.",
-  "strengths": ["Strength one"],
-  "improvements": ["Improvement one"]
+  "overallFeedback": "General feedback",
+  "strengths": [],
+  "improvements": []
 }
     `,
     {
@@ -319,7 +320,7 @@ Return JSON only:
   );
 
   if (!Array.isArray(marking.marks)) {
-    throw new Error("AI marking returned an invalid marking breakdown.");
+    throw new Error("Gemini returned invalid marking data.");
   }
 
   const marksById = new Map(
@@ -449,10 +450,10 @@ Analyse the student's assessment history.
 
 Identify:
 1. Academic strengths.
-2. Weak topics and recurring knowledge gaps.
+2. Weak topics and knowledge gaps.
 3. Performance trends.
 4. Possible causes of poor performance.
-5. Specific revision recommendations.
+5. Revision recommendations.
 6. A realistic study improvement plan.
 7. Recommended next assessment difficulty.
 
@@ -468,7 +469,7 @@ Return JSON only:
   "strengths": [],
   "weaknesses": [],
   "knowledgeGaps": [],
-  "performanceTrend": "Analysis of progress",
+  "performanceTrend": "Analysis",
   "recommendations": [],
   "studyPlan": [
     {
@@ -502,6 +503,7 @@ Return JSON only:
   return {
     success: true,
     advice,
+    provider: "Google Gemini",
     generatedAt: new Date().toISOString(),
   };
 }
@@ -545,21 +547,22 @@ You are BIOVERSE Academic Certification Adviser.
 
 Review the supplied assessment summary.
 
-The certification requirements are:
+Requirements:
 - At least three completed and passed assessments.
 - Average score of at least 70%.
 - At least one practical or mixed assessment.
 - All assessments must be fully marked.
 
 Do not invent assessment records.
-Do not claim that unverified records are independently authenticated.
-Do not issue a real certificate or invent a certificate ID.
+Do not claim unverified records are authenticated.
+Do not issue a real certificate.
+Do not invent a certificate ID.
 
 Return JSON only:
 
 {
   "eligible": false,
-  "message": "Clear eligibility explanation",
+  "message": "Eligibility explanation",
   "requirements": [
     {
       "name": "Three passed assessments",
@@ -640,7 +643,9 @@ Deno.serve(async (request: Request) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error("Supabase server configuration is incomplete.");
+      throw new Error(
+        "Supabase server configuration is incomplete."
+      );
     }
 
     const authorization = request.headers.get("Authorization");
@@ -675,13 +680,15 @@ Deno.serve(async (request: Request) => {
 
     if (authError || !user) {
       return jsonResponse(
-        { success: false, error: "Your session is invalid. Please sign in again." },
+        {
+          success: false,
+          error: "Your session is invalid. Please sign in again.",
+        },
         401
       );
     }
 
     const body = await request.json();
-
     const action = cleanString(body.action);
 
     let output: any;
