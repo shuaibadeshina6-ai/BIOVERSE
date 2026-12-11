@@ -44,6 +44,10 @@ const LearningCentre = lazy(() =>
   import("./components/LearningCentre.jsx")
 );
 
+const SampleIdentificationCentre = lazy(() =>
+  import("./components/SampleIdentificationCentre.jsx")
+);
+
 const navigation = [
   {
     title: "OVERVIEW",
@@ -111,6 +115,13 @@ const modules = [
     page: "Virtual Lab",
   },
   {
+    title: "Sample Identification",
+    description: "Explore biological specimens and scientific evidence across 14 disciplines.",
+    icon: Search,
+    color: "teal",
+    page: "Sample Identification",
+  },
+  {
     title: "Assessment Centre",
     description: "Evaluate your knowledge and track your progress.",
     icon: GraduationCap,
@@ -166,6 +177,7 @@ const searchablePages = [
     group: "PERSONAL",
   },
 ];
+
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -534,7 +546,6 @@ function App() {
                 </div>
               )}
             </div>
-
             <button
               className="notification-button"
               aria-label="Notifications"
@@ -585,6 +596,16 @@ function App() {
             <LaboratoryCentre />
           ) : activePage === "Virtual Lab" ? (
             <VirtualLabHub />
+          ) : activePage === "Sample Identification" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Sample Identification Centre...
+                </div>
+              }
+            >
+              <SampleIdentificationCentre />
+            </Suspense>
           ) : (
             <section className="module-placeholder">
               <div className="placeholder-icon">
