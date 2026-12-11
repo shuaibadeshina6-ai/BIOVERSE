@@ -7,6 +7,7 @@ const RESULTS_KEY = "bioverse_assessment_results";
 function readStorage(key, fallback) {
   try {
     if (typeof window === "undefined") return fallback;
+
     const value = window.localStorage.getItem(key);
     return value ? JSON.parse(value) : fallback;
   } catch {
@@ -14,10 +15,13 @@ function readStorage(key, fallback) {
   }
 }
 
-function writeStorage(key,value) {
+function writeStorage(key, value) {
   try {
     if (typeof window === "undefined") {
-      return { success: false, message: "Storage is unavailable." };
+      return {
+        success: false,
+        message: "Storage is unavailable.",
+      };
     }
 
     window.localStorage.setItem(key, JSON.stringify(value));
@@ -35,7 +39,7 @@ function createId(prefix = "ASSESSMENT") {
   const random =
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   return `${prefix}-${random}`;
 }
@@ -43,18 +47,25 @@ function createId(prefix = "ASSESSMENT") {
 function normaliseAnswer(answer) {
   if (answer === null || answer === undefined) return "";
 
-  if (typeof answer === "boolean") return String(answer);
+  if (typeof answer === "boolean") {
+    return String(answer).toLowerCase();
+  }
 
   return String(answer).trim().toLowerCase();
 }
 
 function getQuestionMarks(question) {
   const marks = Number(question?.marks);
-  return Number.isFinite(marks) && marks > 0 ? marks : 1;
+
+  return Number.isFinite(marks) && marks > 0
+    ? marks
+    : 1;
 }
 
 function isAutomaticallyMarked(question) {
-  return ["mcq", "true_false", "fill_blank"].includes(question?.type);
+  return ["mcq", "true_false", "fill_blank"].includes(
+    question?.type
+  );
 }
 
 function markObjectiveQuestion(question, answer) {
@@ -145,7 +156,7 @@ function calculateTotals(questions, answers, manualMarks = {}) {
         maximumMarks: maximum,
         correct: null,
         marked: true,
-        feedback: "Manually assessed.",
+        feedback: "Marked successfully.",
       };
     }
 
@@ -158,13 +169,14 @@ function calculateTotals(questions, answers, manualMarks = {}) {
       maximumMarks: maximum,
       correct: null,
       marked: false,
-      feedback: "Awaiting manual marking.",
+      feedback: "Awaiting AI or authorised marking.",
     };
   });
 
-  const percentage = maximumMarks > 0
-    ? Number(((awardedMarks / maximumMarks) * 100).toFixed(2))
-    : 0;
+  const percentage =
+    maximumMarks > 0
+      ? Number(((awardedMarks / maximumMarks) * 100).toFixed(2))
+      : 0;
 
   return {
     awardedMarks,
@@ -194,7 +206,11 @@ export function startAssessment(configuration = {}) {
     };
   }
 
-  if (questions.some((question) => !question.id || !question.question)) {
+  if (
+    questions.some(
+      (question) => !question.id || !question.question
+    )
+  ) {
     return {
       success: false,
       message: "One or more questions are missing required information.",
@@ -213,7 +229,7 @@ export function startAssessment(configuration = {}) {
 
   const requestedDuration = Number(
     configuration.durationMinutes ||
-    ASSESSMENT_RULES.defaultDurationMinutes
+      ASSESSMENT_RULES.defaultDurationMinutes
   );
 
   const durationMinutes = Math.max(
@@ -304,9 +320,7 @@ export function saveAssessmentAnswer(questionId, answer) {
 
   return {
     success: saved.success,
-    message: saved.success
-      ? "Answer saved."
-      : saved.message,
+    message: saved.success ? "Answer saved." : saved.message,
     session,
   };
 }
@@ -358,86 +372,158 @@ export function getAssessmentProgress() {
       : 0,
   };
 }
-export function submitAssessment(options = {}) {
-  const session = getActiveAssessment();
 
-  if (!session || session.status !== "in_progress") {
+export function submitAssessment() {
+  try {
+    const session = getActiveAssessment();
+
+    if (!session || session.status !== "in_progress") {
+      return {
+        success: false,
+        message: "No active assessment is available for submission.",
+      };
+    }
+
+    const now = Date.now();
+    const expired = now >= session.expiresAt;
+
+    const totals = calculateTotals(
+      session.questions,
+      session.answers,
+      session.manualMarks
+    );
+
+    const result = {
+      id: createId("RESULT"),
+      sessionId: session.id,
+      title: session.title,
+      type: session.type,
+      discipline: session.discipline,
+      level: session.level,
+      topic: session.topic,
+      startedAt: session.startedAt,
+      submittedAt: now,
+      durationUsedSeconds: Math.max(
+        0,
+        Math.floor((now - session.startedAt) / 1000)
+      ),
+      expired,
+      status: totals.fullyMarked
+        ? "marked"
+        : "awaiting_ai_marking",
+      ...totals,
+      passingPercentage: session.metadata.passingPercentage,
+      passed: totals.fullyMarked
+        ? totals.percentage >= session.metadata.passingPercentage
+        : null,
+      answers: { ...session.answers },
+      questions: session.questions,
+      manualMarks: { ...session.manualMarks },
+    };
+
+    const history = readStorage(HISTORY_KEY, []);
+    const results = readStorage(RESULTS_KEY, []);
+
+    const historySaved = writeStorage(
+      HISTORY_KEY,
+      [result, ...history]
+    );
+
+    const resultsSaved = writeStorage(
+      RESULTS_KEY,
+      [result, ...results]
+    );
+
+    if (!historySaved.success || !resultsSaved.success) {
+      return {
+        success: false,
+        message: "Unable to save your assessment result. Please try again.",
+      };
+    }
+
+    const cleared = writeStorage(ACTIVE_SESSION_KEY, null);
+
+    if (!cleared.success) {
+      return {
+        success: false,
+        message: "Your result was saved, but the active session could not be cleared.",
+        result,
+      };
+    }
+
+    return {
+      success: true,
+      message: expired
+        ? "Time expired. Your answers have been submitted."
+        : "Assessment submitted successfully.",
+      result,
+    };
+  } catch (error) {
     return {
       success: false,
-      message: "No active assessment is available for submission.",
+      message: error?.message || "An unexpected submission error occurred.",
     };
   }
+}
 
-  const now = Date.now();
-  const expired = now >= session.expiresAt;
-
-  const totals = calculateTotals(
-    session.questions,
-    session.answers,
-    session.manualMarks
-  );
-
-  const result = {
-    id: createId("RESULT"),
-    sessionId: session.id,
-    title: session.title,
-    type: session.type,
-    discipline: session.discipline,
-    level: session.level,
-    topic: session.topic,
-    startedAt: session.startedAt,
-    submittedAt: now,
-    durationUsedSeconds: Math.max(
-      0,
-      Math.floor((now - session.startedAt) / 1000)
-    ),
-    expired,
-    status: totals.fullyMarked
-      ? "marked"
-      : "awaiting_manual_marking",
-    ...totals,
-    passingPercentage: session.metadata.passingPercentage,
-    passed: totals.fullyMarked
-      ? totals.percentage >= session.metadata.passingPercentage
-      : null,
-    answers: { ...session.answers },
-    questions: session.questions,
-  };
-
+export function updateAssessmentResult(resultId, updates = {}) {
   const history = readStorage(HISTORY_KEY, []);
   const results = readStorage(RESULTS_KEY, []);
 
-  const updatedHistory = [result, ...history];
-  const updatedResults = [result, ...results];
+  const existing =
+    results.find((item) => item.id === resultId) ||
+    history.find((item) => item.id === resultId);
 
-  const historySaved = writeStorage(
-    HISTORY_KEY,
-    updatedHistory
-  );
-
-  const resultsSaved = writeStorage(
-    RESULTS_KEY,
-    updatedResults
-  );
-
-  if (!historySaved.success || !resultsSaved.success) {
+  if (!existing) {
     return {
       success: false,
-      message: "Unable to save your assessment result.",
+      message: "Assessment result not found.",
     };
   }
 
-  session.status = "submitted";
-  session.submittedAt = now;
+  const updatedResult = {
+    ...existing,
+    ...updates,
+    id: existing.id,
+    sessionId: existing.sessionId,
+  };
 
-  writeStorage(ACTIVE_SESSION_KEY, null);
+  if (
+    updatedResult.fullyMarked &&
+    Number.isFinite(Number(updatedResult.percentage))
+  ) {
+    updatedResult.status = "marked";
+    updatedResult.passed =
+      Number(updatedResult.percentage) >=
+      Number(updatedResult.passingPercentage ?? 50);
+  }
+
+  const updatedResults = results.some(
+    (item) => item.id === resultId
+  )
+    ? results.map((item) =>
+        item.id === resultId ? updatedResult : item
+      )
+    : [updatedResult, ...results];
+
+  const updatedHistory = history.some(
+    (item) => item.id === resultId
+  )
+    ? history.map((item) =>
+        item.id === resultId ? updatedResult : item
+      )
+    : [updatedResult, ...history];
+
+  const first = writeStorage(RESULTS_KEY, updatedResults);
+  const second = writeStorage(HISTORY_KEY, updatedHistory);
 
   return {
-    success: true,
-    message: expired
-      ? "Time expired. Your submitted answers have been recorded."
-      : "Assessment submitted successfully.",
-    result,
+    success: first.success && second.success,
+    message:
+      first.success && second.success
+        ? "Assessment result updated successfully."
+        : "Unable to update assessment result.",
+    result: updatedResult,
   };
 }
 
@@ -487,9 +573,10 @@ export function deleteAssessmentResult(resultId) {
 
   return {
     success: first.success && second.success,
-    message: first.success && second.success
-      ? "Assessment record deleted."
-      : "Unable to delete assessment record.",
+    message:
+      first.success && second.success
+        ? "Assessment record deleted."
+        : "Unable to delete assessment record.",
   };
 }
 
@@ -499,9 +586,10 @@ export function clearAssessmentHistory() {
 
   return {
     success: first.success && second.success,
-    message: first.success && second.success
-      ? "Assessment history cleared."
-      : "Unable to clear assessment history.",
+    message:
+      first.success && second.success
+        ? "Assessment history cleared."
+        : "Unable to clear assessment history.",
   };
 }
 
@@ -584,7 +672,7 @@ export function markWrittenAnswer(
 
   result.status = totals.fullyMarked
     ? "marked"
-    : "awaiting_manual_marking";
+    : "awaiting_ai_marking";
 
   result.passed = totals.fullyMarked
     ? totals.percentage >= result.passingPercentage
@@ -603,9 +691,10 @@ export function markWrittenAnswer(
 
   return {
     success: first.success && second.success,
-    message: first.success && second.success
-      ? "Manual mark saved successfully."
-      : "Unable to save manual mark.",
+    message:
+      first.success && second.success
+        ? "Mark saved successfully."
+        : "Unable to save mark.",
     result,
   };
 }
@@ -613,7 +702,7 @@ export function markWrittenAnswer(
 export function getAssessmentEngineInfo() {
   return {
     name: "BIOVERSE Assessment Engine",
-    version: "1.0.0",
+    version: "2.0.0",
     storage: "Browser local storage",
     features: [
       "Assessment session management",
@@ -623,15 +712,14 @@ export function getAssessmentEngineInfo() {
       "Written assessment support",
       "Practical assessment support",
       "Score and percentage calculation",
-      "Manual marking workflow",
+      "AI marking integration support",
       "Assessment history",
       "Result review",
+      "Result updating",
     ],
     limitations: [
-      "Records are currently stored on this device.",
-      "Cross-device synchronisation requires database integration.",
-      "Written and practical answers require authorised human marking.",
-      "Browser-based timers are not tamper-proof.",
+      "Records are stored locally until cloud synchronisation is configured.",
+      "AI marking requires the BIOVERSE Assessment AI service.",
       "Secure examination controls require server-side enforcement.",
     ],
   };
