@@ -14,7 +14,7 @@ function readStorage(key, fallback) {
   }
 }
 
-function writeStorage(key, value) {
+function writeStorage(key,value) {
   try {
     if (typeof window === "undefined") {
       return { success: false, message: "Storage is unavailable." };
