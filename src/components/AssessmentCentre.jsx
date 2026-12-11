@@ -2046,7 +2046,7 @@ function AssessmentCentre() {
 
       {tab === "dashboard" && <Dashboard />}
       {tab === "generator" && <Generator />}
-      {tab === "exam" && <Examination />}
+      {tab === "exam" && Examination()}
       {tab === "result" && <ResultView data={result} />}
       {tab === "history" && <HistoryView />}
       {tab === "history-result" && (
