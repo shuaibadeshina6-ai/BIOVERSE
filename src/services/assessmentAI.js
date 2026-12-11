@@ -3,52 +3,26 @@ import {
   isSupabaseConfigured
 } from "../lib/supabaseClient.js";
 
-/**
- * BIOVERSE ASSESSMENT AI SERVICE
- *
- * Connects the Assessment Centre to the secure
- * Supabase Edge Function.
- *
- * Supported actions:
- * 1. AI question generation
- * 2. AI assessment marking
- * 3. AI academic advice
- * 4. Certification eligibility
- *
- * API secrets must remain on the server.
- */
-
-const FUNCTION_NAME = "assessment-ai";
+const FUNCTION_NAME = "assessment-ai-gemini";
 
 async function invokeAssessmentAI(action, payload = {}) {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error(
-      "BIOVERSE AI is not configured. Check your Supabase connection."
-    );
+    throw new Error("BIOVERSE Supabase connection is not configured.");
   }
 
-  const {
-    data: sessionData,
-    error: sessionError
-  } = await supabase.auth.getSession();
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
 
-  if (sessionError) {
-    throw new Error(sessionError.message);
-  }
+  if (sessionError) throw new Error(sessionError.message);
 
   if (!sessionData?.session) {
-    throw new Error(
-      "Please sign in to BIOVERSE before using Assessment AI."
-    );
+    throw new Error("Please sign in to BIOVERSE first.");
   }
 
   const { data, error } = await supabase.functions.invoke(
     FUNCTION_NAME,
     {
-      body: {
-        action,
-        ...payload
-      }
+      body: { action, ...payload }
     }
   );
 
@@ -59,143 +33,79 @@ async function invokeAssessmentAI(action, payload = {}) {
       try {
         const details = await error.context.json();
         message = details.error || details.message || message;
-      } catch {
-        // Keep the original error message.
-      }
+      } catch {}
     }
 
     throw new Error(message);
   }
 
-  if (!data) {
+  if (!data || data.success === false) {
     throw new Error(
-      "The BIOVERSE AI service returned an empty response."
-    );
-  }
-
-  if (data.success === false) {
-    throw new Error(
-      data.error || data.message || "The AI request was unsuccessful."
+      data?.error || data?.message || "Gemini request failed."
     );
   }
 
   return data;
 }
 
-/**
- * Generate assessment questions.
- *
- * Expected response:
- * {
- *   success: true,
- *   questions: [...]
- * }
- */
 export async function generateAssessmentQuestions(settings = {}) {
   const questionCount = Math.max(
     1,
-    Math.min(100, Number(settings.questionCount) || 10)
+    Math.min(50, Number(settings.questionCount) || 10)
   );
 
-  const questionTypes = Array.isArray(settings.questionTypes)
-    ? settings.questionTypes
-    : ["mcq", "true_false", "short_answer"];
-
   const response = await invokeAssessmentAI("generate", {
-    settings: {
-      discipline: settings.discipline || "Biology",
-      level: settings.level || "100L",
-      type: settings.type || "practice",
-      topic: settings.topic || "",
-      category: settings.category || "",
-      difficulty: settings.difficulty || "Mixed",
-      questionCount,
-      questionTypes
-    }
+    discipline: settings.discipline || "Biology",
+    level: settings.level || "100L",
+    type: settings.type || "practice",
+    topic: settings.topic || "",
+    category: settings.category || "",
+    difficulty: settings.difficulty || "Mixed",
+    questionCount,
+    questionTypes: Array.isArray(settings.questionTypes)
+      ? settings.questionTypes
+      : ["mcq", "true_false", "short_answer"]
   });
 
   if (!Array.isArray(response.questions)) {
-    throw new Error(
-      "AI question generation returned an invalid question list."
-    );
+    throw new Error("Gemini returned an invalid question list.");
   }
 
   return response;
 }
 
-/**
- * Mark submitted assessment responses.
- *
- * The AI evaluates written, essay and practical
- * answers using the question marking guides.
- */
 export async function markAssessment(result = {}) {
   if (!result.id || !Array.isArray(result.questions)) {
-    throw new Error(
-      "The assessment result is incomplete and cannot be marked."
-    );
+    throw new Error("Assessment submission is incomplete.");
   }
 
-  const response = await invokeAssessmentAI("mark", {
-    result
-  });
-
-  if (!response.result && !response.breakdown) {
-    throw new Error(
-      "AI marking did not return a valid marked result."
-    );
-  }
-
-  return response;
+  return await invokeAssessmentAI("mark", { result });
 }
 
-/**
- * Generate academic advice using assessment history.
- */
 export async function requestAcademicAdvice(payload = {}) {
-  const history = Array.isArray(payload.history)
-    ? payload.history
-    : [];
+  const records = Array.isArray(payload.records)
+    ? payload.records
+    : Array.isArray(payload.history)
+      ? payload.history
+      : [];
 
-  if (!history.length) {
-    throw new Error(
-      "Complete an assessment before requesting academic advice."
-    );
+  if (!records.length) {
+    throw new Error("Complete an assessment before requesting advice.");
   }
 
-  const response = await invokeAssessmentAI("advise", {
-    history,
-    discipline: payload.discipline || "",
-    level: payload.level || ""
-  });
-
-  if (!response.advice) {
-    throw new Error(
-      "BIOVERSE AI could not generate academic advice."
-    );
-  }
-
-  return response;
+  return await invokeAssessmentAI("advise", { records });
 }
 
-/**
- * Request certification eligibility review.
- */
 export async function requestCertification(payload = {}) {
-  const response = await invokeAssessmentAI("certify", {
+  return await invokeAssessmentAI("certify", {
     discipline: payload.discipline || "",
     level: payload.level || "",
     history: Array.isArray(payload.history)
       ? payload.history
       : []
   });
-
-  return response;
 }
 
-/**
- * Check whether the AI service is reachable.
- */
 export async function checkAssessmentAIConnection() {
   if (!isSupabaseConfigured || !supabase) {
     return {
@@ -204,10 +114,7 @@ export async function checkAssessmentAIConnection() {
     };
   }
 
-  const {
-    data: sessionData,
-    error
-  } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
 
   if (error) {
     return {
@@ -216,16 +123,16 @@ export async function checkAssessmentAIConnection() {
     };
   }
 
-  if (!sessionData?.session) {
+  if (!data?.session) {
     return {
       connected: false,
-      message: "Sign in to use BIOVERSE Assessment AI."
+      message: "Sign in to use Assessment AI."
     };
   }
 
   return {
     connected: true,
-    message: "Supabase authentication is available."
+    message: "Signed in. Gemini Assessment AI is ready for testing."
   };
 }
 
