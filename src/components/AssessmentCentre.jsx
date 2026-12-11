@@ -1,25 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  FileText,
-  GraduationCap,
-  History,
-  ListChecks,
-  Play,
-  RefreshCw,
-  Search,
-  Send,
-  Target,
-  Timer,
-  Trophy,
-  XCircle,
-  ChevronRight,
+  Activity, Award, BookOpen, Brain, CheckCircle2,
+  ChevronLeft, ChevronRight, Clock, FileText,
+  GraduationCap, History, Loader2, Play, RefreshCw,
+  Send, ShieldCheck, Sparkles, Target, Timer,
+  Trophy, XCircle
 } from "lucide-react";
 
 import {
@@ -28,7 +13,7 @@ import {
   ASSESSMENT_DISCIPLINES,
   ASSESSMENT_CATEGORIES,
   getAssessmentQuestions,
-  getAssessmentStatistics,
+  getAssessmentStatistics
 } from "../data/assessmentCatalogue.js";
 
 import {
@@ -40,255 +25,236 @@ import {
   submitAssessment,
   getAssessmentHistory,
   getAssessmentResult,
-  abandonAssessment,
+  updateAssessmentResult,
+  abandonAssessment
 } from "../data/assessmentEngine.js";
 
-const styles = {
-  page: {
-    width: "100%",
-    maxWidth: "1400px",
-    margin: "0 auto",
-    padding: "20px",
-    color: "#173b35",
-    boxSizing: "border-box",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "16px",
-    flexWrap: "wrap",
-    marginBottom: "24px",
-  },
-  title: {
-    fontSize: "27px",
-    fontWeight: 800,
-    margin: "0 0 7px",
-    color: "#123b32",
-  },
-  subtitle: {
-    fontSize: "14px",
-    color: "#71847e",
-    margin: 0,
-    lineHeight: 1.6,
-  },
-  button: {
-    border: "none",
-    borderRadius: "11px",
-    padding: "12px 17px",
-    background: "#087f68",
-    color: "#fff",
-    fontWeight: 700,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "8px",
-    fontSize: "13px",
-  },
-  secondaryButton: {
-    border: "1px solid #dce9e4",
-    borderRadius: "11px",
-    padding: "11px 15px",
-    background: "#fff",
-    color: "#28574d",
-    fontWeight: 700,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "8px",
-    fontSize: "13px",
-  },
-  card: {
-    background: "#fff",
-    border: "1px solid #e3eee9",
-    borderRadius: "16px",
-    padding: "19px",
-    boxShadow: "0 4px 16px rgba(18,59,50,0.035)",
-    minWidth: 0,
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-    gap: "15px",
-    marginBottom: "22px",
-  },
-  label: {
-    display: "block",
-    fontSize: "12px",
-    fontWeight: 700,
-    color: "#58736a",
-    marginBottom: "7px",
-  },
-  input: {
-    width: "100%",
-    boxSizing: "border-box",
-    border: "1px solid #dce9e4",
-    background: "#fbfdfc",
-    borderRadius: "10px",
-    padding: "12px",
-    fontSize: "13px",
-    color: "#173b35",
-    outlineColor: "#087f68",
-  },
-  statNumber: {
-    fontSize: "27px",
-    fontWeight: 800,
-    margin: "9px 0 3px",
-    color: "#123b32",
-  },
-  muted: {
-    color: "#7b8e87",
-    fontSize: "12px",
-  },
-  badge: {
-    display: "inline-block",
-    background: "#e8f6f1",
-    color: "#087f68",
-    padding: "5px 9px",
-    borderRadius: "20px",
-    fontSize: "11px",
-    fontWeight: 700,
-  },
-  questionButton: {
-    width: "39px",
-    height: "39px",
-    borderRadius: "9px",
-    border: "1px solid #dce9e4",
-    background: "#fff",
-    color: "#527066",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  option: {
-    width: "100%",
-    padding: "14px",
-    borderRadius: "11px",
-    border: "1px solid #dce9e4",
-    background: "#fff",
-    color: "#34574e",
-    textAlign: "left",
-    cursor: "pointer",
-    fontSize: "14px",
-    marginBottom: "10px",
-    lineHeight: 1.5,
-  },
+import {
+  generateAssessmentQuestions,
+  markAssessment,
+  requestAcademicAdvice,
+  requestCertification
+} from "../services/assessmentAI.js";
+
+const C = {
+  green: "#087f68",
+  dark: "#123b32",
+  text: "#34574e",
+  muted: "#71847e",
+  border: "#e0ebe6",
+  pale: "#eff8f4",
+  white: "#ffffff",
+  red: "#bd4d4d",
+  orange: "#b17a17"
 };
 
-function StatCard({ icon: Icon, title, value, note }) {
+const card = {
+  background: C.white,
+  border: `1px solid ${C.border}`,
+  borderRadius: 16,
+  padding: 18,
+  minWidth: 0,
+  boxShadow: "0 4px 16px rgba(18,59,50,.035)"
+};
+
+const button = {
+  border: "none",
+  borderRadius: 10,
+  padding: "12px 16px",
+  background: C.green,
+  color: "#fff",
+  fontWeight: 700,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  fontSize: 13
+};
+
+const secondary = {
+  ...button,
+  background: "#fff",
+  color: C.text,
+  border: `1px solid ${C.border}`
+};
+
+const input = {
+  width: "100%",
+  boxSizing: "border-box",
+  padding: 12,
+  borderRadius: 10,
+  border: `1px solid ${C.border}`,
+  background: "#fbfdfc",
+  color: C.dark,
+  fontSize: 14,
+  outlineColor: C.green
+};
+
+const label = {
+  display: "block",
+  fontSize: 12,
+  fontWeight: 700,
+  color: C.text,
+  marginBottom: 7
+};
+
+const grid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))",
+  gap: 14
+};
+
+function Panel({ title, subtitle, children, action }) {
   return (
-    <div style={styles.card}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <span style={styles.muted}>{title}</span>
-        <Icon size={20} color="#087f68" />
+    <section style={{ ...card, marginBottom: 17 }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        gap: 12,
+        flexWrap: "wrap",
+        marginBottom: 17
+      }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: 18, color: C.dark }}>
+            {title}
+          </h2>
+          {subtitle && (
+            <p style={{
+              margin: "6px 0 0",
+              color: C.muted,
+              fontSize: 13,
+              lineHeight: 1.6
+            }}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {action}
       </div>
-      <div style={styles.statNumber}>{value}</div>
-      <div style={styles.muted}>{note}</div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ icon: Icon, title, value, note }) {
+  return (
+    <div style={card}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
+      }}>
+        <span style={{ fontSize: 12, color: C.muted }}>{title}</span>
+        <Icon size={19} color={C.green} />
+      </div>
+      <div style={{
+        fontSize: 27,
+        fontWeight: 800,
+        color: C.dark,
+        margin: "10px 0 4px"
+      }}>
+        {value}
+      </div>
+      <div style={{ fontSize: 11, color: C.muted }}>{note}</div>
     </div>
   );
 }
 
-function SectionHeading({ title, description }) {
+function Field({ title, children }) {
   return (
-    <div style={{ marginBottom: "17px" }}>
-      <h2
-        style={{
-          fontSize: "19px",
-          fontWeight: 800,
-          margin: "0 0 6px",
-          color: "#173b35",
-        }}
-      >
-        {title}
-      </h2>
-      {description && (
-        <p style={styles.subtitle}>{description}</p>
-      )}
+    <div style={{ minWidth: 0 }}>
+      <label style={label}>{title}</label>
+      {children}
     </div>
   );
 }
 
 function formatTime(seconds) {
-  const safe = Math.max(0, seconds);
+  const safe = Math.max(0, Number(seconds) || 0);
   const minutes = Math.floor(safe / 60);
   const remaining = safe % 60;
 
-  return `${String(minutes).padStart(2, "0")}:${String(
-    remaining
-  ).padStart(2, "0")}`;
-}
-
-function getDifficultyColor(difficulty) {
-  if (difficulty === "Easy") return "#16845f";
-  if (difficulty === "Medium") return "#b17a17";
-  if (difficulty === "Hard") return "#bd4d4d";
-  return "#087f68";
+  return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
 }
 
 function AssessmentCentre() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [tab, setTab] = useState("dashboard");
 
-  const [filters, setFilters] = useState({
-    discipline: "",
-    level: "",
-    type: "",
-    difficulty: "",
+  const [settings, setSettings] = useState({
+    discipline: "Microbiology",
+    level: "100L",
+    type: "practice",
     category: "",
-    search: "",
+    difficulty: "",
+    questionCount: 10,
+    duration: 30,
+    topic: "",
+    questionTypes: ["mcq", "true_false", "short_answer"]
   });
 
-  const [duration, setDuration] = useState(30);
-  const [questionLimit, setQuestionLimit] = useState(10);
-
-  const [session, setSession] = useState(() =>
-    getActiveAssessment()
-  );
-
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [timeRemaining, setTimeRemaining] = useState(() =>
-    getAssessmentTimeRemaining()
-  );
-
-  const [progress, setProgress] = useState(() =>
-    getAssessmentProgress()
-  );
+  const [session, setSession] = useState(getActiveAssessment);
+  const [current, setCurrent] = useState(0);
+  const [remaining, setRemaining] = useState(getAssessmentTimeRemaining);
+  const [progress, setProgress] = useState(getAssessmentProgress);
 
   const [result, setResult] = useState(null);
+  const [history, setHistory] = useState(getAssessmentHistory);
   const [selectedResult, setSelectedResult] = useState(null);
 
-  const [history, setHistory] = useState(() =>
-    getAssessmentHistory()
-  );
+  const [generatedQuestions, setGeneratedQuestions] = useState([]);
+  const [generating, setGenerating] = useState(false);
+  const [marking, setMarking] = useState(false);
+  const [advising, setAdvising] = useState(false);
+  const [certifying, setCertifying] = useState(false);
+
+  const [advice, setAdvice] = useState(null);
+  const [certificate, setCertificate] = useState(null);
 
   const [message, setMessage] = useState("");
-  const [showSubmitConfirm, setShowSubmitConfirm] =
-    useState(false);
-
-  const [showExplanation, setShowExplanation] =
-    useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const statistics = getAssessmentStatistics();
 
-  const filteredQuestions = useMemo(
-    () => getAssessmentQuestions(filters),
-    [filters]
-  );
+  const localQuestions = useMemo(() => {
+    return getAssessmentQuestions({
+      discipline: settings.discipline || undefined,
+      level: settings.level || undefined,
+      category: settings.category || undefined,
+      difficulty: settings.difficulty || undefined,
+      topic: settings.topic || undefined
+    });
+  }, [settings]);
 
-  const availableQuestions = useMemo(() => {
-    return filteredQuestions.slice(0, Number(questionLimit));
-  }, [filteredQuestions, questionLimit]);
+  const updateSetting = (key, value) => {
+    setSettings(previous => ({
+      ...previous,
+      [key]: value
+    }));
+  };
+
+  const notify = (text) => {
+    setMessage(text);
+    setError("");
+  };
+
+  const fail = (text) => {
+    setError(text);
+    setMessage("");
+  };
+
+  const clearNotice = () => {
+    setMessage("");
+    setError("");
+  };
 
   useEffect(() => {
     if (!session || session.status !== "in_progress") return;
 
-    const update = () => {
+    const timer = setInterval(() => {
       const latest = getActiveAssessment();
 
       if (!latest) {
@@ -297,271 +263,877 @@ function AssessmentCentre() {
       }
 
       setSession(latest);
-      setTimeRemaining(getAssessmentTimeRemaining());
+      setRemaining(getAssessmentTimeRemaining());
       setProgress(getAssessmentProgress());
-    };
+    }, 1000);
 
-    update();
-
-    const interval = setInterval(update, 1000);
-
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
   }, [session?.id]);
 
   useEffect(() => {
     if (
-      session &&
-      session.status === "in_progress" &&
-      timeRemaining <= 0
+      session?.status === "in_progress" &&
+      remaining <= 0 &&
+      !busy
     ) {
-      const response = submitAssessment();
-
-      if (response.success) {
-        setResult(response.result);
-        setSession(null);
-        setHistory(getAssessmentHistory());
-        setActiveTab("result");
-        setMessage(
-          "Your time has expired. Your answers were submitted."
-        );
-      }
+      finishAssessment(true);
     }
-  }, [timeRemaining, session]);
+  }, [remaining, session?.id]);
 
-  const updateFilter = (name, value) => {
-    setFilters((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-  };
+  const answeredCount = session
+    ? Object.values(session.answers || {}).filter(
+        value => value !== "" && value !== null && value !== undefined
+      ).length
+    : 0;
 
-  const clearFilters = () => {
-    setFilters({
-      discipline: "",
-      level: "",
-      type: "",
-      difficulty: "",
-      category: "",
-      search: "",
-    });
-  };
-
-  const beginAssessment = () => {
-    if (!availableQuestions.length) {
-      setMessage(
-        "No questions are available for your selected filters."
-      );
-      return;
-    }
-
-    const response = startAssessment({
-      title: filters.discipline
-        ? `${filters.discipline} Assessment`
-        : "BIOVERSE General Assessment",
-      discipline: filters.discipline,
-      level: filters.level,
-      type: filters.type || "practice",
-      topic: "",
-      durationMinutes: duration,
-      questions: availableQuestions,
-      passingPercentage: 50,
-    });
-
-    if (!response.success) {
-      setMessage(response.message);
-      return;
-    }
-
-    setSession(response.session);
-    setCurrentQuestion(0);
-    setTimeRemaining(getAssessmentTimeRemaining());
-    setProgress(getAssessmentProgress());
-    setResult(null);
-    setShowExplanation(false);
-    setMessage("");
-    setActiveTab("exam");
-  };
-
-  const handleAnswer = (questionId, answer) => {
-    const response = saveAssessmentAnswer(questionId, answer);
-
-    if (!response.success) {
-      setMessage(response.message);
-      return;
-    }
-
-    setSession(response.session);
-    setProgress(getAssessmentProgress());
-  };
-
-  const moveQuestion = (direction) => {
-    if (!session) return;
-
-    const next = currentQuestion + direction;
-
-    if (next >= 0 && next < session.questions.length) {
-      setCurrentQuestion(next);
-      setShowExplanation(false);
-    }
-  };
-
-  const submitNow = () => {
-    const response = submitAssessment();
-
-    if (!response.success) {
-      setMessage(response.message);
-      return;
-    }
-
-    setResult(response.result);
-    setSession(null);
-    setHistory(getAssessmentHistory());
-    setShowSubmitConfirm(false);
-    setActiveTab("result");
-    setMessage("");
-  };
-
-  const resumeAssessment = () => {
-    const latest = getActiveAssessment();
-
-    if (!latest || latest.status !== "in_progress") {
-      setMessage("No active assessment was found.");
-      return;
-    }
-
-    setSession(latest);
-    setTimeRemaining(getAssessmentTimeRemaining());
-    setProgress(getAssessmentProgress());
-    setCurrentQuestion(0);
-    setActiveTab("exam");
-  };
-
-  const cancelAssessment = () => {
-    const response = abandonAssessment();
-
-    if (response.success) {
-      setSession(null);
-      setMessage("Assessment session abandoned.");
-      setActiveTab("overview");
-    } else {
-      setMessage(response.message);
-    }
-  };
-
-  const openHistoryResult = (id) => {
-    const found = getAssessmentResult(id);
-
-    if (found) {
-      setSelectedResult(found);
-      setActiveTab("history-result");
-    }
-  };
-
-  const refreshHistory = () => {
-    setHistory(getAssessmentHistory());
-  };
-
-  const question = session?.questions?.[currentQuestion];
+  const questions = session?.questions || [];
+  const question = questions[current];
 
   const currentAnswer = question
     ? session?.answers?.[question.id] ?? ""
     : "";
 
-  const totalQuestions = session?.questions?.length || 0;
+  const isAnswered = id => {
+    const value = session?.answers?.[id];
+    return value !== "" && value !== null && value !== undefined;
+  };
 
-  const answeredCount = session
-    ? Object.values(session.answers || {}).filter(
-        (answer) =>
-          answer !== "" &&
-          answer !== null &&
-          answer !== undefined
-      ).length
-    : 0;
+  const begin = (questionSet) => {
+    if (!Array.isArray(questionSet) || !questionSet.length) {
+      fail("No questions are available. Generate questions or change your filters.");
+      return;
+    }
 
-  const isAnswered = (questionId) => {
-    const answer = session?.answers?.[questionId];
+    const response = startAssessment({
+      title: `${settings.discipline} ${settings.type} assessment`,
+      discipline: settings.discipline,
+      level: settings.level,
+      type: settings.type,
+      topic: settings.topic,
+      durationMinutes: settings.duration,
+      questions: questionSet,
+      passingPercentage: 50
+    });
 
-    return (
-      answer !== undefined &&
-      answer !== null &&
-      answer !== ""
+    if (!response.success) {
+      fail(response.message);
+      return;
+    }
+
+    setSession(response.session);
+    setCurrent(0);
+    setRemaining(getAssessmentTimeRemaining());
+    setProgress(getAssessmentProgress());
+    setResult(null);
+    setConfirmSubmit(false);
+    clearNotice();
+    setTab("exam");
+  };
+
+  const beginLocalAssessment = () => {
+    const selected = localQuestions.slice(
+      0,
+      Math.max(1, Number(settings.questionCount) || 1)
+    );
+
+    begin(selected);
+  };
+
+  const handleAnswer = (id, value) => {
+    const response = saveAssessmentAnswer(id, value);
+
+    if (!response.success) {
+      fail(response.message);
+      return;
+    }
+
+    setSession(response.session);
+    setProgress(getAssessmentProgress());
+    setMessage("");
+    setError("");
+  };
+
+  const moveQuestion = direction => {
+    setCurrent(previous =>
+      Math.max(0, Math.min(questions.length - 1, previous + direction))
     );
   };
 
-  const renderOption = (option, index) => {
-    const selected = currentAnswer === option;
+  const resume = () => {
+    const latest = getActiveAssessment();
 
-    return (
-      <button
-        key={`${question.id}-option-${index}`}
-        type="button"
-        onClick={() => handleAnswer(question.id, option)}
-        style={{
-          ...styles.option,
-          borderColor: selected ? "#087f68" : "#dce9e4",
-          background: selected ? "#eaf7f2" : "#fff",
-          color: selected ? "#087f68" : "#34574e",
-          fontWeight: selected ? 700 : 500,
-        }}
-      >
-        <span
-          style={{
-            display: "inline-flex",
-            width: "27px",
-            height: "27px",
-            borderRadius: "50%",
-            alignItems: "center",
-            justifyContent: "center",
-            background: selected ? "#087f68" : "#edf4f1",
-            color: selected ? "#fff" : "#55756a",
-            marginRight: "10px",
-            fontSize: "12px",
-            fontWeight: 800,
-          }}
+    if (!latest || latest.status !== "in_progress") {
+      fail("No active assessment was found.");
+      return;
+    }
+
+    setSession(latest);
+    setCurrent(0);
+    setRemaining(getAssessmentTimeRemaining());
+    setProgress(getAssessmentProgress());
+    setTab("exam");
+    clearNotice();
+  };
+
+  const abandon = () => {
+    const response = abandonAssessment();
+
+    if (!response.success) {
+      fail(response.message);
+      return;
+    }
+
+    setSession(null);
+    setConfirmSubmit(false);
+    notify("Assessment session abandoned.");
+    setTab("dashboard");
+  };
+  const generateQuestions = async () => {
+    setGenerating(true);
+    clearNotice();
+
+    try {
+      const response = await generateAssessmentQuestions({
+        discipline: settings.discipline,
+        level: settings.level,
+        type: settings.type,
+        topic: settings.topic,
+        category: settings.category,
+        difficulty: settings.difficulty,
+        questionCount: Number(settings.questionCount),
+        questionTypes: settings.questionTypes
+      });
+
+      const questions = Array.isArray(response)
+        ? response
+        : response?.questions;
+
+      if (!Array.isArray(questions) || !questions.length) {
+        throw new Error("The AI did not return usable assessment questions.");
+      }
+
+      const prepared = questions.map((item, index) => ({
+        ...item,
+        id: item.id || `AI-${Date.now()}-${index}`,
+        discipline: item.discipline || settings.discipline,
+        level: item.level || settings.level,
+        marks: Number(item.marks) || 1,
+        options: Array.isArray(item.options) ? item.options : []
+      }));
+
+      setGeneratedQuestions(prepared);
+      notify(`${prepared.length} AI-generated questions are ready.`);
+    } catch (err) {
+      fail(err.message || "Question generation failed.");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const finishAssessment = async (automatic = false) => {
+    if (busy) return;
+
+    setBusy(true);
+    setConfirmSubmit(false);
+    clearNotice();
+
+    try {
+      const submitted = submitAssessment();
+
+      if (!submitted.success) {
+        throw new Error(submitted.message || "Submission failed.");
+      }
+
+      let finalResult = submitted.result;
+
+      setResult(finalResult);
+      setSession(null);
+      setHistory(getAssessmentHistory());
+      setTab("result");
+
+      if (finalResult.awaitingManualMarking > 0) {
+        setMarking(true);
+        notify("Your answers were submitted. BIOVERSE AI is marking your written and practical responses.");
+
+        try {
+          const marked = await markAssessment(finalResult);
+
+          const updated = marked?.result || marked;
+
+          if (updated && typeof updated === "object") {
+            const merged = {
+              ...finalResult,
+              ...updated,
+              aiFeedback: marked?.feedback || updated.aiFeedback,
+              aiMarking: marked?.marking || updated.aiMarking
+            };
+
+            const saved = updateAssessmentResult(
+              finalResult.id,
+              merged
+            );
+
+            if (saved.success) {
+              finalResult = saved.result;
+            } else {
+              finalResult = merged;
+            }
+
+            setResult(finalResult);
+            notify("AI marking completed. Your result has been updated.");
+          } else {
+            notify("Your assessment was submitted. AI marking returned no final score.");
+          }
+        } catch (markError) {
+          notify(
+            `Assessment submitted successfully. AI marking could not finish: ${markError.message}`
+          );
+        } finally {
+          setMarking(false);
+        }
+      } else {
+        notify(
+          automatic
+            ? "Time expired. Your assessment was submitted."
+            : "Assessment submitted successfully."
+        );
+      }
+
+      setHistory(getAssessmentHistory());
+    } catch (err) {
+      fail(err.message || "Unable to submit assessment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const retryAIMarking = async () => {
+    if (!result || marking) return;
+
+    setMarking(true);
+    clearNotice();
+
+    try {
+      const response = await markAssessment(result);
+      const updated = response?.result || response;
+
+      if (!updated || typeof updated !== "object") {
+        throw new Error("AI marking did not return a result.");
+      }
+
+      const merged = {
+        ...result,
+        ...updated,
+        aiFeedback: response?.feedback || updated.aiFeedback,
+        aiMarking: response?.marking || updated.aiMarking
+      };
+
+      const saved = updateAssessmentResult(result.id, merged);
+
+      setResult(saved.result || merged);
+      setHistory(getAssessmentHistory());
+      notify("AI marking has been completed.");
+    } catch (err) {
+      fail(err.message || "AI marking failed.");
+    } finally {
+      setMarking(false);
+    }
+  };
+
+  const openResult = id => {
+    const found = getAssessmentResult(id);
+
+    if (found) {
+      setSelectedResult(found);
+      setTab("history-result");
+    }
+  };
+
+  const askAdvice = async () => {
+    setAdvising(true);
+    clearNotice();
+
+    try {
+      const records = getAssessmentHistory();
+
+      if (!records.length) {
+        throw new Error("Complete at least one assessment before requesting progress advice.");
+      }
+
+      const response = await requestAcademicAdvice({
+        history: records,
+        discipline: settings.discipline,
+        level: settings.level
+      });
+
+      setAdvice(response?.advice || response);
+      setTab("adviser");
+    } catch (err) {
+      fail(err.message || "Unable to generate academic advice.");
+    } finally {
+      setAdvising(false);
+    }
+  };
+
+  const getCertification = async () => {
+    setCertifying(true);
+    clearNotice();
+
+    try {
+      const response = await requestCertification({
+        discipline: settings.discipline,
+        level: settings.level,
+        history: getAssessmentHistory()
+      });
+
+      setCertificate(response?.certificate || response);
+      notify("Certification request processed.");
+    } catch (err) {
+      fail(err.message || "Certification request failed.");
+    } finally {
+      setCertifying(false);
+    }
+  };
+
+  const refreshHistory = () => {
+    setHistory(getAssessmentHistory());
+    notify("Assessment history refreshed.");
+  };
+
+  const navItems = [
+    { id: "dashboard", name: "Dashboard", icon: Activity },
+    { id: "generator", name: "AI Generator", icon: Sparkles },
+    { id: "history", name: "History", icon: History },
+    { id: "adviser", name: "AI Adviser", icon: Brain },
+    { id: "progress", name: "Progress", icon: Target },
+    { id: "certification", name: "Certification", icon: Award }
+  ];
+
+  const Header = ({ title, subtitle }) => (
+    <div style={{ marginBottom: 20 }}>
+      <h1 style={{
+        margin: "0 0 7px",
+        fontSize: 25,
+        fontWeight: 800,
+        color: C.dark
+      }}>
+        {title}
+      </h1>
+      <p style={{
+        margin: 0,
+        fontSize: 13,
+        lineHeight: 1.7,
+        color: C.muted
+      }}>
+        {subtitle}
+      </p>
+    </div>
+  );
+
+  const Notice = () => (
+    <>
+      {message && (
+        <div style={{
+          ...card,
+          background: C.pale,
+          borderColor: "#b8dfd0",
+          color: C.green,
+          marginBottom: 15,
+          fontSize: 13
+        }}>
+          {message}
+        </div>
+      )}
+
+      {error && (
+        <div style={{
+          ...card,
+          background: "#fff3f2",
+          borderColor: "#efc5c1",
+          color: C.red,
+          marginBottom: 15,
+          fontSize: 13
+        }}>
+          {error}
+        </div>
+      )}
+    </>
+  );
+
+  const Dashboard = () => (
+    <>
+      <Header
+        title="Assessment & Examination Centre"
+        subtitle="Test your knowledge, measure your academic progress and earn recognition for your scientific competence."
+      />
+
+      <Notice />
+
+      <div style={{ ...grid, marginBottom: 18 }}>
+        <Stat
+          icon={BookOpen}
+          title="Starter Questions"
+          value={statistics.totalQuestions}
+          note="Available catalogue questions"
+        />
+        <Stat
+          icon={GraduationCap}
+          title="Disciplines"
+          value={ASSSMENT_DISCIPLINE_COUNT}
+          note="Academic disciplines supported"
+        />
+        <Stat
+          icon={CheckCircle2}
+          title="Objective Questions"
+          value={statistics.objectiveQuestions}
+          note="Automatic marking supported"
+        />
+        <Stat
+          icon={FileText}
+          title="Written Questions"
+          value={statistics.writtenQuestions}
+          note="AI marking integration"
+        />
+      </div>
+
+      {session?.status === "in_progress" && (
+        <Panel
+          title="Assessment in progress"
+          subtitle={`${session.title} · ${answeredCount} of ${questions.length} answered`}
+          action={
+            <button style={button} onClick={resume}>
+              Resume <ChevronRight size={16} />
+            </button>
+          }
         >
-          {String.fromCharCode(65 + index)}
-        </span>
-        {option}
-      </button>
-    );
-  };
+          <div style={{
+            height: 8,
+            borderRadius: 20,
+            background: "#e9f1ed",
+            overflow: "hidden"
+          }}>
+            <div style={{
+              height: "100%",
+              width: `${progress.percentage}%`,
+              background: C.green
+            }} />
+          </div>
+        </Panel>
+      )}
 
-  const renderQuestionAnswer = () => {
+      <Panel
+        title="Create an Assessment"
+        subtitle="Choose your discipline, academic level and assessment settings."
+      >
+        <div style={grid}>
+          <Field title="Discipline">
+            <select
+              style={input}
+              value={settings.discipline}
+              onChange={e => updateSetting("discipline", e.target.value)}
+            >
+              {ASSET_DISCIPLINES.map(item => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Academic Level">
+            <select
+              style={input}
+              value={settings.level}
+              onChange={e => updateSetting("level", e.target.value)}
+            >
+              {ASSESSMENT_LEVELS.map(item => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Assessment Type">
+            <select
+              style={input}
+              value={settings.type}
+              onChange={e => updateSetting("type", e.target.value)}
+            >
+              {ASSESSMENT_TYPES.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Question Category">
+            <select
+              style={input}
+              value={settings.category}
+              onChange={e => updateSetting("category", e.target.value)}
+            >
+              <option value="">All categories</option>
+              {ASSESSMENT_CATEGORIES.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Difficulty">
+            <select
+              style={input}
+              value={settings.difficulty}
+              onChange={e => updateSetting("difficulty", e.target.value)}
+            >
+              <option value="">All difficulties</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </Field>
+
+          <Field title="Topic (optional)">
+            <input
+              style={input}
+              value={settings.topic}
+              onChange={e => updateSetting("topic", e.target.value)}
+              placeholder="e.g. Bacterial growth"
+            />
+          </Field>
+
+          <Field title="Number of Questions">
+            <input
+              style={input}
+              type="number"
+              min="1"
+              max="200"
+              value={settings.questionCount}
+              onChange={e => updateSetting("questionCount", e.target.value)}
+            />
+          </Field>
+
+          <Field title="Duration (minutes)">
+            <input
+              style={input}
+              type="number"
+              min="1"
+              max="300"
+              value={settings.duration}
+              onChange={e => updateSetting("duration", e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <div style={{
+          display: "flex",
+          gap: 10,
+          flexWrap: "wrap",
+          marginTop: 20
+        }}>
+          <button
+            style={button}
+            onClick={beginLocalAssessment}
+            disabled={busy || generating}
+          >
+            <Play size={16} /> Start Catalogue Assessment
+          </button>
+
+          <button
+            style={secondary}
+            onClick={() => setTab("generator")}
+          >
+            <Sparkles size={16} /> Generate with AI
+          </button>
+        </div>
+
+        <p style={{
+          color: C.muted,
+          fontSize: 11,
+          lineHeight: 1.6,
+          marginTop: 12
+        }}>
+          Catalogue assessments use the existing BIOVERSE question bank.
+          AI-generated assessments require the secure AI service to be configured.
+        </p>
+      </Panel>
+
+      <div style={grid}>
+        <button style={{
+          ...card,
+          textAlign: "left",
+          cursor: "pointer"
+        }} onClick={() => setTab("history")}>
+          <History color={C.green} size={23} />
+          <h3 style={{ color: C.dark }}>Assessment History</h3>
+          <p style={{ color: C.muted, fontSize: 12 }}>
+            Review previous attempts and results.
+          </p>
+        </button>
+
+        <button style={{
+          ...card,
+          textAlign: "left",
+          cursor: "pointer"
+        }} onClick={() => setTab("progress")}>
+          <Target color={C.green} size={23} />
+          <h3 style={{ color: C.dark }}>Progress Intelligence</h3>
+          <p style={{ color: C.muted, fontSize: 12 }}>
+            Monitor your academic performance.
+          </p>
+        </button>
+
+        <button style={{
+          ...card,
+          textAlign: "left",
+          cursor: "pointer"
+        }} onClick={() => setTab("certification")}>
+          <Award color={C.green} size={23} />
+          <h3 style={{ color: C.dark }}>Certification Centre</h3>
+          <p style={{ color: C.muted, fontSize: 12 }}>
+            Check certification eligibility.
+          </p>
+        </button>
+      </div>
+    </>
+  );
+  const Generator = () => (
+    <>
+      <Header
+        title="AI Assessment Generator"
+        subtitle="Generate original scientific questions according to your academic discipline and level."
+      />
+
+      <Notice />
+
+      <Panel
+        title="Question Generation Settings"
+        subtitle="BIOVERSE AI will use these settings to prepare your assessment."
+      >
+        <div style={grid}>
+          <Field title="Discipline">
+            <select
+              style={input}
+              value={settings.discipline}
+              onChange={e => updateSetting("discipline", e.target.value)}
+            >
+              {ASSET_DISCIPLINES.map(item => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Academic Level">
+            <select
+              style={input}
+              value={settings.level}
+              onChange={e => updateSetting("level", e.target.value)}
+            >
+              {ASSESSMENT_LEVELS.map(item => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Assessment Type">
+            <select
+              style={input}
+              value={settings.type}
+              onChange={e => updateSetting("type", e.target.value)}
+            >
+              {ASSESSMENT_TYPES.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field title="Topic">
+            <input
+              style={input}
+              value={settings.topic}
+              onChange={e => updateSetting("topic", e.target.value)}
+              placeholder="Enter a specific topic"
+            />
+          </Field>
+
+          <Field title="Number of Questions">
+            <input
+              style={input}
+              type="number"
+              min="1"
+              max="100"
+              value={settings.questionCount}
+              onChange={e => updateSetting("questionCount", e.target.value)}
+            />
+          </Field>
+
+          <Field title="Difficulty">
+            <select
+              style={input}
+              value={settings.difficulty}
+              onChange={e => updateSetting("difficulty", e.target.value)}
+            >
+              <option value="">Mixed difficulty</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </Field>
+        </div>
+
+        <div style={{ marginTop: 20 }}>
+          <strong style={{ fontSize: 13, color: C.dark }}>
+            Question Formats
+          </strong>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))",
+            gap: 9,
+            marginTop: 12
+          }}>
+            {[
+              ["mcq", "Multiple Choice"],
+              ["true_false", "True or False"],
+              ["fill_blank", "Fill in the Blank"],
+              ["short_answer", "Short Answer"],
+              ["essay", "Essay"],
+              ["practical", "Practical"]
+            ].map(([id, name]) => {
+              const selected = settings.questionTypes.includes(id);
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    const next = selected
+                      ? settings.questionTypes.filter(x => x !== id)
+                      : [...settings.questionTypes, id];
+
+                    updateSetting("questionTypes", next);
+                  }}
+                  style={{
+                    ...secondary,
+                    background: selected ? C.pale : "#fff",
+                    borderColor: selected ? C.green : C.border
+                  }}
+                >
+                  {selected && <CheckCircle2 size={14} />}
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          style={{ ...button, marginTop: 20 }}
+          onClick={generateQuestions}
+          disabled={generating}
+        >
+          {generating
+            ? <><Loader2 size={16} /> Generating Questions...</>
+            : <><Sparkles size={16} /> Generate Assessment Questions</>}
+        </button>
+      </Panel>
+
+      {generatedQuestions.length > 0 && (
+        <Panel
+          title="Generated Questions"
+          subtitle={`${generatedQuestions.length} questions generated. Review them before starting.`}
+          action={
+            <button
+              style={button}
+              onClick={() => begin(generatedQuestions)}
+            >
+              <Play size={15} /> Start Assessment
+            </button>
+          }
+        >
+          {generatedQuestions.map((item, index) => (
+            <div key={item.id} style={{
+              padding: "15px 0",
+              borderBottom: `1px solid ${C.border}`
+            }}>
+              <div style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 8
+              }}>
+                <span style={{
+                  background: C.pale,
+                  color: C.green,
+                  padding: "4px 8px",
+                  borderRadius: 20,
+                  fontSize: 11
+                }}>
+                  Question {index + 1}
+                </span>
+                <span style={{
+                  color: C.muted,
+                  fontSize: 11
+                }}>
+                  {item.type} · {item.marks} marks
+                </span>
+              </div>
+
+              <p style={{
+                fontWeight: 700,
+                fontSize: 14,
+                color: C.dark,
+                lineHeight: 1.7,
+                overflowWrap: "anywhere"
+              }}>
+                {item.question}
+              </p>
+
+              {item.options?.map((option, i) => (
+                <p key={i} style={{
+                  fontSize: 13,
+                  color: C.text,
+                  margin: "5px 0"
+                }}>
+                  {String.fromCharCode(65 + i)}. {option}
+                </p>
+              ))}
+            </div>
+          ))}
+        </Panel>
+      )}
+    </>
+  );
+
+  const renderAnswerInput = () => {
     if (!question) return null;
 
     if (question.type === "mcq") {
       return (
-        <div>
-          {(question.options || []).map(renderOption)}
-        </div>
-      );
-    }
-
-    if (question.type === "true_false") {
-      return (
-        <div style={{ display: "grid", gap: "12px" }}>
-          {[
-            { label: "True", value: true },
-            { label: "False", value: false },
-          ].map((option) => {
-            const selected =
-              String(currentAnswer) === String(option.value);
+        <div style={{ display: "grid", gap: 10 }}>
+          {(question.options || []).map((option, index) => {
+            const selected = currentAnswer === option;
 
             return (
               <button
-                key={option.label}
+                key={index}
                 type="button"
-                onClick={() =>
-                  handleAnswer(question.id, option.value)
-                }
+                onClick={() => handleAnswer(question.id, option)}
                 style={{
-                  ...styles.option,
-                  borderColor: selected ? "#087f68" : "#dce9e4",
-                  background: selected ? "#eaf7f2" : "#fff",
-                  fontWeight: selected ? 700 : 500,
+                  ...secondary,
+                  width: "100%",
+                  justifyContent: "flex-start",
+                  textAlign: "left",
+                  whiteSpace: "normal",
+                  lineHeight: 1.6,
+                  overflowWrap: "anywhere",
+                  background: selected ? C.pale : "#fff",
+                  borderColor: selected ? C.green : C.border
                 }}
               >
-                {option.label}
+                <strong>{String.fromCharCode(65 + index)}.</strong>
+                {option}
               </button>
             );
           })}
@@ -569,15 +1141,38 @@ function AssessmentCentre() {
       );
     }
 
+    if (question.type === "true_false") {
+      return (
+        <div style={{ display: "flex", gap: 10 }}>
+          {[true, false].map(value => (
+            <button
+              key={String(value)}
+              style={{
+                ...secondary,
+                flex: 1,
+                background: String(currentAnswer) === String(value)
+                  ? C.pale
+                  : "#fff",
+                borderColor: String(currentAnswer) === String(value)
+                  ? C.green
+                  : C.border
+              }}
+              onClick={() => handleAnswer(question.id, value)}
+            >
+              {value ? "True" : "False"}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
     if (question.type === "fill_blank") {
       return (
         <input
-          style={styles.input}
+          style={input}
           value={currentAnswer}
-          onChange={(event) =>
-            handleAnswer(question.id, event.target.value)
-          }
-          placeholder="Enter your answer..."
+          onChange={e => handleAnswer(question.id, e.target.value)}
+          placeholder="Enter your answer"
         />
       );
     }
@@ -585,644 +1180,199 @@ function AssessmentCentre() {
     return (
       <textarea
         style={{
-          ...styles.input,
-          minHeight: "170px",
+          ...input,
+          minHeight: 190,
           resize: "vertical",
-          lineHeight: 1.7,
+          lineHeight: 1.7
         }}
         value={currentAnswer}
-        onChange={(event) =>
-          handleAnswer(question.id, event.target.value)
-        }
+        onChange={e => handleAnswer(question.id, e.target.value)}
         placeholder="Write your answer here..."
       />
     );
   };
-  const renderOverview = () => (
-    <>
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.title}>
-            Assessment & Examination Centre
-          </h1>
-          <p style={styles.subtitle}>
-            Test your understanding, measure your progress and strengthen
-            your scientific knowledge.
-          </p>
-        </div>
 
-        <div style={styles.badge}>
-          BIOVERSE ACADEMIC SYSTEM
-        </div>
-      </div>
-
-      {message && (
-        <div
-          style={{
-            ...styles.card,
-            marginBottom: "18px",
-            background: "#fff8e8",
-            color: "#8b671d",
-          }}
-        >
-          {message}
-        </div>
-      )}
-
-      <div style={styles.grid}>
-        <StatCard
-          icon={ListChecks}
-          title="Question Bank"
-          value={statistics.totalQuestions}
-          note="Available starter questions"
-        />
-
-        <StatCard
-          icon={Activity}
-          title="Disciplines"
-          value={statistics.totalDisciplines}
-          note="Represented in the question bank"
-        />
-
-        <StatCard
-          icon={Target}
-          title="Objective Questions"
-          value={statistics.objectiveQuestions}
-          note="Supported automatic marking"
-        />
-
-        <StatCard
-          icon={FileText}
-          title="Written & Practical"
-          value={statistics.writtenQuestions}
-          note="Requires manual assessment"
-        />
-      </div>
-
-      {session?.status === "in_progress" && (
-        <div
-          style={{
-            ...styles.card,
-            marginBottom: "20px",
-            border: "1px solid #a9d9c8",
-            background: "#f0faf6",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "15px",
-              flexWrap: "wrap",
-            }}
-          >
-            <div>
-              <h3 style={{ margin: "0 0 6px" }}>
-                You have an assessment in progress
-              </h3>
-
-              <p style={styles.subtitle}>
-                {session.title} · {answeredCount} of {totalQuestions} answered
-              </p>
-            </div>
-
-            <button
-              style={styles.button}
-              onClick={resumeAssessment}
-            >
-              Resume Assessment <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div style={{ ...styles.card, marginBottom: "20px" }}>
-        <SectionHeading
-          title="Create an Assessment"
-          description="Choose your academic discipline and assessment preferences."
-        />
-
-        <div style={styles.grid}>
-          <div>
-            <label style={styles.label}>Discipline</label>
-            <select
-              style={styles.input}
-              value={filters.discipline}
-              onChange={(e) =>
-                updateFilter("discipline", e.target.value)
-              }
-            >
-              <option value="">All disciplines</option>
-
-              {ASSESSMENT_DISCIPLINES.map((discipline) => (
-                <option key={discipline} value={discipline}>
-                  {discipline}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Academic Level</label>
-            <select
-              style={styles.input}
-              value={filters.level}
-              onChange={(e) =>
-                updateFilter("level", e.target.value)
-              }
-            >
-              <option value="">All levels</option>
-
-              {ASSESSMENT_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Assessment Type</label>
-            <select
-              style={styles.input}
-              value={filters.type}
-              onChange={(e) =>
-                updateFilter("type", e.target.value)
-              }
-            >
-              <option value="">All types</option>
-
-              {ASSESSMENT_TYPES.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Difficulty</label>
-            <select
-              style={styles.input}
-              value={filters.difficulty}
-              onChange={(e) =>
-                updateFilter("difficulty", e.target.value)
-              }
-            >
-              <option value="">All difficulties</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Category</label>
-            <select
-              style={styles.input}
-              value={filters.category}
-              onChange={(e) =>
-                updateFilter("category", e.target.value)
-              }
-            >
-              <option value="">All categories</option>
-
-              {ASSESSMENT_CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Search Questions</label>
-
-            <div style={{ position: "relative" }}>
-              <Search
-                size={16}
-                style={{
-                  position: "absolute",
-                  left: "12px",
-                  top: "13px",
-                  color: "#81968d",
-                }}
-              />
-
-              <input
-                style={{
-                  ...styles.input,
-                  paddingLeft: "36px",
-                }}
-                placeholder="Search topics..."
-                value={filters.search}
-                onChange={(e) =>
-                  updateFilter("search", e.target.value)
-                }
-              />
-            </div>
-          </div>
-
-          <div>
-            <label style={styles.label}>Number of Questions</label>
-
-            <select
-              style={styles.input}
-              value={questionLimit}
-              onChange={(e) =>
-                setQuestionLimit(Number(e.target.value))
-              }
-            >
-              {[5, 10, 15, 20, 30, 50, 100, 200].map((number) => (
-                <option key={number} value={number}>
-                  {number} questions
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={styles.label}>Duration</label>
-
-            <select
-              style={styles.input}
-              value={duration}
-              onChange={(e) =>
-                setDuration(Number(e.target.value))
-              }
-            >
-              {[5, 10, 15, 20, 30, 45, 60, 90, 120, 180].map(
-                (minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} minutes
-                  </option>
-                )
-              )}
-            </select>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "12px",
-            flexWrap: "wrap",
-            borderTop: "1px solid #edf2ef",
-            paddingTop: "17px",
-          }}
-        >
-          <div>
-            <strong>{filteredQuestions.length}</strong>{" "}
-            <span style={styles.muted}>
-              matching questions available
-            </span>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              gap: "9px",
-              flexWrap: "wrap",
-            }}
-          >
-            <button
-              style={styles.secondaryButton}
-              onClick={clearFilters}
-            >
-              <RefreshCw size={15} /> Reset Filters
-            </button>
-
-            <button
-              style={styles.button}
-              onClick={beginAssessment}
-              disabled={!filteredQuestions.length}
-            >
-              <Play size={16} /> Start Assessment
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div style={styles.card}>
-        <SectionHeading
-          title="Assessment Guidelines"
-          description="Understand how the examination system works."
-        />
-
-        <div style={styles.grid}>
-          {[
-            {
-              title: "Objective Questions",
-              text: "Multiple choice, true/false and supported fill-in-the-blank questions are automatically marked.",
-            },
-            {
-              title: "Written Questions",
-              text: "Short answers, essays and practical responses require manual marking.",
-            },
-            {
-              title: "Timed Sessions",
-              text: "Your assessment has a countdown timer and your answers are saved in your browser.",
-            },
-            {
-              title: "Results & Review",
-              text: "Review your score, explanations, correct answers and assessment history after submission.",
-            },
-          ].map((item) => (
-            <div
-              key={item.title}
-              style={{
-                background: "#f7faf8",
-                padding: "15px",
-                borderRadius: "12px",
-              }}
-            >
-              <h4 style={{ margin: "0 0 7px", fontSize: "14px" }}>
-                {item.title}
-              </h4>
-
-              <p style={{ ...styles.subtitle, fontSize: "12px" }}>
-                {item.text}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-
-  const renderExam = () => {
-    if (!session || !question) return null;
-
-    const answered = isAnswered(question.id);
+  const Examination = () => {
+    if (!question) {
+      return (
+        <Panel title="Assessment unavailable">
+          <p>No active question was found.</p>
+          <button style={button} onClick={() => setTab("dashboard")}>
+            Return to Dashboard
+          </button>
+        </Panel>
+      );
+    }
 
     return (
-      <div>
-        <div style={styles.header}>
+      <>
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 12,
+          marginBottom: 17
+        }}>
           <div>
-            <button
-              style={styles.secondaryButton}
-              onClick={() => setActiveTab("overview")}
-            >
-              <ArrowLeft size={15} /> Dashboard
-            </button>
-
-            <h1
-              style={{
-                ...styles.title,
-                marginTop: "15px",
-              }}
-            >
+            <h2 style={{ color: C.dark, margin: "0 0 5px" }}>
+              Examination Workspace
+            </h2>
+            <p style={{ color: C.muted, fontSize: 12, margin: 0 }}>
               {session.title}
-            </h1>
-
-            <p style={styles.subtitle}>
-              {session.discipline || "General Science"} ·{" "}
-              {session.level || "All Levels"}
             </p>
           </div>
 
-          <div
-            style={{
-              ...styles.card,
-              padding: "13px 18px",
-              minWidth: "115px",
-              textAlign: "center",
-              borderColor:
-                timeRemaining < 60 ? "#e5aaaa" : "#dce9e4",
-            }}
-          >
-            <Timer
-              size={19}
-              color={timeRemaining < 60 ? "#c23d3d" : "#087f68"}
-            />
-
-            <div
-              style={{
-                fontSize: "23px",
-                fontWeight: 800,
-                marginTop: "5px",
-                color:
-                  timeRemaining < 60 ? "#c23d3d" : "#173b35",
-              }}
-            >
-              {formatTime(timeRemaining)}
-            </div>
-
-            <span style={styles.muted}>Time remaining</span>
+          <div style={{
+            ...card,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "10px 15px",
+            color: remaining < 60 ? C.red : C.green
+          }}>
+            <Timer size={19} />
+            <strong style={{ fontSize: 21 }}>
+              {formatTime(remaining)}
+            </strong>
           </div>
         </div>
 
-        <div style={styles.card}>
-          <div
-            style={{
+        <Notice />
+
+        <Panel
+          title="Your Progress"
+          subtitle={`${answeredCount} answered · ${questions.length - answeredCount} unanswered`}
+        >
+          <div style={{
+            height: 9,
+            borderRadius: 20,
+            background: "#e9f1ed",
+            overflow: "hidden"
+          }}>
+            <div style={{
+              height: "100%",
+              width: `${progress.percentage}%`,
+              background: C.green,
+              transition: "width .2s"
+            }} />
+          </div>
+        </Panel>
+
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0,1fr)",
+          gap: 15
+        }}>
+          <section style={card}>
+            <div style={{
               display: "flex",
               justifyContent: "space-between",
-              gap: "12px",
+              gap: 10,
               flexWrap: "wrap",
-              marginBottom: "12px",
-            }}
-          >
-            <strong>Assessment Progress</strong>
-
-            <span style={styles.muted}>
-              {answeredCount}/{totalQuestions} answered
-            </span>
-          </div>
-
-          <div
-            style={{
-              height: "9px",
-              borderRadius: "20px",
-              background: "#e9f1ed",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: `${progress.percentage}%`,
-                height: "100%",
-                background: "#087f68",
-                transition: "width .2s",
-              }}
-            />
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "minmax(0, 1fr) minmax(220px, 280px)",
-            gap: "18px",
-            marginTop: "18px",
-            alignItems: "start",
-          }}
-        >
-          <div style={styles.card}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: "10px",
-                flexWrap: "wrap",
-                marginBottom: "17px",
-              }}
-            >
-              <span style={styles.badge}>
-                Question {currentQuestion + 1} of {totalQuestions}
+              marginBottom: 18
+            }}>
+              <span style={{
+                background: C.pale,
+                color: C.green,
+                borderRadius: 20,
+                padding: "6px 10px",
+                fontSize: 12,
+                fontWeight: 700
+              }}>
+                Question {current + 1} of {questions.length}
               </span>
 
-              <span
-                style={{
-                  ...styles.badge,
-                  background: "#fff4e4",
-                  color: getDifficultyColor(question.difficulty),
-                }}
-              >
-                {question.difficulty || "Standard"} ·{" "}
-                {question.marks || 1} marks
+              <span style={{
+                color: C.muted,
+                fontSize: 12
+              }}>
+                {question.type} · {question.marks || 1} marks
               </span>
             </div>
 
-            <p style={{ ...styles.muted, marginBottom: "8px" }}>
+            <p style={{
+              color: C.muted,
+              fontSize: 12
+            }}>
               {question.discipline} / {question.topic}
             </p>
 
-            <h2
-              style={{
-                fontSize: "19px",
-                lineHeight: 1.7,
-                margin: "0 0 24px",
-                color: "#173b35",
-              }}
-            >
+            <h3 style={{
+              color: C.dark,
+              fontSize: 18,
+              lineHeight: 1.8,
+              overflowWrap: "anywhere",
+              whiteSpace: "normal",
+              margin: "12px 0 22px"
+            }}>
               {question.question}
-            </h2>
+            </h3>
 
-            {renderQuestionAnswer()}
+            {renderAnswerInput()}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: "10px",
-                marginTop: "25px",
-                flexWrap: "wrap",
-              }}
-            >
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 10,
+              marginTop: 25
+            }}>
               <button
-                style={styles.secondaryButton}
+                style={secondary}
+                disabled={current === 0}
                 onClick={() => moveQuestion(-1)}
-                disabled={currentQuestion === 0}
               >
-                <ArrowLeft size={15} /> Previous
+                <ChevronLeft size={16} /> Previous
               </button>
 
-              {currentQuestion < totalQuestions - 1 ? (
-                <button
-                  style={styles.button}
-                  onClick={() => moveQuestion(1)}
-                >
-                  Next Question <ArrowRight size={15} />
+              {current < questions.length - 1 ? (
+                <button style={button} onClick={() => moveQuestion(1)}>
+                  Next Question <ChevronRight size={16} />
                 </button>
               ) : (
                 <button
-                  style={styles.button}
-                  onClick={() => setShowSubmitConfirm(true)}
+                  style={button}
+                  onClick={() => setConfirmSubmit(true)}
                 >
                   <Send size={15} /> Submit Assessment
                 </button>
               )}
             </div>
+          </section>
 
-            {showSubmitConfirm && (
-              <div
-                style={{
-                  marginTop: "20px",
-                  padding: "17px",
-                  background: "#fff8e9",
-                  border: "1px solid #f0dfb6",
-                  borderRadius: "12px",
-                }}
-              >
-                <h3 style={{ margin: "0 0 8px" }}>
-                  Submit your assessment?
-                </h3>
-
-                <p style={styles.subtitle}>
-                  You have answered {answeredCount} of {totalQuestions}{" "}
-                  questions. Unanswered questions will receive no marks.
-                  Written answers may require manual marking.
-                </p>
-
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "9px",
-                    marginTop: "15px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <button
-                    style={styles.button}
-                    onClick={submitNow}
-                  >
-                    Confirm Submission
-                  </button>
-
-                  <button
-                    style={styles.secondaryButton}
-                    onClick={() => setShowSubmitConfirm(false)}
-                  >
-                    Continue Assessment
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div style={styles.card}>
-            <h3 style={{ margin: "0 0 7px", fontSize: "16px" }}>
+          <section style={card}>
+            <h3 style={{ margin: "0 0 7px", color: C.dark }}>
               Question Navigator
             </h3>
-
-            <p style={styles.muted}>
-              Green indicates answered questions.
+            <p style={{ color: C.muted, fontSize: 12 }}>
+              Select a question to move directly to it.
             </p>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(4, 1fr)",
-                gap: "8px",
-                marginTop: "17px",
-              }}
-            >
-              {session.questions.map((item, index) => {
-                const answeredItem = isAnswered(item.id);
-                const active = currentQuestion === index;
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill,minmax(42px,1fr))",
+              gap: 8,
+              marginTop: 14
+            }}>
+              {questions.map((item, index) => {
+                const answered = isAnswered(item.id);
+                const active = index === current;
 
                 return (
                   <button
                     key={item.id}
-                    onClick={() => {
-                      setCurrentQuestion(index);
-                      setShowExplanation(false);
-                    }}
+                    onClick={() => setCurrent(index)}
                     style={{
-                      ...styles.questionButton,
-                      background: answeredItem
-                        ? "#087f68"
-                        : active
-                          ? "#e7f4ef"
-                          : "#fff",
-                      color: answeredItem ? "#fff" : "#527066",
+                      height: 42,
+                      borderRadius: 9,
                       border: active
-                        ? "2px solid #087f68"
-                        : "1px solid #dce9e4",
+                        ? `2px solid ${C.green}`
+                        : `1px solid ${C.border}`,
+                      background: answered ? C.green : "#fff",
+                      color: answered ? "#fff" : C.text,
+                      fontWeight: 700,
+                      cursor: "pointer"
                     }}
                   >
                     {index + 1}
@@ -1231,467 +1381,691 @@ function AssessmentCentre() {
               })}
             </div>
 
-            <div style={{ marginTop: "20px" }}>
-              <div style={styles.muted}>
-                Answered: <strong>{answeredCount}</strong>
-              </div>
-
-              <div style={{ ...styles.muted, marginTop: "7px" }}>
-                Unanswered:{" "}
-                <strong>{totalQuestions - answeredCount}</strong>
-              </div>
+            <div style={{
+              display: "flex",
+              gap: 14,
+              flexWrap: "wrap",
+              fontSize: 11,
+              color: C.muted,
+              marginTop: 17
+            }}>
+              <span>🟢 Answered</span>
+              <span>⚪ Unanswered</span>
             </div>
 
             <button
-              style={{
-                ...styles.button,
-                width: "100%",
-                marginTop: "20px",
-              }}
-              onClick={() => setShowSubmitConfirm(true)}
+              style={{ ...button, width: "100%", marginTop: 20 }}
+              onClick={() => setConfirmSubmit(true)}
             >
-              Submit Assessment
+              <Send size={15} /> Submit Assessment
             </button>
 
             <button
               style={{
-                ...styles.secondaryButton,
+                ...secondary,
                 width: "100%",
-                marginTop: "9px",
-                color: "#a74646",
+                marginTop: 9,
+                color: C.red
               }}
-              onClick={cancelAssessment}
+              onClick={abandon}
             >
               Abandon Assessment
             </button>
-          </div>
+          </section>
         </div>
-      </div>
+
+        {confirmSubmit && (
+          <div style={{
+            ...card,
+            marginTop: 16,
+            background: "#fff9eb",
+            borderColor: "#ecd9ad"
+          }}>
+            <h3 style={{ margin: "0 0 8px", color: C.dark }}>
+              Confirm submission
+            </h3>
+            <p style={{
+              color: C.text,
+              fontSize: 13,
+              lineHeight: 1.7
+            }}>
+              You have answered {answeredCount} of {questions.length} questions.
+              Unanswered questions will receive zero marks. Written and practical
+              answers will be sent for AI marking when the AI service is available.
+            </p>
+
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 10
+            }}>
+              <button
+                style={button}
+                disabled={busy}
+                onClick={() => finishAssessment(false)}
+              >
+                {busy
+                  ? <><Loader2 size={15} /> Submitting...</>
+                  : "Confirm Submission"}
+              </button>
+
+              <button
+                style={secondary}
+                onClick={() => setConfirmSubmit(false)}
+              >
+                Continue Assessment
+              </button>
+            </div>
+          </div>
+        )}
+      </>
     );
   };
-  const renderResult = (data) => {
+  const ResultView = ({ data }) => {
     if (!data) return null;
 
-    const pending = data.awaitingManualMarking || 0;
+    const pending = Number(data.awaitingManualMarking || 0);
 
     return (
-      <div>
-        <div style={styles.header}>
-          <div>
-            <h1 style={styles.title}>Assessment Results</h1>
-            <p style={styles.subtitle}>{data.title}</p>
-          </div>
+      <>
+        <Header
+          title="Assessment Results"
+          subtitle={data.title}
+        />
 
-          <button
-            style={styles.secondaryButton}
-            onClick={() => {
-              setActiveTab("overview");
-              setResult(null);
-              setSelectedResult(null);
-            }}
-          >
-            <ArrowLeft size={15} /> Return to Centre
-          </button>
-        </div>
+        <Notice />
 
-        <div
-          style={{
-            ...styles.card,
-            textAlign: "center",
-            padding: "30px 18px",
-            marginBottom: "18px",
-            background: "#f2faf6",
-          }}
-        >
-          <Trophy size={38} color="#087f68" />
+        <section style={{
+          ...card,
+          textAlign: "center",
+          padding: 30,
+          background: C.pale,
+          marginBottom: 16
+        }}>
+          <Trophy size={40} color={C.green} />
 
-          <h2
-            style={{
-              fontSize: "44px",
-              margin: "12px 0 4px",
-              color: "#087f68",
-            }}
-          >
-            {data.percentage}%
-          </h2>
+          <h1 style={{
+            fontSize: 48,
+            color: C.green,
+            margin: "10px 0"
+          }}>
+            {Number(data.percentage || 0).toFixed(1)}%
+          </h1>
 
-          <h3 style={{ margin: "0 0 7px" }}>
+          <h2 style={{ color: C.dark, margin: 0 }}>
             {pending > 0
               ? "Provisional Result"
               : data.passed
                 ? "Assessment Passed"
                 : "Assessment Completed"}
-          </h3>
+          </h2>
 
-          <p style={styles.subtitle}>
-            {data.awardedMarks} out of {data.maximumMarks} marks
+          <p style={{ color: C.muted, fontSize: 13 }}>
+            {data.awardedMarks} / {data.maximumMarks} marks
           </p>
 
           {pending > 0 && (
-            <p style={{ ...styles.subtitle, marginTop: "10px" }}>
-              {pending} written or practical question(s) await manual marking.
-              Your score may change after marking.
+            <p style={{ color: C.orange, fontSize: 12 }}>
+              {pending} written or practical responses await marking.
             </p>
           )}
-        </div>
+        </section>
 
-        <div style={styles.grid}>
-          <StatCard
+        <div style={{ ...grid, marginBottom: 17 }}>
+          <Stat
             icon={CheckCircle2}
-            title="Correct Objective Answers"
-            value={data.correctAnswers}
-            note="Automatically marked"
+            title="Correct Answers"
+            value={data.correctAnswers || 0}
+            note="Objective questions"
           />
-
-          <StatCard
-            icon={ListChecks}
-            title="Questions"
-            value={data.questions.length}
-            note="Total assessment questions"
+          <Stat
+            icon={BookOpen}
+            title="Total Questions"
+            value={data.questions?.length || 0}
+            note="Assessment questions"
           />
-
-          <StatCard
+          <Stat
+            icon={Clock}
+            title="Unanswered"
+            value={data.unansweredQuestions || 0}
+            note="Not attempted"
+          />
+          <Stat
             icon={FileText}
             title="Awaiting Marking"
             value={pending}
-            note="Written and practical responses"
-          />
-
-          <StatCard
-            icon={Clock}
-            title="Unanswered"
-            value={data.unansweredQuestions}
-            note="Questions without responses"
+            note="Written and practical"
           />
         </div>
 
-        <div style={styles.card}>
-          <SectionHeading
-            title="Answer Review"
-            description="Review your submitted responses and available explanations."
-          />
+        {data.aiFeedback && (
+          <Panel
+            title="BIOVERSE AI Feedback"
+            subtitle="Feedback generated from your submitted responses."
+          >
+            <div style={{
+              color: C.text,
+              fontSize: 13,
+              lineHeight: 1.8,
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere"
+            }}>
+              {typeof data.aiFeedback === "string"
+                ? data.aiFeedback
+                : JSON.stringify(data.aiFeedback, null, 2)}
+            </div>
+          </Panel>
+        )}
 
-          {data.questions.map((item, index) => {
-            const answer = data.answers?.[item.id] ?? "";
+        {pending > 0 && (
+          <Panel
+            title="AI Marking"
+            subtitle="Your written and practical responses need AI marking."
+          >
+            <button
+              style={button}
+              disabled={marking}
+              onClick={retryAIMarking}
+            >
+              {marking
+                ? <><Loader2 size={15} /> AI is marking...</>
+                : <><Brain size={15} /> Mark with BIOVERSE AI</>}
+            </button>
+          </Panel>
+        )}
+
+        <Panel
+          title="Answer Review"
+          subtitle="Review your questions, responses and available explanations."
+        >
+          {(data.questions || []).map((item, index) => {
+            const response = data.breakdown?.find(
+              entry => entry.questionId === item.id
+            );
+
+            const answer = data.answers?.[item.id];
 
             const objective = [
               "mcq",
               "true_false",
-              "fill_blank",
+              "fill_blank"
             ].includes(item.type);
 
-            let correct = false;
-
-            if (objective) {
-              const submitted = String(answer)
-                .trim()
-                .toLowerCase();
-
-              const accepted = [
-                item.correctAnswer,
-                ...(Array.isArray(item.acceptableAnswers)
-                  ? item.acceptableAnswers
-                  : []),
-              ]
-                .filter(
-                  (value) =>
-                    value !== undefined && value !== null
-                )
-                .map((value) =>
-                  String(value).trim().toLowerCase()
-                );
-
-              correct =
-                submitted !== "" && accepted.includes(submitted);
-            }
-
             return (
-              <div
-                key={item.id}
-                style={{
-                  padding: "17px 0",
-                  borderBottom: "1px solid #edf2ef",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: "10px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <strong style={{ fontSize: "13px" }}>
-                    Question {index + 1}
-                  </strong>
+              <div key={item.id} style={{
+                padding: "16px 0",
+                borderBottom: `1px solid ${C.border}`
+              }}>
+                <strong style={{ color: C.dark, fontSize: 13 }}>
+                  Question {index + 1}
+                </strong>
 
-                  {objective ? (
-                    correct ? (
-                      <span
-                        style={{
-                          color: "#16845f",
-                          fontSize: "12px",
-                        }}
-                      >
-                        <CheckCircle2
-                          size={14}
-                          style={{ verticalAlign: "middle" }}
-                        />{" "}
-                        Correct
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          color: "#bd4d4d",
-                          fontSize: "12px",
-                        }}
-                      >
-                        <XCircle
-                          size={14}
-                          style={{ verticalAlign: "middle" }}
-                        />{" "}
-                        Incorrect
-                      </span>
-                    )
-                  ) : (
-                    <span style={styles.badge}>
-                      Manual marking required
-                    </span>
-                  )}
-                </div>
-
-                <p
-                  style={{
-                    fontSize: "14px",
-                    lineHeight: 1.7,
-                    fontWeight: 600,
-                  }}
-                >
+                <p style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  lineHeight: 1.8,
+                  color: C.dark,
+                  overflowWrap: "anywhere"
+                }}>
                   {item.question}
                 </p>
 
-                <div
-                  style={{
-                    padding: "11px",
-                    borderRadius: "9px",
-                    background: "#f7faf8",
-                    fontSize: "13px",
-                  }}
-                >
+                <div style={{
+                  ...card,
+                  background: "#f8fbf9",
+                  fontSize: 13,
+                  overflowWrap: "anywhere"
+                }}>
                   <strong>Your answer:</strong>{" "}
-                  {answer === ""
+                  {answer === "" || answer === undefined
                     ? "Not answered"
                     : String(answer)}
                 </div>
 
                 {objective && (
-                  <p style={{ fontSize: "13px", marginTop: "10px" }}>
+                  <p style={{ fontSize: 13, color: C.text }}>
                     <strong>Correct answer:</strong>{" "}
                     {String(item.correctAnswer)}
                   </p>
                 )}
 
                 {item.explanation && (
-                  <p
-                    style={{
-                      ...styles.subtitle,
-                      marginTop: "9px",
-                      lineHeight: 1.7,
-                    }}
-                  >
+                  <p style={{
+                    fontSize: 12,
+                    color: C.muted,
+                    lineHeight: 1.7
+                  }}>
                     <strong>Explanation:</strong> {item.explanation}
                   </p>
                 )}
 
-                <p style={styles.muted}>
-                  Marks:{" "}
-                  {data.breakdown?.[index]?.awardedMarks ?? 0}/
-                  {item.marks || 1}
-                </p>
+                {response && (
+                  <p style={{ fontSize: 12, color: C.green }}>
+                    Score: {response.awardedMarks}/{response.maximumMarks}
+                    {" · "}
+                    {response.feedback}
+                  </p>
+                )}
               </div>
             );
           })}
-        </div>
-      </div>
+        </Panel>
+
+        <button
+          style={button}
+          onClick={() => {
+            setResult(null);
+            setTab("dashboard");
+            clearNotice();
+          }}
+        >
+          Return to Assessment Centre
+        </button>
+      </>
     );
   };
 
-  const renderHistory = () => (
-    <div>
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.title}>Assessment History</h1>
-          <p style={styles.subtitle}>
-            View your previous assessment attempts and results.
-          </p>
-        </div>
+  const HistoryView = () => (
+    <>
+      <Header
+        title="Assessment History"
+        subtitle="Your completed assessments and academic records."
+      />
 
-        <button
-          style={styles.secondaryButton}
-          onClick={refreshHistory}
-        >
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+      <Notice />
 
-      <div style={styles.card}>
-        {history.length === 0 ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: "35px 15px",
-            }}
-          >
-            <History size={38} color="#8ca69a" />
-
-            <h3>No assessment history yet</h3>
-
-            <p style={styles.subtitle}>
+      <Panel
+        title="Previous Attempts"
+        action={
+          <button style={secondary} onClick={refreshHistory}>
+            <RefreshCw size={14} /> Refresh
+          </button>
+        }
+      >
+        {!history.length ? (
+          <div style={{ textAlign: "center", padding: 25 }}>
+            <History size={35} color={C.muted} />
+            <h3 style={{ color: C.dark }}>No assessment records yet</h3>
+            <p style={{ color: C.muted, fontSize: 13 }}>
               Your completed assessments will appear here.
             </p>
-
-            <button
-              style={styles.button}
-              onClick={() => setActiveTab("overview")}
-            >
-              Start an Assessment
-            </button>
           </div>
         ) : (
-          history.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                padding: "17px 0",
-                borderBottom: "1px solid #edf2ef",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "15px",
-                flexWrap: "wrap",
-              }}
-            >
+          history.map(item => (
+            <div key={item.id} style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 12,
+              flexWrap: "wrap",
+              padding: "15px 0",
+              borderBottom: `1px solid ${C.border}`
+            }}>
               <div>
-                <strong style={{ fontSize: "14px" }}>
+                <strong style={{ color: C.dark, fontSize: 14 }}>
                   {item.title}
                 </strong>
-
-                <p style={{ ...styles.muted, margin: "6px 0" }}>
-                  {item.discipline || "General"} ·{" "}
-                  {item.questions.length} questions
+                <p style={{ color: C.muted, fontSize: 12 }}>
+                  {item.discipline} · {item.level} · {item.questions?.length || 0} questions
                 </p>
-
-                <span style={styles.badge}>
-                  {item.status === "marked"
-                    ? "Marked"
-                    : "Awaiting manual marking"}
+                <span style={{
+                  color: C.green,
+                  fontSize: 11,
+                  fontWeight: 700
+                }}>
+                  {item.status}
                 </span>
               </div>
 
               <div style={{ textAlign: "right" }}>
-                <strong
-                  style={{
-                    fontSize: "19px",
-                    color: "#087f68",
-                  }}
-                >
-                  {item.percentage}%
+                <strong style={{ color: C.green, fontSize: 20 }}>
+                  {Number(item.percentage || 0).toFixed(1)}%
                 </strong>
-
-                <p style={styles.muted}>
-                  {new Date(item.submittedAt).toLocaleDateString()}
-                </p>
-
-                <button
-                  style={styles.secondaryButton}
-                  onClick={() => openHistoryResult(item.id)}
-                >
-                  Review Result <ChevronRight size={14} />
-                </button>
+                <div>
+                  <button
+                    style={{ ...secondary, marginTop: 7 }}
+                    onClick={() => openResult(item.id)}
+                  >
+                    Review Result <ChevronRight size={14} />
+                  </button>
+                </div>
               </div>
             </div>
           ))
         )}
-      </div>
-    </div>
+      </Panel>
+    </>
   );
 
-  const renderHistoryResult = () => {
-    const refreshed = selectedResult
-      ? getAssessmentResult(selectedResult.id)
-      : null;
+  const AdviserView = () => (
+    <>
+      <Header
+        title="BIOVERSE AI Academic Adviser"
+        subtitle="Receive academic guidance based on your assessment history and performance."
+      />
 
-    return renderResult(refreshed || selectedResult);
+      <Notice />
+
+      <Panel
+        title="Your Academic Adviser"
+        subtitle="Ask BIOVERSE AI to analyse your performance and recommend areas for improvement."
+      >
+        <div style={{
+          padding: 20,
+          background: C.pale,
+          borderRadius: 13,
+          marginBottom: 17
+        }}>
+          <Brain size={30} color={C.green} />
+          <h3 style={{ color: C.dark }}>Personal Academic Analysis</h3>
+          <p style={{
+            color: C.text,
+            fontSize: 13,
+            lineHeight: 1.8
+          }}>
+            The AI adviser analyses your assessment results, identifies
+            strengths and weaknesses, highlights recurring mistakes and
+            recommends a focused revision strategy.
+          </p>
+        </div>
+
+        <button
+          style={button}
+          disabled={advising}
+          onClick={askAdvice}
+        >
+          {advising
+            ? <><Loader2 size={15} /> Analysing Progress...</>
+            : <><Sparkles size={15} /> Generate My Academic Advice</>}
+        </button>
+      </Panel>
+
+      {advice && (
+        <Panel title="Your AI Academic Advice">
+          <div style={{
+            fontSize: 13,
+            lineHeight: 1.9,
+            color: C.text,
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere"
+          }}>
+            {typeof advice === "string"
+              ? advice
+              : JSON.stringify(advice, null, 2)}
+          </div>
+        </Panel>
+      )}
+    </>
+  );
+
+  const ProgressView = () => {
+    const total = history.length;
+
+    const average = total
+      ? history.reduce(
+          (sum, item) => sum + Number(item.percentage || 0),
+          0
+        ) / total
+      : 0;
+
+    const passed = history.filter(item => item.passed === true).length;
+
+    const best = total
+      ? Math.max(...history.map(item => Number(item.percentage || 0)))
+      : 0;
+
+    return (
+      <>
+        <Header
+          title="Progress Intelligence"
+          subtitle="Track your performance and academic development over time."
+        />
+
+        <div style={{ ...grid, marginBottom: 18 }}>
+          <Stat
+            icon={Activity}
+            title="Assessments Completed"
+            value={total}
+            note="Recorded attempts"
+          />
+          <Stat
+            icon={Target}
+            title="Average Performance"
+            value={`${average.toFixed(1)}%`}
+            note="Across completed assessments"
+          />
+          <Stat
+            icon={Trophy}
+            title="Assessments Passed"
+            value={passed}
+            note="Passing threshold achieved"
+          />
+          <Stat
+            icon={Award}
+            title="Best Performance"
+            value={`${best.toFixed(1)}%`}
+            note="Highest recorded score"
+          />
+        </div>
+
+        <Panel
+          title="Performance Overview"
+          subtitle="Your assessment scores in chronological order."
+        >
+          {!total ? (
+            <p style={{ color: C.muted, fontSize: 13 }}>
+              Complete assessments to begin building your progress profile.
+            </p>
+          ) : (
+            history.slice(0, 12).map(item => (
+              <div key={item.id} style={{ marginBottom: 17 }}>
+                <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  fontSize: 12,
+                  marginBottom: 7
+                }}>
+                  <strong style={{ color: C.dark }}>
+                    {item.discipline || item.title}
+                  </strong>
+                  <strong style={{ color: C.green }}>
+                    {Number(item.percentage || 0).toFixed(1)}%
+                  </strong>
+                </div>
+
+                <div style={{
+                  height: 9,
+                  background: "#eaf1ed",
+                  borderRadius: 20,
+                  overflow: "hidden"
+                }}>
+                  <div style={{
+                    width: `${Math.min(100, Math.max(0, Number(item.percentage || 0)))}%`,
+                    height: "100%",
+                    background: C.green
+                  }} />
+                </div>
+              </div>
+            ))
+          )}
+        </Panel>
+
+        <Panel
+          title="Get Improvement Recommendations"
+          subtitle="Let BIOVERSE AI identify your knowledge gaps and suggest a revision plan."
+        >
+          <button style={button} onClick={askAdvice} disabled={advising}>
+            <Brain size={15} /> Generate AI Progress Report
+          </button>
+        </Panel>
+      </>
+    );
   };
 
-  const tabs = [
-    {
-      id: "overview",
-      label: "Overview",
-      icon: BookOpen,
-    },
-    {
-      id: "history",
-      label: "History",
-      icon: History,
-    },
-  ];
+  const CertificationView = () => (
+    <>
+      <Header
+        title="BIOVERSE Certification Centre"
+        subtitle="Academic recognition based on demonstrated assessment performance."
+      />
+
+      <Notice />
+
+      <Panel
+        title="Certification Eligibility"
+        subtitle="Request an AI-assisted review of your assessment achievements."
+      >
+        <div style={{
+          background: C.pale,
+          padding: 18,
+          borderRadius: 12,
+          marginBottom: 17
+        }}>
+          <ShieldCheck size={32} color={C.green} />
+          <h3 style={{ color: C.dark }}>Academic Competence Recognition</h3>
+          <p style={{
+            fontSize: 13,
+            color: C.text,
+            lineHeight: 1.8
+          }}>
+            BIOVERSE can evaluate your assessment record against the
+            certification requirements configured for your discipline.
+            Certification must be based on verified assessment records,
+            not simply on requesting a certificate.
+          </p>
+        </div>
+
+        <div style={grid}>
+          <Stat
+            icon={BookOpen}
+            title="Completed Assessments"
+            value={history.length}
+            note="Available assessment records"
+          />
+          <Stat
+            icon={Trophy}
+            title="Passing Results"
+            value={history.filter(item => item.passed === true).length}
+            note="Successful attempts"
+          />
+        </div>
+
+        <button
+          style={{ ...button, marginTop: 18 }}
+          onClick={getCertification}
+          disabled={certifying}
+        >
+          {certifying
+            ? <><Loader2 size={15} /> Checking Eligibility...</>
+            : <><Award size={15} /> Check Certification Eligibility</>}
+        </button>
+      </Panel>
+
+      {certificate && (
+        <Panel title="Certification Review">
+          <div style={{
+            background: C.pale,
+            borderRadius: 12,
+            padding: 18,
+            color: C.dark
+          }}>
+            <Award size={35} color={C.green} />
+            <h3>
+              {certificate.eligible
+                ? "Certification Eligible"
+                : "Certification Not Yet Available"}
+            </h3>
+            <p style={{
+              fontSize: 13,
+              lineHeight: 1.8,
+              overflowWrap: "anywhere"
+            }}>
+              {certificate.message ||
+                certificate.reason ||
+                "Your certification review has been processed."}
+            </p>
+
+            {certificate.certificateId && (
+              <p style={{ fontSize: 12 }}>
+                <strong>Certificate ID:</strong>{" "}
+                {certificate.certificateId}
+              </p>
+            )}
+          </div>
+        </Panel>
+      )}
+    </>
+  );
 
   return (
-    <div style={styles.page}>
-      {activeTab !== "exam" &&
-        activeTab !== "result" &&
-        activeTab !== "history-result" && (
-          <div
-            style={{
-              display: "flex",
-              gap: "8px",
-              flexWrap: "wrap",
-              marginBottom: "20px",
-            }}
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
+    <div style={{
+      width: "100%",
+      maxWidth: 1400,
+      margin: "0 auto",
+      padding: 16,
+      boxSizing: "border-box",
+      color: C.dark
+    }}>
+      {tab !== "exam" && tab !== "result" && tab !== "history-result" && (
+        <nav style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 8,
+          marginBottom: 20
+        }}>
+          {navItems.map(item => {
+            const Icon = item.icon;
+            const active = tab === item.id;
 
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    ...styles.secondaryButton,
-                    background:
-                      activeTab === tab.id
-                        ? "#e8f6f1"
-                        : "#fff",
-                    borderColor:
-                      activeTab === tab.id
-                        ? "#a7d8c7"
-                        : "#dce9e4",
-                    color:
-                      activeTab === tab.id
-                        ? "#087f68"
-                        : "#527066",
-                  }}
-                >
-                  <Icon size={15} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setTab(item.id);
+                  clearNotice();
 
-      {activeTab === "overview" && renderOverview()}
+                  if (item.id === "history") {
+                    setHistory(getAssessmentHistory());
+                  }
+                }}
+                style={{
+                  ...secondary,
+                  background: active ? C.pale : "#fff",
+                  borderColor: active ? C.green : C.border,
+                  color: active ? C.green : C.text
+                }}
+              >
+                <Icon size={15} />
+                {item.name}
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
-      {activeTab === "exam" && renderExam()}
-
-      {activeTab === "result" && renderResult(result)}
-
-      {activeTab === "history" && renderHistory()}
-
-      {activeTab === "history-result" && renderHistoryResult()}
+      {tab === "dashboard" && <Dashboard />}
+      {tab === "generator" && <Generator />}
+      {tab === "exam" && <Examination />}
+      {tab === "result" && <ResultView data={result} />}
+      {tab === "history" && <HistoryView />}
+      {tab === "history-result" && (
+        <ResultView
+          data={
+            selectedResult
+              ? getAssessmentResult(selectedResult.id) || selectedResult
+              : null
+          }
+        />
+      )}
+      {tab === "adviser" && <AdviserView />}
+      {tab === "progress" && <ProgressView />}
+      {tab === "certification" && <CertificationView />}
     </div>
   );
 }
+
+const ASSET_DISCIPLINES = ASSESSMENT_DISCIPLINES;
+const ASSSMENT_DISCIPLINE_COUNT = ASSESSMENT_DISCIPLINES.length;
 
 export default AssessmentCentre;
