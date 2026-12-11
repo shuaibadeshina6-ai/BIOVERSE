@@ -1,4 +1,4 @@
-export const ASSESSMENT_LEVELS = [
+export const ASSESSMENT_LEVELS =[
   "100L",
   "200L",
   "300L",
