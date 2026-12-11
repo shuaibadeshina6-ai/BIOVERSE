@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import {
   Search,
@@ -17,6 +17,9 @@ import {
   Filter,
   Save,
   Eye,
+  Upload,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
 
 import {
@@ -39,348 +42,257 @@ import {
 } from "../data/sampleIdentificationEngine.js";
 
 
-const COLORS = {
-  primary: "#16835d",
-  primaryDark: "#116647",
-  primaryLight: "#e8f5ed",
-  background: "#f5f8f6",
-  surface: "#ffffff",
-  text: "#243c31",
-  muted: "#82948a",
-  border: "#e2ebe5",
-  danger: "#c74646",
-  warning: "#a66b19",
-  blue: "#3978b9",
+const styles = {
+  page: {
+    width: "100%",
+    maxWidth: "1400px",
+    margin: "0 auto",
+    padding: "20px",
+    color: "var(--text-primary, #172b35)",
+  },
+  heading: {
+    fontSize: "clamp(23px, 4vw, 32px)",
+    fontWeight: 800,
+    margin: "0 0 8px",
+  },
+  subtitle: {
+    color: "var(--text-secondary, #64748b)",
+    lineHeight: 1.6,
+    marginBottom: "20px",
+  },
+  notice: {
+    padding: "14px",
+    borderRadius: "12px",
+    background: "#fff7e6",
+    border: "1px solid #f3d28b",
+    color: "#805b12",
+    marginBottom: "18px",
+    lineHeight: 1.6,
+    fontSize: "13px",
+  },
+  tabs: {
+    display: "flex",
+    gap: "8px",
+    overflowX: "auto",
+    paddingBottom: "12px",
+    marginBottom: "16px",
+  },
+  tab: {
+    border: "1px solid var(--border-color, #dce5e9)",
+    background: "var(--card-bg, #fff)",
+    color: "var(--text-primary, #172b35)",
+    padding: "11px 14px",
+    borderRadius: "10px",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    fontWeight: 700,
+    display: "flex",
+    alignItems: "center",
+    gap: "7px",
+  },
+  activeTab: {
+    background: "#087f70",
+    color: "#fff",
+    borderColor: "#087f70",
+  },
+  card: {
+    background: "var(--card-bg, #fff)",
+    border: "1px solid var(--border-color, #e1e8eb)",
+    borderRadius: "15px",
+    padding: "18px",
+    marginBottom: "16px",
+  },
+  sectionTitle: {
+    fontSize: "18px",
+    fontWeight: 800,
+    margin: "0 0 14px",
+  },
+  label: {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 700,
+    marginBottom: "7px",
+  },
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "12px",
+    borderRadius: "9px",
+    border: "1px solid var(--border-color, #d5dfe3)",
+    background: "var(--input-bg, #fff)",
+    color: "var(--text-primary, #172b35)",
+    marginBottom: "14px",
+    outline: "none",
+  },
+  textarea: {
+    width: "100%",
+    minHeight: "105px",
+    resize: "vertical",
+    boxSizing: "border-box",
+    padding: "12px",
+    borderRadius: "9px",
+    border: "1px solid var(--border-color, #d5dfe3)",
+    background: "var(--input-bg, #fff)",
+    color: "var(--text-primary, #172b35)",
+    marginBottom: "14px",
+    outline: "none",
+  },
+  button: {
+    border: "none",
+    borderRadius: "9px",
+    padding: "12px 16px",
+    background: "#087f70",
+    color: "#fff",
+    fontWeight: 800,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
+  },
+  secondaryButton: {
+    border: "1px solid var(--border-color, #d5dfe3)",
+    borderRadius: "9px",
+    padding: "11px 14px",
+    background: "var(--card-bg, #fff)",
+    color: "var(--text-primary, #172b35)",
+    fontWeight: 700,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "7px",
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+    gap: "13px",
+  },
+  smallText: {
+    fontSize: "12px",
+    color: "var(--text-secondary, #64748b)",
+    lineHeight: 1.5,
+  },
+  badge: {
+    display: "inline-block",
+    padding: "5px 9px",
+    borderRadius: "20px",
+    background: "#e5f5f1",
+    color: "#087f70",
+    fontSize: "11px",
+    fontWeight: 800,
+    margin: "3px",
+  },
+  divider: {
+    border: 0,
+    borderTop: "1px solid var(--border-color, #e5e9eb)",
+    margin: "16px 0",
+  },
 };
 
-const buttonBase = {
-  border: "none",
-  borderRadius: 9,
-  padding: "11px 15px",
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: "pointer",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 7,
-};
+const METHODS_FALLBACK = [
+  "visual",
+  "microscopy",
+  "morphological",
+  "biochemical",
+  "molecular",
+  "immunological",
+  "computational",
+  "histological",
+];
 
-const inputBase = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "12px",
-  borderRadius: 9,
-  border: `1px solid ${COLORS.border}`,
-  background: "#fff",
-  color: COLORS.text,
-  fontSize: 13,
-  outlineColor: COLORS.primary,
-};
+const EVIDENCE_OPTIONS = [
+  "Visual appearance",
+  "Microscopic observation",
+  "Morphological features",
+  "Biochemical test",
+  "Culture result",
+  "Staining result",
+  "Molecular result",
+  "DNA/RNA sequence",
+  "Immunological test",
+  "Histological observation",
+  "Measurement data",
+  "Image evidence",
+  "Other evidence",
+];
 
-const cardStyle = {
-  background: COLORS.surface,
-  border: `1px solid ${COLORS.border}`,
-  borderRadius: 14,
-  padding: 18,
-  marginBottom: 15,
-  boxShadow: "0 3px 12px rgba(30,70,45,0.035)",
-};
-
-
-function SectionTitle({ title, subtitle, icon: Icon }) {
-  return (
-    <div style={{ marginBottom: 17 }}>
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 9,
-        marginBottom: 5,
-      }}>
-        {Icon && <Icon size={18} color={COLORS.primary} />}
-
-        <h3 style={{
-          margin: 0,
-          fontSize: 15,
-          color: COLORS.text,
-        }}>
-          {title}
-        </h3>
-      </div>
-
-      {subtitle && (
-        <p style={{
-          margin: 0,
-          fontSize: 11,
-          color: COLORS.muted,
-          lineHeight: 1.6,
-        }}>
-          {subtitle}
-        </p>
-      )}
-    </div>
-  );
-}
+const TABS = [
+  { id: "identify", label: "Identify Sample", icon: Microscope },
+  { id: "results", label: "Results", icon: ClipboardList },
+  { id: "catalogue", label: "Reference Catalogue", icon: Database },
+  { id: "history", label: "History", icon: History },
+  { id: "engine", label: "Engine Information", icon: Info },
+];
 
 
-function Field({ label, children, hint }) {
-  return (
-    <div style={{ marginBottom: 15 }}>
-      <label style={{
-        display: "block",
-        fontSize: 12,
-        fontWeight: 700,
-        marginBottom: 7,
-        color: COLORS.text,
-      }}>
-        {label}
-      </label>
+function methodIdsForDiscipline(discipline) {
+  const raw = discipline?.methods || [];
+  const combined = raw.join(" ").toLowerCase();
 
-      {children}
-
-      {hint && (
-        <div style={{
-          fontSize: 10,
-          color: COLORS.muted,
-          marginTop: 5,
-        }}>
-          {hint}
-        </div>
-      )}
-    </div>
-  );
-}
-
-
-function Badge({ children, color = COLORS.primary }) {
-  return (
-    <span style={{
-      display: "inline-flex",
-      alignItems: "center",
-      padding: "5px 9px",
-      borderRadius: 20,
-      background: `${color}15`,
-      color,
-      fontSize: 10,
-      fontWeight: 800,
-      textTransform: "uppercase",
-      letterSpacing: ".3px",
-    }}>
-      {children}
-    </span>
-  );
-}
-
-
-function ConfidenceBadge({ confidence }) {
-  const settings = {
-    high: { label: "High similarity", color: "#16835d" },
-    moderate: { label: "Moderate similarity", color: "#b47a20" },
-    low: { label: "Low similarity", color: "#bd6b32" },
-    unconfirmed: { label: "Unconfirmed", color: "#89958d" },
+  const patterns = {
+    visual: /visual|photograph|macroscopic|appearance/,
+    microscopy: /microscop|micrograph|light microscope/,
+    morphological: /morpholog|structur|anatom/,
+    biochemical: /biochem|enzyme|metabolic|stain|culture/,
+    molecular: /molecular|dna|rna|sequence|genetic|pcr/,
+    immunological: /immun|antigen|antibody|serolog/,
+    computational: /comput|bioinformatic|database|dataset/,
+    histological: /histolog|tissue/,
   };
 
-  const item = settings[confidence] || settings.unconfirmed;
+  const available = IDENTIFICATION_METHODS.filter((method) => {
+    return (
+      raw.includes(method.id) ||
+      patterns[method.id]?.test(combined)
+    );
+  });
 
-  return <Badge color={item.color}>{item.label}</Badge>;
+  return available.length
+    ? available
+    : IDENTIFICATION_METHODS.filter((method) =>
+        METHODS_FALLBACK.includes(method.id)
+      );
 }
 
 
-function EmptyState({
-  title,
-  description,
-  icon: Icon = Search,
-}) {
+function formatBytes(bytes) {
+  if (!bytes) return "0 KB";
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+
+function safeDate(value) {
+  if (!value) return "Date unavailable";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return date.toLocaleString();
+}
+
+
+function SectionTitle({ title, description }) {
   return (
-    <div style={{
-      padding: 35,
-      textAlign: "center",
-      color: COLORS.muted,
-    }}>
-      <Icon size={32} style={{ opacity: 0.5 }} />
-
-      <h3 style={{
-        fontSize: 14,
-        color: COLORS.text,
-        margin: "12px 0 5px",
-      }}>
-        {title}
-      </h3>
-
-      <p style={{
-        fontSize: 12,
-        lineHeight: 1.7,
-        maxWidth: 360,
-        margin: "auto",
-      }}>
-        {description}
-      </p>
+    <div style={{ marginBottom: "15px" }}>
+      <h3 style={styles.sectionTitle}>{title}</h3>
+      {description && (
+        <p style={styles.smallText}>{description}</p>
+      )}
     </div>
   );
 }
 
 
-function TabButton({ active, onClick, icon: Icon, children }) {
+function EmptyState({ title, description }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        ...buttonBase,
-        background: active ? COLORS.primary : "#fff",
-        color: active ? "#fff" : COLORS.muted,
-        border: `1px solid ${
-          active ? COLORS.primary : COLORS.border
-        }`,
-        flex: "1 1 auto",
-      }}
-    >
-      <Icon size={15} />
-      {children}
-    </button>
-  );
-}
-
-
-function CandidateCard({ candidate, index }) {
-  return (
-    <div style={{
-      border: `1px solid ${COLORS.border}`,
-      borderRadius: 12,
-      padding: 15,
-      marginBottom: 12,
-      background: "#fff",
-    }}>
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: 10,
-        flexWrap: "wrap",
-      }}>
-        <div>
-          <div style={{
-            color: COLORS.primary,
-            fontSize: 10,
-            fontWeight: 800,
-          }}>
-            REFERENCE MATCH #{index + 1}
-          </div>
-
-          <h3 style={{
-            fontSize: 16,
-            margin: "6px 0",
-            color: COLORS.text,
-          }}>
-            {candidate.name}
-          </h3>
-
-          <div style={{
-            fontSize: 11,
-            color: COLORS.muted,
-          }}>
-            {candidate.category} · {candidate.specimenType}
-          </div>
-        </div>
-
-        <ConfidenceBadge confidence={candidate.confidence} />
-      </div>
-
-      <div style={{
-        height: 8,
-        borderRadius: 10,
-        background: "#edf2ef",
-        margin: "15px 0 7px",
-        overflow: "hidden",
-      }}>
-        <div style={{
-          height: "100%",
-          width: `${candidate.score}%`,
-          background: COLORS.primary,
-          borderRadius: 10,
-        }} />
-      </div>
-
-      <div style={{
-        fontSize: 10,
-        color: COLORS.muted,
-        marginBottom: 12,
-      }}>
-        Similarity score: {candidate.score}/100
-        {" "}— not a probability of correct identification.
-      </div>
-
-      <p style={{
-        fontSize: 12,
-        lineHeight: 1.7,
-        color: COLORS.text,
-      }}>
-        {candidate.description}
-      </p>
-
-      {candidate.reasons?.length > 0 && (
-        <div style={{
-          background: COLORS.primaryLight,
-          padding: 12,
-          borderRadius: 9,
-          marginTop: 12,
-        }}>
-          <strong style={{
-            fontSize: 11,
-            color: COLORS.primaryDark,
-          }}>
-            Matching evidence
-          </strong>
-
-          {candidate.reasons.map((reason, index) => (
-            <div key={index} style={{
-              display: "flex",
-              gap: 7,
-              fontSize: 11,
-              marginTop: 7,
-              lineHeight: 1.5,
-              color: COLORS.text,
-            }}>
-              <CheckCircle2
-                size={13}
-                color={COLORS.primary}
-                style={{ flexShrink: 0 }}
-              />
-              {reason}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {candidate.warnings?.filter(Boolean).length > 0 && (
-        <div style={{
-          background: "#fff7eb",
-          border: "1px solid #f2e4c8",
-          padding: 12,
-          borderRadius: 9,
-          marginTop: 10,
-        }}>
-          <strong style={{
-            fontSize: 11,
-            color: COLORS.warning,
-          }}>
-            Scientific limitations
-          </strong>
-
-          {candidate.warnings.filter(Boolean).map(
-            (warning, index) => (
-              <p key={index} style={{
-                fontSize: 11,
-                lineHeight: 1.6,
-                margin: "6px 0 0",
-                color: "#795c31",
-              }}>
-                {warning}
-              </p>
-            )
-          )}
-        </div>
-      )}
+    <div style={{ ...styles.card, textAlign: "center", padding: "30px" }}>
+      <Database
+        size={30}
+        style={{ color: "#087f70", marginBottom: "10px" }}
+      />
+      <h3 style={{ margin: "0 0 8px" }}>{title}</h3>
+      <p style={styles.smallText}>{description}</p>
     </div>
   );
 }
@@ -389,1223 +301,1041 @@ function CandidateCard({ candidate, index }) {
 export default function SampleIdentificationCentre() {
   const [activeTab, setActiveTab] = useState("identify");
 
-  const [disciplineId, setDisciplineId] = useState("");
-  const [category, setCategory] = useState("");
-  const [sampleName, setSampleName] = useState("");
-  const [specimenType, setSpecimenType] = useState("");
-
-  const [observations, setObservations] = useState("");
-  const [features, setFeatures] = useState("");
-  const [testResults, setTestResults] = useState("");
-  const [measurements, setMeasurements] = useState("");
-  const [notes, setNotes] = useState("");
-
-  const [selectedMethods, setSelectedMethods] = useState([]);
-  const [selectedEvidence, setSelectedEvidence] = useState([]);
-
-  const [results, setResults] = useState(null);
-
-  const [history, setHistory] = useState(() =>
-    getIdentificationHistory()
+  const [disciplineId, setDisciplineId] = useState(
+    IDENTIFICATION_DISCIPLINES?.[0]?.id || ""
   );
 
-  const [catalogueSearch, setCatalogueSearch] = useState("");
-  const [catalogueDiscipline, setCatalogueDiscipline] = useState("");
+  const [sampleName, setSampleName] = useState("");
+  const [category, setCategory] = useState("");
+  const [specimenType, setSpecimenType] = useState("");
+  const [method, setMethod] = useState("");
+  const [observations, setObservations] = useState("");
+  const [measurements, setMeasurements] = useState("");
+  const [testResults, setTestResults] = useState("");
+  const [sequenceData, setSequenceData] = useState("");
+  const [dataset, setDataset] = useState("");
+  const [selectedEvidence, setSelectedEvidence] = useState([]);
 
-  const [showAllCandidates, setShowAllCandidates] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+
+  const [results, setResults] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [catalogueSearch, setCatalogueSearch] = useState("");
+  const [catalogueDiscipline, setCatalogueDiscipline] = useState("all");
+  const [catalogueCategory, setCatalogueCategory] = useState("all");
+
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [isIdentifying, setIsIdentifying] = useState(false);
 
   const selectedDiscipline = useMemo(
-    () => IDENTIFICATION_DISCIPLINES.find(
-      (item) => item.id === disciplineId
-    ) || null,
+    () =>
+      IDENTIFICATION_DISCIPLINES.find(
+        (item) => item.id === disciplineId
+      ),
     [disciplineId]
   );
 
-  const availableCategories =
-    selectedDiscipline?.categories || [];
-
-  const availableMethods =
-    selectedDiscipline?.methods || [];
-
-  const catalogueResults = useMemo(
-    () => searchSampleSpecimens(catalogueSearch),
-    [catalogueSearch]
+  const availableMethods = useMemo(
+    () => methodIdsForDiscipline(selectedDiscipline),
+    [selectedDiscipline]
   );
 
-  const filteredCatalogue = useMemo(() => {
-    if (!catalogueDiscipline) return catalogueResults;
+  const availableCategories = selectedDiscipline?.categories || [];
 
-    return catalogueResults.filter(
-      (item) => item.disciplineId === catalogueDiscipline
-    );
-  }, [catalogueResults, catalogueDiscipline]);
+  useEffect(() => {
+    if (!method || !availableMethods.some((item) => item.id === method)) {
+      setMethod(availableMethods[0]?.id || "");
+    }
+  }, [disciplineId, availableMethods, method]);
 
-  const engineInfo = useMemo(
-    () => getIdentificationEngineInfo(),
-    []
-  );
+  useEffect(() => {
+    if (!disciplineId && IDENTIFICATION_DISCIPLINES.length) {
+      setDisciplineId(IDENTIFICATION_DISCIPLINES[0].id);
+    }
+  }, [disciplineId]);
 
-  const disciplineName = (id) =>
-    IDENTIFICATION_DISCIPLINES.find(
-      (item) => item.id === id
-    )?.name || id;
-
-  function notify(message) {
-    setNotice(message);
-    setError("");
-    window.setTimeout(() => setNotice(""), 3500);
-  }
-
-  function toggleSelection(value, selected, setter) {
-    setter(
-      selected.includes(value)
-        ? selected.filter((item) => item !== value)
-        : [...selected, value]
-    );
-  }
-
-  function handleDisciplineChange(value) {
-    setDisciplineId(value);
-    setCategory("");
-    setSelectedMethods([]);
-    setResults(null);
-    setError("");
-  }
-
-  function resetForm() {
-    setDisciplineId("");
-    setCategory("");
-    setSampleName("");
-    setSpecimenType("");
-    setObservations("");
-    setFeatures("");
-    setTestResults("");
-    setMeasurements("");
-    setNotes("");
-    setSelectedMethods([]);
-    setSelectedEvidence([]);
-    setResults(null);
-    setError("");
-    setNotice("");
-  }
-
-  function handleIdentify() {
-    setError("");
-    setNotice("");
-
-    const input = {
-      disciplineId,
-      category,
-      sampleName,
-      specimenType,
-
-      observations: observations
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-
-      identifyingFeatures: features
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-
-      testResults: testResults
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-
-      measurements: measurements
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-
-      methods: selectedMethods,
-      evidenceTypes: selectedEvidence,
-      notes,
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
     };
+  }, [imagePreview]);
 
-    const response = identifySample(input);
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
-    if (!response.success) {
-      setError(
-        response.errors?.join(" ") ||
-        "The submitted information could not be processed."
-      );
+  function loadHistory() {
+    try {
+      const records = getIdentificationHistory();
+      setHistory(Array.isArray(records) ? records : []);
+    } catch (err) {
+      setHistory([]);
+    }
+  }
+
+  function toggleEvidence(item) {
+    setSelectedEvidence((current) =>
+      current.includes(item)
+        ? current.filter((value) => value !== item)
+        : [...current, item]
+    );
+  }
+
+  function handleImageChange(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Choose a JPG, PNG or WEBP image.");
+      event.target.value = "";
       return;
     }
 
-    setResults(response);
-    setShowAllCandidates(false);
-    setActiveTab("results");
+    if (file.size > 10 * 1024 * 1024) {
+      setError("The image must not exceed 10 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setError("");
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+
+    setSelectedEvidence((current) =>
+      current.includes("Image evidence")
+        ? current
+        : [...current, "Image evidence"]
+    );
   }
 
-  function handleSaveRecord() {
-    if (!results?.success) {
+  function removeImage() {
+    setImageFile(null);
+    setImagePreview("");
+
+    setSelectedEvidence((current) =>
+      current.filter((item) => item !== "Image evidence")
+    );
+  }
+  function resetForm() {
+    setSampleName("");
+    setCategory("");
+    setSpecimenType("");
+    setObservations("");
+    setMeasurements("");
+    setTestResults("");
+    setSequenceData("");
+    setDataset("");
+    setSelectedEvidence([]);
+    setImageFile(null);
+    setImagePreview("");
+    setResults(null);
+    setNotice("");
+    setError("");
+  }
+
+
+  async function handleIdentify(event) {
+    event.preventDefault();
+
+    setError("");
+    setNotice("");
+    setResults(null);
+
+    if (!disciplineId) {
+      setError("Select a discipline first.");
+      return;
+    }
+
+    if (
+      !sampleName.trim() &&
+      !specimenType.trim() &&
+      !observations.trim() &&
+      !measurements.trim() &&
+      !testResults.trim() &&
+      !sequenceData.trim() &&
+      !dataset.trim() &&
+      !imageFile
+    ) {
+      setError("Enter sample information or provide evidence before continuing.");
+      return;
+    }
+
+    const input = {
+      disciplineId,
+      discipline: selectedDiscipline?.name || "",
+      sampleName: sampleName.trim(),
+      category,
+      specimenType: specimenType.trim(),
+      method,
+      observations: observations.trim(),
+      measurements: measurements.trim(),
+      testResults: testResults.trim(),
+      sequenceData: sequenceData.trim(),
+      dataset: dataset.trim(),
+      evidence: selectedEvidence,
+      image: imageFile
+        ? {
+            name: imageFile.name,
+            type: imageFile.type,
+            size: imageFile.size,
+          }
+        : null,
+      imageProvided: Boolean(imageFile),
+    };
+
+    setIsIdentifying(true);
+
+    try {
+      const response = await Promise.resolve(identifySample(input));
+
+      if (!response) {
+        setError("The identification engine returned no response.");
+        return;
+      }
+
+      setResults({
+        ...response,
+        input,
+      });
+
+      if (response.success === false) {
+        setError(
+          response.message ||
+          response.errors?.join(" ") ||
+          "The engine could not process this sample."
+        );
+      } else {
+        setActiveTab("results");
+        setNotice(
+          response.message ||
+          "Identification analysis completed. Review the candidate matches carefully."
+        );
+      }
+    } catch (err) {
+      setError(
+        err?.message ||
+        "An unexpected error occurred while identifying the sample."
+      );
+    } finally {
+      setIsIdentifying(false);
+    }
+  }
+
+
+  function handleSaveResult() {
+    if (!results?.input) {
       setError("There is no identification result to save.");
       return;
     }
 
-    const response = saveIdentificationRecord(results.input);
+    try {
+      const response = saveIdentificationRecord({
+        ...results.input,
+        candidates: results.candidates || [],
+        status: results.status || "completed",
+        message: results.message || "",
+        savedAt: new Date().toISOString(),
+      });
 
-    if (!response.success) {
-      setError(
-        response.message ||
-        "The identification record could not be saved."
+      if (response?.success === false) {
+        setError(response.message || "Could not save this record.");
+        return;
+      }
+
+      setNotice(
+        response?.message ||
+        "Identification record saved successfully."
       );
-      return;
-    }
 
-    setHistory(getIdentificationHistory());
-    notify("Identification record saved successfully.");
+      setError("");
+      loadHistory();
+    } catch (err) {
+      setError(err?.message || "Unable to save this record.");
+    }
   }
+
 
   function handleDeleteRecord(id) {
-    const deleted = deleteIdentificationRecord(id);
+    if (!window.confirm("Delete this identification record?")) return;
 
-    if (!deleted) {
-      setError("The record could not be deleted.");
-      return;
+    try {
+      deleteIdentificationRecord(id);
+      loadHistory();
+      setNotice("Record deleted.");
+    } catch (err) {
+      setError("Unable to delete this record.");
     }
-
-    setHistory(getIdentificationHistory());
-    notify("Identification record deleted.");
   }
+
 
   function handleClearHistory() {
     if (!history.length) return;
 
-    const confirmed = window.confirm(
-      "Delete all saved identification records from this browser?"
-    );
+    if (!window.confirm("Clear all identification history?")) return;
 
-    if (!confirmed) return;
-
-    const cleared = clearIdentificationHistory();
-
-    if (cleared) {
+    try {
+      clearIdentificationHistory();
       setHistory([]);
-      notify("Identification history cleared.");
-    } else {
-      setError("History could not be cleared.");
+      setNotice("Identification history cleared.");
+    } catch (err) {
+      setError("Unable to clear identification history.");
     }
   }
 
-  function loadReference(item) {
-    setDisciplineId(item.disciplineId);
-    setCategory(item.category);
-    setSampleName(item.name);
-    setSpecimenType(item.specimenType);
 
-    setFeatures(
-      Array.isArray(item.identifyingFeatures)
-        ? item.identifyingFeatures.join("\n")
-        : ""
-    );
+  function openHistoryRecord(record) {
+    const input = record.input || record;
 
-    setSelectedMethods(
-      Array.isArray(item.methods) ? item.methods : []
-    );
-
-    setResults(null);
-    setError("");
-    setActiveTab("identify");
-
-    notify(`${item.name} loaded as a reference example.`);
-  }
-
-  function openSavedRecord(record) {
-    if (!record?.input) return;
-
-    const input = record.input;
-
-    setDisciplineId(input.disciplineId || "");
-    setCategory(input.category || "");
+    setDisciplineId(input.disciplineId || disciplineId);
     setSampleName(input.sampleName || "");
+    setCategory(input.category || "");
     setSpecimenType(input.specimenType || "");
+    setMethod(input.method || "");
+    setObservations(input.observations || "");
+    setMeasurements(input.measurements || "");
+    setTestResults(input.testResults || "");
+    setSequenceData(input.sequenceData || "");
+    setDataset(input.dataset || "");
+    setSelectedEvidence(input.evidence || []);
 
-    setObservations(
-      Array.isArray(input.observations)
-        ? input.observations.join("\n")
-        : ""
-    );
+    setImageFile(null);
+    setImagePreview("");
 
-    setFeatures(
-      Array.isArray(input.identifyingFeatures)
-        ? input.identifyingFeatures.join("\n")
-        : ""
-    );
+    setResults({
+      success: true,
+      input,
+      candidates: record.candidates || [],
+      status: record.status || "saved",
+      message: record.message || "",
+    });
 
-    setTestResults(
-      Array.isArray(input.testResults)
-        ? input.testResults.join("\n")
-        : ""
-    );
+    setActiveTab("results");
 
-    setMeasurements(
-      Array.isArray(input.measurements)
-        ? input.measurements.join("\n")
-        : ""
-    );
-
-    setSelectedMethods(input.methods || []);
-    setSelectedEvidence(input.evidenceTypes || []);
-    setNotes(input.notes || "");
-
-    const response = identifySample(input);
-
-    if (response.success) {
-      setResults(response);
-      setActiveTab("results");
+    if (input.imageProvided || input.image) {
+      setNotice(
+        "This saved record contains image metadata only. Re-upload the original image if you want to view it again."
+      );
     } else {
-      setError("This saved record could not be reopened.");
+      setNotice("Saved identification record loaded.");
     }
   }
+
+
+  const catalogueRecords = useMemo(() => {
+    let records = [];
+
+    try {
+      records = searchSampleSpecimens(catalogueSearch) || [];
+    } catch (err) {
+      records = SAMPLE_SPECIMENS || [];
+    }
+
+    if (!Array.isArray(records)) {
+      records = SAMPLE_SPECIMENS || [];
+    }
+
+    return records.filter((item) => {
+      const matchesDiscipline =
+        catalogueDiscipline === "all" ||
+        item.disciplineId === catalogueDiscipline;
+
+      const matchesCategory =
+        catalogueCategory === "all" ||
+        item.category === catalogueCategory;
+
+      return matchesDiscipline && matchesCategory;
+    });
+  }, [catalogueSearch, catalogueDiscipline, catalogueCategory]);
+
+
+  const catalogueCategories = useMemo(() => {
+    const values = catalogueRecords
+      .map((item) => item.category)
+      .filter(Boolean);
+
+    return [...new Set(values)];
+  }, [catalogueRecords]);
+
+
+  const candidateList = Array.isArray(results?.candidates)
+    ? results.candidates
+    : [];
+
 
   return (
-    <div style={{
-      minHeight: "100%",
-      background: COLORS.background,
-      padding: "18px",
-      color: COLORS.text,
-      boxSizing: "border-box",
-    }}>
-      {/* HEADER */}
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: 15,
-        marginBottom: 20,
-      }}>
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 9,
-        }}>
-          <div style={{
-            width: 42,
-            height: 42,
-            borderRadius: 12,
-            background: COLORS.primaryLight,
-            display: "grid",
-            placeItems: "center",
-          }}>
-            <Microscope size={22} color={COLORS.primary} />
-          </div>
+    <div style={styles.page}>
+      <div>
+        <h1 style={styles.heading}>Sample Identification Centre</h1>
 
-          <div>
-            <h1 style={{
-              fontSize: 22,
-              margin: 0,
-              color: COLORS.text,
-            }}>
-              Sample Identification Centre
-            </h1>
+        <p style={styles.subtitle}>
+          Explore, examine and compare biological specimens,
+          laboratory evidence, scientific observations and biological datasets
+          across the BIOVERSE disciplines.
+        </p>
+      </div>
 
-            <p style={{
-              fontSize: 11,
-              color: COLORS.muted,
-              margin: "5px 0 0",
-            }}>
-              Explore, examine and compare scientific samples
-              across 14 life-science disciplines.
-            </p>
-          </div>
-        </div>
+      <div style={styles.notice}>
+        <strong>
+          <AlertTriangle
+            size={15}
+            style={{ verticalAlign: "middle", marginRight: "5px" }}
+          />
+          Scientific limitation:
+        </strong>{" "}
+        This centre currently performs reference-based matching using
+        supplied text evidence. Uploading an image stores its metadata
+        and displays a preview; it does not automatically analyse image
+        pixels. Results are educational suggestions, not definitive
+        clinical or laboratory diagnoses.
+      </div>
 
-        <button
-          type="button"
-          onClick={resetForm}
+      {notice && (
+        <div
           style={{
-            ...buttonBase,
-            background: "#fff",
-            color: COLORS.text,
-            border: `1px solid ${COLORS.border}`,
+            ...styles.card,
+            background: "#e9f8f2",
+            color: "#17664f",
+            borderColor: "#b8e4d3",
           }}
         >
-          <RefreshCw size={14} />
-          Reset workspace
-        </button>
-      </div>
-
-
-      {/* STATISTICS */}
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(135px, 1fr))",
-        gap: 10,
-        marginBottom: 18,
-      }}>
-        {[
-          {
-            label: "Disciplines",
-            value: IDENTIFICATION_DISCIPLINES.length,
-            icon: BookOpen,
-          },
-          {
-            label: "Methods",
-            value: IDENTIFICATION_METHODS.length,
-            icon: Microscope,
-          },
-          {
-            label: "Reference records",
-            value: SAMPLE_SPECIMENS.length,
-            icon: Database,
-          },
-          {
-            label: "Saved records",
-            value: history.length,
-            icon: ClipboardList,
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <div key={item.label} style={{
-              ...cardStyle,
-              margin: 0,
-              padding: 14,
-              display: "flex",
-              alignItems: "center",
-              gap: 11,
-            }}>
-              <div style={{
-                width: 35,
-                height: 35,
-                borderRadius: 10,
-                background: COLORS.primaryLight,
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-              }}>
-                <Icon size={17} color={COLORS.primary} />
-              </div>
-
-              <div>
-                <div style={{
-                  fontSize: 19,
-                  fontWeight: 800,
-                  color: COLORS.text,
-                }}>
-                  {item.value}
-                </div>
-
-                <div style={{
-                  fontSize: 10,
-                  color: COLORS.muted,
-                }}>
-                  {item.label}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-
-      {/* NOTIFICATIONS */}
-      {notice && (
-        <div style={{
-          padding: 12,
-          background: "#eaf7ef",
-          border: "1px solid #cce9d5",
-          borderRadius: 9,
-          color: COLORS.primaryDark,
-          fontSize: 12,
-          marginBottom: 12,
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-        }}>
-          <CheckCircle2 size={16} />
+          <CheckCircle2
+            size={16}
+            style={{ verticalAlign: "middle", marginRight: "7px" }}
+          />
           {notice}
         </div>
       )}
 
       {error && (
-        <div style={{
-          padding: 12,
-          background: "#fff0f0",
-          border: "1px solid #f1d0d0",
-          borderRadius: 9,
-          color: COLORS.danger,
-          fontSize: 12,
-          marginBottom: 12,
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-        }}>
-          <AlertTriangle size={16} />
+        <div
+          style={{
+            ...styles.card,
+            background: "#fff0ef",
+            color: "#a52b25",
+            borderColor: "#f0c4c0",
+          }}
+        >
+          <AlertTriangle
+            size={16}
+            style={{ verticalAlign: "middle", marginRight: "7px" }}
+          />
           {error}
         </div>
       )}
 
+      <div style={styles.tabs}>
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
 
-      {/* NAVIGATION */}
-      <div style={{
-        display: "flex",
-        gap: 8,
-        flexWrap: "wrap",
-        marginBottom: 18,
-      }}>
-        <TabButton
-          active={activeTab === "identify"}
-          onClick={() => setActiveTab("identify")}
-          icon={Microscope}
-        >
-          Identify Sample
-        </TabButton>
-
-        <TabButton
-          active={activeTab === "results"}
-          onClick={() => setActiveTab("results")}
-          icon={ClipboardList}
-        >
-          Results
-        </TabButton>
-
-        <TabButton
-          active={activeTab === "catalogue"}
-          onClick={() => setActiveTab("catalogue")}
-          icon={Database}
-        >
-          Reference Catalogue
-        </TabButton>
-
-        <TabButton
-          active={activeTab === "history"}
-          onClick={() => {
-            setHistory(getIdentificationHistory());
-            setActiveTab("history");
-          }}
-          icon={History}
-        >
-          History
-        </TabButton>
-
-        <TabButton
-          active={activeTab === "about"}
-          onClick={() => setActiveTab("about")}
-          icon={Info}
-        >
-          Engine Information
-        </TabButton>
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+                setError("");
+              }}
+              style={{
+                ...styles.tab,
+                ...(activeTab === tab.id ? styles.activeTab : {}),
+              }}
+            >
+              <Icon size={16} />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-
-      {/* IDENTIFICATION WORKSPACE */}
       {activeTab === "identify" && (
-        <>
-          <div style={cardStyle}>
+        <form onSubmit={handleIdentify}>
+          <div style={styles.card}>
             <SectionTitle
-              title="Start a new identification"
-              subtitle="Choose the scientific discipline and describe the sample or data you want to examine."
-              icon={Search}
+              title="1. Select scientific discipline"
+              description="Choose the discipline that best matches the specimen or scientific data you want to investigate."
             />
 
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 15,
-            }}>
-              <Field label="Scientific discipline">
-                <select
-                  value={disciplineId}
-                  onChange={(event) =>
-                    handleDisciplineChange(event.target.value)
-                  }
-                  style={inputBase}
-                >
-                  <option value="">Select a discipline</option>
+            <label style={styles.label}>Discipline</label>
 
-                  {IDENTIFICATION_DISCIPLINES.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+            <select
+              style={styles.input}
+              value={disciplineId}
+              onChange={(event) => {
+                setDisciplineId(event.target.value);
+                setCategory("");
+                setMethod("");
+              }}
+            >
+              {IDENTIFICATION_DISCIPLINES.map((discipline) => (
+                <option key={discipline.id} value={discipline.id}>
+                  {discipline.name}
+                </option>
+              ))}
+            </select>
 
-              <Field label="Sample category">
-                <select
-                  value={category}
-                  onChange={(event) => {
-                    setCategory(event.target.value);
-                    setResults(null);
-                  }}
-                  style={inputBase}
-                  disabled={!disciplineId}
-                >
-                  <option value="">Select a category</option>
+            {selectedDiscipline?.description && (
+              <p style={styles.smallText}>
+                {selectedDiscipline.description}
+              </p>
+            )}
 
-                  {availableCategories.map((item) => (
-                    <option
-                      key={typeof item === "string" ? item : item.id}
-                      value={typeof item === "string" ? item : item.id}
-                    >
-                      {typeof item === "string" ? item : item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Sample or data name">
-                <input
-                  value={sampleName}
-                  onChange={(event) => setSampleName(event.target.value)}
-                  placeholder="e.g. Unknown bacterial isolate"
-                  style={inputBase}
-                />
-              </Field>
-
-              <Field label="Sample type">
-                <input
-                  value={specimenType}
-                  onChange={(event) => setSpecimenType(event.target.value)}
-                  placeholder="e.g. Tissue, culture, sequence, dataset"
-                  style={inputBase}
-                />
-              </Field>
-            </div>
+            {selectedDiscipline?.group && (
+              <span style={styles.badge}>
+                {selectedDiscipline.group}
+              </span>
+            )}
           </div>
 
-
-          <div style={cardStyle}>
+          <div style={styles.card}>
             <SectionTitle
-              title="Identification methods"
-              subtitle="Select the methods used or planned for examining the sample."
-              icon={FlaskConical}
+              title="2. Sample information"
+              description="Provide a name, category and specimen type where applicable."
             />
 
-            {!disciplineId ? (
-              <EmptyState
-                title="Choose a discipline first"
-                description="Available identification methods will appear after you select a discipline."
-                icon={Filter}
-              />
+            <label style={styles.label}>Sample or record name</label>
+
+            <input
+              style={styles.input}
+              value={sampleName}
+              onChange={(event) => setSampleName(event.target.value)}
+              placeholder="Example: Unknown bacterial isolate"
+            />
+
+            <label style={styles.label}>Sample category</label>
+
+            {availableCategories.length > 0 ? (
+              <select
+                style={styles.input}
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                <option value="">Select category</option>
+                {availableCategories.map((item, index) => (
+                  <option key={`${item}-${index}`} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
             ) : (
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: 9,
-              }}>
-                {IDENTIFICATION_METHODS
-                  .filter((method) =>
-                    availableMethods.includes(method.id)
-                  )
-                  .map((method) => {
-                    const active = selectedMethods.includes(method.id);
+              <input
+                style={styles.input}
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                placeholder="Enter sample category"
+              />
+            )}
 
-                    return (
-                      <button
-                        type="button"
-                        key={method.id}
-                        onClick={() =>
-                          toggleSelection(
-                            method.id,
-                            selectedMethods,
-                            setSelectedMethods
-                          )
-                        }
-                        style={{
-                          textAlign: "left",
-                          border: `1px solid ${
-                            active ? COLORS.primary : COLORS.border
-                          }`,
-                          background: active
-                            ? COLORS.primaryLight
-                            : "#fff",
-                          borderRadius: 10,
-                          padding: 12,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <div style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                        }}>
-                          <strong style={{
-                            fontSize: 12,
-                            color: COLORS.text,
-                          }}>
-                            {method.name}
-                          </strong>
+            <label style={styles.label}>Specimen or data type</label>
 
-                          {active && (
-                            <CheckCircle2
-                              size={15}
-                              color={COLORS.primary}
-                            />
-                          )}
-                        </div>
+            <input
+              style={styles.input}
+              value={specimenType}
+              onChange={(event) => setSpecimenType(event.target.value)}
+              placeholder="Example: Leaf tissue, blood sample, DNA sequence..."
+            />
 
-                        <p style={{
-                          fontSize: 10,
-                          color: COLORS.muted,
-                          lineHeight: 1.5,
-                          margin: "7px 0 0",
-                        }}>
-                          {method.description}
-                        </p>
-                      </button>
-                    );
-                  })}
+            <label style={styles.label}>Preferred identification method</label>
+
+            <select
+              style={styles.input}
+              value={method}
+              onChange={(event) => setMethod(event.target.value)}
+            >
+              <option value="">Choose method</option>
+
+              {availableMethods.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={styles.card}>
+            <SectionTitle
+              title="3. Scientific evidence"
+              description="Add observations, laboratory findings, measurements or biological data. More relevant evidence can improve reference matching."
+            />
+
+            <label style={styles.label}>Observations</label>
+
+            <textarea
+              style={styles.textarea}
+              value={observations}
+              onChange={(event) => setObservations(event.target.value)}
+              placeholder="Describe visible features, colour, shape, texture, movement, structures or other observations..."
+            />
+
+            <label style={styles.label}>Measurements</label>
+
+            <textarea
+              style={styles.textarea}
+              value={measurements}
+              onChange={(event) => setMeasurements(event.target.value)}
+              placeholder="Enter dimensions, mass, concentration, temperature, counts or other measurements..."
+            />
+
+            <label style={styles.label}>Laboratory test results</label>
+
+            <textarea
+              style={styles.textarea}
+              value={testResults}
+              onChange={(event) => setTestResults(event.target.value)}
+              placeholder="Enter staining, biochemical, culture, immunological or other test findings..."
+            />
+
+            <label style={styles.label}>DNA / RNA sequence information</label>
+
+            <textarea
+              style={styles.textarea}
+              value={sequenceData}
+              onChange={(event) => setSequenceData(event.target.value)}
+              placeholder="Enter available sequence information or molecular markers..."
+            />
+
+            <label style={styles.label}>Dataset or computational information</label>
+
+            <textarea
+              style={styles.textarea}
+              value={dataset}
+              onChange={(event) => setDataset(event.target.value)}
+              placeholder="Describe the dataset, biological markers, computational results or relevant data..."
+            />
+          </div>
+          <div style={styles.card}>
+            <SectionTitle
+              title="4. Image evidence"
+              description="Upload a photograph or scientific image from your device. The image can be previewed here, but automatic image recognition is not yet connected."
+            />
+
+            <label
+              htmlFor="bioverse-identification-image"
+              style={{
+                ...styles.secondaryButton,
+                padding: "14px",
+                justifyContent: "center",
+                width: "100%",
+                boxSizing: "border-box",
+                cursor: "pointer",
+              }}
+            >
+              <Upload size={18} />
+              Choose image from device
+            </label>
+
+            <input
+              id="bioverse-identification-image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageChange}
+              style={{ display: "none" }}
+            />
+
+            <p style={styles.smallText}>
+              Supported formats: JPG, PNG and WEBP. Maximum file size: 10 MB.
+            </p>
+
+            {imagePreview && imageFile && (
+              <div
+                style={{
+                  border: "1px solid var(--border-color, #dce5e9)",
+                  borderRadius: "12px",
+                  padding: "12px",
+                  marginTop: "14px",
+                }}
+              >
+                <img
+                  src={imagePreview}
+                  alt="Uploaded scientific evidence preview"
+                  style={{
+                    width: "100%",
+                    maxHeight: "320px",
+                    objectFit: "contain",
+                    borderRadius: "9px",
+                    background: "#f1f5f5",
+                  }}
+                />
+
+                <div style={{ marginTop: "12px" }}>
+                  <strong style={{ fontSize: "13px" }}>
+                    {imageFile.name}
+                  </strong>
+
+                  <p style={styles.smallText}>
+                    {imageFile.type} · {formatBytes(imageFile.size)}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    <label
+                      htmlFor="bioverse-identification-image"
+                      style={styles.secondaryButton}
+                    >
+                      <RefreshCw size={15} />
+                      Replace image
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      style={{
+                        ...styles.secondaryButton,
+                        color: "#b42318",
+                      }}
+                    >
+                      <X size={15} />
+                      Remove image
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!imagePreview && (
+              <div
+                style={{
+                  marginTop: "14px",
+                  padding: "22px",
+                  textAlign: "center",
+                  border: "1px dashed var(--border-color, #cbd5da)",
+                  borderRadius: "12px",
+                }}
+              >
+                <ImageIcon
+                  size={28}
+                  style={{ color: "#087f70" }}
+                />
+                <p style={styles.smallText}>
+                  No image uploaded yet.
+                </p>
               </div>
             )}
           </div>
 
-
-          <div style={cardStyle}>
+          <div style={styles.card}>
             <SectionTitle
-              title="Evidence and observations"
-              subtitle="Enter actual observations, measurements and laboratory findings. Use separate lines for separate observations."
-              icon={ClipboardList}
+              title="5. Evidence types"
+              description="Select the evidence you have supplied."
             />
 
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-              gap: 15,
-            }}>
-              <Field
-                label="General observations"
-                hint="Describe what you observed during examination."
-              >
-                <textarea
-                  value={observations}
-                  onChange={(event) => setObservations(event.target.value)}
-                  placeholder="Enter observations..."
-                  rows={5}
+            <div style={styles.grid}>
+              {EVIDENCE_OPTIONS.map((item) => (
+                <label
+                  key={item}
                   style={{
-                    ...inputBase,
-                    resize: "vertical",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "10px",
+                    border: "1px solid var(--border-color, #e1e8eb)",
+                    borderRadius: "9px",
+                    fontSize: "12px",
+                    cursor: "pointer",
                   }}
-                />
-              </Field>
-
-              <Field
-                label="Identifying features"
-                hint="Record structural, morphological or distinguishing features."
-              >
-                <textarea
-                  value={features}
-                  onChange={(event) => setFeatures(event.target.value)}
-                  placeholder="Enter identifying features..."
-                  rows={5}
-                  style={{
-                    ...inputBase,
-                    resize: "vertical",
-                  }}
-                />
-              </Field>
-
-              <Field
-                label="Test results"
-                hint="Enter biochemical, immunological or other test findings."
-              >
-                <textarea
-                  value={testResults}
-                  onChange={(event) => setTestResults(event.target.value)}
-                  placeholder="Enter test results..."
-                  rows={5}
-                  style={{
-                    ...inputBase,
-                    resize: "vertical",
-                  }}
-                />
-              </Field>
-
-              <Field
-                label="Measurements and data"
-                hint="Enter numerical measurements, markers or relevant data."
-              >
-                <textarea
-                  value={measurements}
-                  onChange={(event) => setMeasurements(event.target.value)}
-                  placeholder="Enter measurements or data..."
-                  rows={5}
-                  style={{
-                    ...inputBase,
-                    resize: "vertical",
-                  }}
-                />
-              </Field>
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedEvidence.includes(item)}
+                    onChange={() => toggleEvidence(item)}
+                  />
+                  {item}
+                </label>
+              ))}
             </div>
-
-            <Field
-              label="Additional scientific notes"
-              hint="Include sample source, preparation details or other useful context."
-            >
-              <textarea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Additional notes..."
-                rows={3}
-                style={{
-                  ...inputBase,
-                  resize: "vertical",
-                }}
-              />
-            </Field>
           </div>
-          <div style={cardStyle}>
-            <SectionTitle
-              title="Evidence types"
-              subtitle="Select the evidence available for this identification."
-              icon={Database}
-            />
 
-            <div style={{
+          <div
+            style={{
               display: "flex",
               flexWrap: "wrap",
-              gap: 8,
-            }}>
-              {[
-                "Visual observation",
-                "Microscopy",
-                "Morphological features",
-                "Biochemical tests",
-                "Molecular evidence",
-                "Immunological tests",
-                "Histological examination",
-                "Computational data",
-                "Measurements",
-                "Literature reference",
-              ].map((item) => {
-                const active = selectedEvidence.includes(item);
+              gap: "10px",
+              marginBottom: "20px",
+            }}
+          >
+            <button
+              type="submit"
+              disabled={isIdentifying}
+              style={{
+                ...styles.button,
+                opacity: isIdentifying ? 0.6 : 1,
+              }}
+            >
+              <Search size={17} />
+              {isIdentifying ? "Analysing..." : "Identify Sample"}
+            </button>
 
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() =>
-                      toggleSelection(
-                        item,
-                        selectedEvidence,
-                        setSelectedEvidence
-                      )
-                    }
-                    style={{
-                      ...buttonBase,
-                      padding: "8px 11px",
-                      fontSize: 10,
-                      background: active
-                        ? COLORS.primaryLight
-                        : "#fff",
-                      color: active
-                        ? COLORS.primaryDark
-                        : COLORS.muted,
-                      border: `1px solid ${
-                        active ? COLORS.primary : COLORS.border
-                      }`,
-                    }}
-                  >
-                    {active && <CheckCircle2 size={12} />}
-                    {item}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-
-          <div style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-            flexWrap: "wrap",
-            marginBottom: 18,
-          }}>
             <button
               type="button"
               onClick={resetForm}
-              style={{
-                ...buttonBase,
-                background: "#fff",
-                color: COLORS.text,
-                border: `1px solid ${COLORS.border}`,
-              }}
+              style={styles.secondaryButton}
             >
-              Clear form
-            </button>
-
-            <button
-              type="button"
-              onClick={handleIdentify}
-              style={{
-                ...buttonBase,
-                background: COLORS.primary,
-                color: "#fff",
-                padding: "13px 20px",
-              }}
-            >
-              <Search size={15} />
-              Analyse submitted evidence
+              <RefreshCw size={16} />
+              Reset Form
             </button>
           </div>
-
-
-          <div style={{
-            padding: 13,
-            borderRadius: 10,
-            background: "#fff7eb",
-            border: "1px solid #f0e2c7",
-            display: "flex",
-            gap: 9,
-            alignItems: "flex-start",
-            marginBottom: 18,
-          }}>
-            <AlertTriangle
-              size={17}
-              color={COLORS.warning}
-              style={{ flexShrink: 0 }}
-            />
-
-            <p style={{
-              margin: 0,
-              fontSize: 11,
-              color: "#795c31",
-              lineHeight: 1.7,
-            }}>
-              This workspace compares submitted text evidence with
-              available reference records. It does not currently
-              perform automatic image recognition, laboratory testing,
-              DNA sequencing or clinical diagnosis. Confirm important
-              findings with validated scientific methods.
-            </p>
-          </div>
-        </>
+        </form>
       )}
 
-
-      {/* RESULTS */}
       {activeTab === "results" && (
-        <div style={cardStyle}>
-          <SectionTitle
-            title="Identification results"
-            subtitle="Review possible reference matches and the evidence supporting them."
-            icon={ClipboardList}
-          />
-
+        <div>
           {!results ? (
             <EmptyState
               title="No identification results yet"
-              description="Submit sample details and evidence in the Identify Sample workspace to see possible reference matches."
-              icon={Search}
+              description="Submit a sample from the Identify Sample workspace to see candidate matches here."
             />
           ) : (
             <>
-              <div style={{
-                padding: 15,
-                borderRadius: 10,
-                background: COLORS.primaryLight,
-                marginBottom: 16,
-              }}>
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  flexWrap: "wrap",
-                }}>
+              <div style={styles.card}>
+                <SectionTitle
+                  title="Identification summary"
+                  description="Review the evidence and identification candidates returned by the reference-matching engine."
+                />
+
+                <div style={styles.grid}>
                   <div>
-                    <div style={{
-                      fontSize: 10,
-                      color: COLORS.primaryDark,
-                      fontWeight: 800,
-                      letterSpacing: ".4px",
-                    }}>
-                      ANALYSIS SUMMARY
-                    </div>
-
-                    <h3 style={{
-                      fontSize: 17,
-                      margin: "6px 0",
-                      color: COLORS.text,
-                    }}>
-                      {results.input?.sampleName || "Unnamed sample"}
-                    </h3>
-
-                    <div style={{
-                      fontSize: 11,
-                      color: COLORS.muted,
-                    }}>
-                      {disciplineName(results.input?.disciplineId)}
-                      {" · "}
-                      {results.input?.category || "Category not specified"}
-                    </div>
+                    <p style={styles.smallText}>Sample</p>
+                    <strong>
+                      {results.input?.sampleName ||
+                        results.input?.specimenType ||
+                        "Unnamed sample"}
+                    </strong>
                   </div>
 
-                  <Badge color={COLORS.primary}>
-                    {results.status || "Analysis complete"}
-                  </Badge>
+                  <div>
+                    <p style={styles.smallText}>Discipline</p>
+                    <strong>
+                      {results.input?.discipline ||
+                        IDENTIFICATION_DISCIPLINES.find(
+                          (item) =>
+                            item.id === results.input?.disciplineId
+                        )?.name ||
+                        "Not specified"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <p style={styles.smallText}>Candidates found</p>
+                    <strong>{candidateList.length}</strong>
+                  </div>
+
+                  <div>
+                    <p style={styles.smallText}>Analysis status</p>
+                    <strong>{results.status || "Completed"}</strong>
+                  </div>
                 </div>
 
-                <p style={{
-                  fontSize: 12,
-                  lineHeight: 1.7,
-                  color: COLORS.text,
-                  margin: "12px 0 0",
-                }}>
+                <hr style={styles.divider} />
+
+                <p style={styles.smallText}>
                   {results.message ||
-                    "The submitted evidence has been compared with available reference records."}
+                    "Compare each candidate against the supplied evidence before drawing a conclusion."}
                 </p>
+
+                {results.input?.imageProvided && (
+                  <p style={styles.smallText}>
+                    <ImageIcon
+                      size={14}
+                      style={{ verticalAlign: "middle" }}
+                    />{" "}
+                    Image evidence was supplied. The current engine has not
+                    analysed the image pixels.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSaveResult}
+                  style={styles.button}
+                >
+                  <Save size={16} />
+                  Save Identification Record
+                </button>
               </div>
 
-
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-                gap: 9,
-                marginBottom: 18,
-              }}>
-                <div style={{
-                  background: "#f7faf8",
-                  borderRadius: 9,
-                  padding: 12,
-                }}>
-                  <div style={{
-                    fontSize: 19,
-                    fontWeight: 800,
-                    color: COLORS.text,
-                  }}>
-                    {results.totalCandidates ??
-                      results.candidates?.length ??
-                      0}
-                  </div>
-
-                  <div style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                  }}>
-                    Reference matches
-                  </div>
-                </div>
-
-                <div style={{
-                  background: "#f7faf8",
-                  borderRadius: 9,
-                  padding: 12,
-                }}>
-                  <div style={{
-                    fontSize: 19,
-                    fontWeight: 800,
-                    color: COLORS.text,
-                  }}>
-                    {results.candidates?.[0]?.score ?? 0}
-                  </div>
-
-                  <div style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                  }}>
-                    Top similarity score
-                  </div>
-                </div>
-
-                <div style={{
-                  background: "#f7faf8",
-                  borderRadius: 9,
-                  padding: 12,
-                }}>
-                  <div style={{
-                    fontSize: 19,
-                    fontWeight: 800,
-                    color: COLORS.text,
-                  }}>
-                    {results.candidates?.length || 0}
-                  </div>
-
-                  <div style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                  }}>
-                    Candidates returned
-                  </div>
-                </div>
-              </div>
-
-
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 10,
-                marginBottom: 13,
-              }}>
-                <h3 style={{
-                  margin: 0,
-                  fontSize: 14,
-                  color: COLORS.text,
-                }}>
-                  Possible reference matches
-                </h3>
-
-                <div style={{
-                  display: "flex",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}>
-                  <button
-                    type="button"
-                    onClick={handleSaveRecord}
-                    style={{
-                      ...buttonBase,
-                      background: COLORS.primary,
-                      color: "#fff",
-                    }}
-                  >
-                    <Save size={13} />
-                    Save record
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("identify")}
-                    style={{
-                      ...buttonBase,
-                      background: "#fff",
-                      color: COLORS.text,
-                      border: `1px solid ${COLORS.border}`,
-                    }}
-                  >
-                    Edit evidence
-                  </button>
-                </div>
-              </div>
-
-
-              {results.candidates?.length > 0 ? (
-                <>
-                  {(showAllCandidates
-                    ? results.candidates
-                    : results.candidates.slice(0, 3)
-                  ).map((candidate, index) => (
-                    <CandidateCard
-                      key={candidate.specimenId || candidate.id || index}
-                      candidate={candidate}
-                      index={index}
-                    />
-                  ))}
-
-                  {results.candidates.length > 3 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShowAllCandidates((current) => !current)
-                      }
-                      style={{
-                        ...buttonBase,
-                        width: "100%",
-                        background: "#f2f7f4",
-                        color: COLORS.primaryDark,
-                        border: `1px solid ${COLORS.border}`,
-                        marginTop: 5,
-                      }}
-                    >
-                      {showAllCandidates
-                        ? "Show fewer matches"
-                        : `Show all ${results.candidates.length} matches`}
-                    </button>
-                  )}
-                </>
-              ) : (
+              {candidateList.length === 0 ? (
                 <EmptyState
-                  title="No close reference match found"
-                  description="The current reference catalogue may not contain this sample. Add more observations or use additional validated tests before drawing a conclusion."
-                  icon={Search}
+                  title="No matching references found"
+                  description="Try adding more detailed observations, laboratory findings or measurements, then run the identification again."
                 />
+              ) : (
+                <div>
+                  <SectionTitle
+                    title="Candidate matches"
+                    description="These are possible reference matches, not confirmed identifications."
+                  />
+
+                  {candidateList.map((candidate, index) => {
+                    const score = Math.max(
+                      0,
+                      Math.min(100, Number(candidate.confidence ?? candidate.score ?? 0))
+                    );
+
+                    return (
+                      <div
+                        key={
+                          candidate.specimenId ||
+                          candidate.id ||
+                          `${candidate.name}-${index}`
+                        }
+                        style={styles.card}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: "10px",
+                          }}
+                        >
+                          <div>
+                            <span style={styles.badge}>
+                              Candidate {index + 1}
+                            </span>
+
+                            <h3 style={{ margin: "10px 0 5px" }}>
+                              {candidate.name || "Unnamed candidate"}
+                            </h3>
+
+                            <p style={styles.smallText}>
+                              {candidate.category || "Uncategorised"}{" "}
+                              ·{" "}
+                              {candidate.specimenType || "Specimen type unspecified"}
+                            </p>
+                          </div>
+
+                          <div style={{ minWidth: "95px" }}>
+                            <strong style={{ fontSize: "22px", color: "#087f70" }}>
+                              {score.toFixed(0)}%
+                            </strong>
+                            <p style={styles.smallText}>Match score</p>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            width: "100%",
+                            height: "8px",
+                            background: "#e5eeee",
+                            borderRadius: "10px",
+                            overflow: "hidden",
+                            margin: "12px 0",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${score}%`,
+                              height: "100%",
+                              background: "#087f70",
+                              borderRadius: "10px",
+                            }}
+                          />
+                        </div>
+
+                        {candidate.description && (
+                          <p style={{ lineHeight: 1.6, fontSize: "13px" }}>
+                            {candidate.description}
+                          </p>
+                        )}
+
+                        {candidate.reasons?.length > 0 && (
+                          <div>
+                            <strong style={{ fontSize: "13px" }}>
+                              Supporting evidence
+                            </strong>
+
+                            <ul style={styles.smallText}>
+                              {candidate.reasons.map((reason, i) => (
+                                <li key={i}>{reason}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {candidate.warnings?.length > 0 && (
+                          <div
+                            style={{
+                              background: "#fff7e6",
+                              padding: "10px",
+                              borderRadius: "8px",
+                              marginTop: "10px",
+                            }}
+                          >
+                            <strong style={{ fontSize: "12px" }}>
+                              Limitations and warnings
+                            </strong>
+
+                            <ul style={styles.smallText}>
+                              {candidate.warnings.map((warning, i) => (
+                                <li key={i}>{warning}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-
-
-              <div style={{
-                marginTop: 17,
-                padding: 13,
-                borderRadius: 9,
-                background: "#fff7eb",
-                border: "1px solid #f0e2c7",
-                display: "flex",
-                gap: 9,
-                alignItems: "flex-start",
-              }}>
-                <Info
-                  size={16}
-                  color={COLORS.warning}
-                  style={{ flexShrink: 0 }}
-                />
-
-                <p style={{
-                  margin: 0,
-                  fontSize: 11,
-                  lineHeight: 1.7,
-                  color: "#795c31",
-                }}>
-                  Similarity scores indicate how closely the entered
-                  evidence matches catalogue descriptions. They are
-                  not statistical probabilities and do not establish
-                  a definitive scientific identity.
-                </p>
-              </div>
             </>
           )}
         </div>
       )}
-      {/* REFERENCE CATALOGUE */}
+
       {activeTab === "catalogue" && (
-        <div style={cardStyle}>
+        <div style={styles.card}>
           <SectionTitle
             title="Scientific Reference Catalogue"
-            subtitle="Browse available sample records and use them as reference examples when examining unknown samples."
-            icon={Database}
+            description="Browse available reference specimens and scientific records."
           />
 
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-            gap: 12,
-            marginBottom: 17,
-          }}>
-            <Field label="Search reference records">
-              <div style={{ position: "relative" }}>
-                <Search
-                  size={15}
-                  color={COLORS.muted}
-                  style={{
-                    position: "absolute",
-                    left: 11,
-                    top: 13,
-                  }}
-                />
+          <label style={styles.label}>Search references</label>
 
-                <input
-                  value={catalogueSearch}
-                  onChange={(event) =>
-                    setCatalogueSearch(event.target.value)
-                  }
-                  placeholder="Search samples, features..."
-                  style={{
-                    ...inputBase,
-                    paddingLeft: 35,
-                  }}
-                />
-              </div>
-            </Field>
+          <div style={{ position: "relative" }}>
+            <Search
+              size={17}
+              style={{
+                position: "absolute",
+                left: "12px",
+                top: "13px",
+                color: "#87949a",
+              }}
+            />
 
-            <Field label="Filter by discipline">
+            <input
+              style={{ ...styles.input, paddingLeft: "38px" }}
+              value={catalogueSearch}
+              onChange={(event) => setCatalogueSearch(event.target.value)}
+              placeholder="Search specimens, features or scientific terms..."
+            />
+          </div>
+
+          <div style={styles.grid}>
+            <div>
+              <label style={styles.label}>Discipline filter</label>
+
               <select
+                style={styles.input}
                 value={catalogueDiscipline}
-                onChange={(event) =>
-                  setCatalogueDiscipline(event.target.value)
-                }
-                style={inputBase}
+                onChange={(event) => {
+                  setCatalogueDiscipline(event.target.value);
+                  setCatalogueCategory("all");
+                }}
               >
-                <option value="">All 14 disciplines</option>
+                <option value="all">All disciplines</option>
 
                 {IDENTIFICATION_DISCIPLINES.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -1613,544 +1343,413 @@ export default function SampleIdentificationCentre() {
                   </option>
                 ))}
               </select>
-            </Field>
+            </div>
+
+            <div>
+              <label style={styles.label}>Category filter</label>
+
+              <select
+                style={styles.input}
+                value={catalogueCategory}
+                onChange={(event) => setCatalogueCategory(event.target.value)}
+              >
+                <option value="all">All categories</option>
+
+                {catalogueCategories.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
+          <p style={styles.smallText}>
+            {catalogueRecords.length} reference record(s) found.
+          </p>
 
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-            marginBottom: 14,
-          }}>
-            <Badge color={COLORS.blue}>
-              {filteredCatalogue.length} reference records
-            </Badge>
-
-            <button
-              type="button"
-              onClick={() => {
-                setCatalogueSearch("");
-                setCatalogueDiscipline("");
-              }}
-              style={{
-                ...buttonBase,
-                background: "#fff",
-                color: COLORS.muted,
-                border: `1px solid ${COLORS.border}`,
-                padding: "8px 11px",
-              }}
-            >
-              <RefreshCw size={12} />
-              Clear filters
-            </button>
-          </div>
-
-
-          {filteredCatalogue.length === 0 ? (
+          {catalogueRecords.length === 0 ? (
             <EmptyState
-              title="No matching reference records"
-              description="Try another search term or change the discipline filter. The reference catalogue can be expanded with additional verified records."
-              icon={Database}
+              title="No reference records found"
+              description="Try a different search term or remove one of the filters."
             />
           ) : (
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(245px, 1fr))",
-              gap: 12,
-            }}>
-              {filteredCatalogue.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 12,
-                    padding: 14,
-                    background: "#fff",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <div style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 8,
-                  }}>
-                    <Badge color={COLORS.primary}>
-                      {disciplineName(item.disciplineId)}
-                    </Badge>
+            catalogueRecords.map((item, index) => (
+              <div
+                key={item.id || index}
+                style={{
+                  padding: "14px 0",
+                  borderBottom: "1px solid var(--border-color, #e5e9eb)",
+                }}
+              >
+                <h3 style={{ margin: "0 0 7px", fontSize: "16px" }}>
+                  {item.name || "Unnamed reference"}
+                </h3>
 
-                    <Eye size={15} color={COLORS.muted} />
-                  </div>
+                <div>
+                  <span style={styles.badge}>
+                    {item.category || "Uncategorised"}
+                  </span>
 
-                  <h3 style={{
-                    fontSize: 14,
-                    color: COLORS.text,
-                    margin: "12px 0 5px",
-                  }}>
-                    {item.name}
-                  </h3>
-
-                  <div style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                    marginBottom: 9,
-                  }}>
-                    {item.category} · {item.specimenType}
-                  </div>
-
-                  <p style={{
-                    fontSize: 11,
-                    lineHeight: 1.65,
-                    color: COLORS.muted,
-                    flex: 1,
-                  }}>
-                    {item.description}
-                  </p>
-
-                  {Array.isArray(item.identifyingFeatures) &&
-                    item.identifyingFeatures.length > 0 && (
-                      <div style={{
-                        background: "#f5f8f6",
-                        padding: 10,
-                        borderRadius: 8,
-                        marginBottom: 12,
-                      }}>
-                        <strong style={{
-                          fontSize: 10,
-                          color: COLORS.text,
-                        }}>
-                          Identifying features
-                        </strong>
-
-                        {item.identifyingFeatures.slice(0, 3).map(
-                          (feature, index) => (
-                            <div
-                              key={index}
-                              style={{
-                                fontSize: 10,
-                                color: COLORS.muted,
-                                marginTop: 6,
-                                lineHeight: 1.5,
-                              }}
-                            >
-                              • {feature}
-                            </div>
-                          )
-                        )}
-                      </div>
-                    )}
-
-                  <button
-                    type="button"
-                    onClick={() => loadReference(item)}
-                    style={{
-                      ...buttonBase,
-                      background: COLORS.primary,
-                      color: "#fff",
-                      width: "100%",
-                    }}
-                  >
-                    <Microscope size={13} />
-                    Use as reference
-                  </button>
+                  <span style={styles.badge}>
+                    {item.specimenType || "Specimen"}
+                  </span>
                 </div>
-              ))}
-            </div>
+
+                <p style={styles.smallText}>
+                  {item.description || "No description available."}
+                </p>
+
+                {item.identifyingFeatures?.length > 0 && (
+                  <div>
+                    <strong style={{ fontSize: "12px" }}>
+                      Identifying features
+                    </strong>
+
+                    <ul style={styles.smallText}>
+                      {item.identifyingFeatures.map((feature, i) => (
+                        <li key={i}>{feature}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {item.methods?.length > 0 && (
+                  <p style={styles.smallText}>
+                    Methods: {item.methods.join(", ")}
+                  </p>
+                )}
+              </div>
+            ))
           )}
         </div>
       )}
-
-
-      {/* IDENTIFICATION HISTORY */}
       {activeTab === "history" && (
-        <div style={cardStyle}>
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 17,
-          }}>
-            <SectionTitle
-              title="Identification History"
-              subtitle="Review identification records saved in this browser."
-              icon={History}
-            />
+        <div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "10px",
+              marginBottom: "15px",
+            }}
+          >
+            <div>
+              <h2 style={{ margin: "0 0 5px" }}>
+                Identification History
+              </h2>
 
-            {history.length > 0 && (
+              <p style={styles.smallText}>
+                Previously saved sample investigations.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={loadHistory}
+                style={styles.secondaryButton}
+              >
+                <RefreshCw size={15} />
+                Refresh
+              </button>
+
               <button
                 type="button"
                 onClick={handleClearHistory}
                 style={{
-                  ...buttonBase,
-                  background: "#fff0f0",
-                  color: COLORS.danger,
-                  border: "1px solid #f1d0d0",
+                  ...styles.secondaryButton,
+                  color: "#b42318",
                 }}
+                disabled={!history.length}
               >
-                <Trash2 size={13} />
-                Clear history
+                <Trash2 size={15} />
+                Clear all
               </button>
-            )}
+            </div>
           </div>
-
 
           {history.length === 0 ? (
             <EmptyState
-              title="No saved records yet"
-              description="After analysing a sample, use the Save Record button to keep its evidence and results in your identification history."
-              icon={History}
+              title="No saved investigations"
+              description="When you save an identification result, it will appear here."
             />
           ) : (
-            <div style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-            }}>
-              {history.map((record, index) => (
-                <div
-                  key={record.id || index}
-                  style={{
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 11,
-                    padding: 14,
-                    background: "#fff",
-                  }}
-                >
-                  <div style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 10,
-                  }}>
-                    <div style={{ flex: 1 }}>
-                      <h3 style={{
-                        margin: "0 0 6px",
-                        fontSize: 14,
-                        color: COLORS.text,
-                      }}>
-                        {record.input?.sampleName ||
-                          record.sampleName ||
-                          "Unnamed sample"}
+            history.map((record, index) => {
+              const input = record.input || record;
+
+              const recordId =
+                record.id ||
+                record.recordId ||
+                record.savedAt ||
+                index;
+
+              return (
+                <div key={recordId} style={styles.card}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      gap: "12px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <div>
+                      <h3 style={{ margin: "0 0 7px" }}>
+                        {input.sampleName ||
+                          input.specimenType ||
+                          "Unnamed investigation"}
                       </h3>
 
-                      <div style={{
-                        fontSize: 10,
-                        color: COLORS.muted,
-                        lineHeight: 1.7,
-                      }}>
-                        {disciplineName(
-                          record.input?.disciplineId ||
-                          record.disciplineId
-                        )}
-                        {" · "}
-                        {record.input?.category ||
-                          record.category ||
-                          "Uncategorised"}
-                      </div>
+                      <p style={styles.smallText}>
+                        {input.discipline ||
+                          IDENTIFICATION_DISCIPLINES.find(
+                            (item) => item.id === input.disciplineId
+                          )?.name ||
+                          "Discipline unavailable"}
+                      </p>
 
-                      <div style={{
-                        fontSize: 10,
-                        color: COLORS.muted,
-                        marginTop: 5,
-                      }}>
-                        {record.createdAt
-                          ? new Date(record.createdAt).toLocaleString()
-                          : "Saved record"}
-                      </div>
+                      <p style={styles.smallText}>
+                        {safeDate(
+                          record.savedAt ||
+                          record.createdAt ||
+                          record.date
+                        )}
+                      </p>
                     </div>
 
-                    <Badge color={COLORS.primary}>
+                    <span style={styles.badge}>
                       {record.status || "Saved"}
-                    </Badge>
+                    </span>
                   </div>
 
-                  <div style={{
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    marginTop: 13,
-                  }}>
+                  <p style={styles.smallText}>
+                    {input.observations
+                      ? input.observations.slice(0, 180)
+                      : "No observation summary available."}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      flexWrap: "wrap",
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => openSavedRecord(record)}
-                      style={{
-                        ...buttonBase,
-                        background: COLORS.primary,
-                        color: "#fff",
-                        padding: "8px 11px",
-                      }}
+                      style={styles.button}
+                      onClick={() => openHistoryRecord(record)}
                     >
-                      <Eye size={12} />
-                      Reopen record
+                      <Eye size={15} />
+                      View record
                     </button>
 
                     <button
                       type="button"
-                      onClick={() =>
-                        handleDeleteRecord(record.id)
-                      }
                       style={{
-                        ...buttonBase,
-                        background: "#fff0f0",
-                        color: COLORS.danger,
-                        border: "1px solid #f1d0d0",
-                        padding: "8px 11px",
+                        ...styles.secondaryButton,
+                        color: "#b42318",
                       }}
+                      onClick={() => handleDeleteRecord(record.id)}
+                      disabled={!record.id}
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={15} />
                       Delete
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })
           )}
         </div>
       )}
 
-
-      {/* ENGINE INFORMATION */}
-      {activeTab === "about" && (
-        <>
-          <div style={cardStyle}>
+      {activeTab === "engine" && (
+        <div>
+          <div style={styles.card}>
             <SectionTitle
               title="Identification Engine"
-              subtitle="Technical overview of the current Sample Identification Centre."
-              icon={Dna}
+              description="Technical overview of the current BIOVERSE sample identification system."
             />
 
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-              gap: 12,
-            }}>
-              {[
-                {
-                  label: "Engine",
-                  value: engineInfo.name || "BIOVERSE Identification Engine",
-                },
-                {
-                  label: "Version",
-                  value: engineInfo.version || "Development",
-                },
-                {
-                  label: "Disciplines",
-                  value: IDENTIFICATION_DISCIPLINES.length,
-                },
-                {
-                  label: "Identification methods",
-                  value: IDENTIFICATION_METHODS.length,
-                },
-                {
-                  label: "Reference records",
-                  value: SAMPLE_SPECIMENS.length,
-                },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  style={{
-                    padding: 13,
-                    borderRadius: 10,
-                    background: "#f5f8f6",
-                  }}
-                >
-                  <div style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                    marginBottom: 6,
-                  }}>
-                    {item.label}
-                  </div>
+            {(() => {
+              let info = null;
 
-                  <strong style={{
-                    fontSize: 14,
-                    color: COLORS.text,
-                  }}>
-                    {item.value}
-                  </strong>
-                </div>
-              ))}
-            </div>
+              try {
+                info = getIdentificationEngineInfo();
+              } catch (err) {
+                info = null;
+              }
+
+              return (
+                <>
+                  {info && typeof info === "object" ? (
+                    <div>
+                      {Object.entries(info).map(([key, value]) => (
+                        <div
+                          key={key}
+                          style={{
+                            padding: "10px 0",
+                            borderBottom: "1px solid var(--border-color, #e5e9eb)",
+                          }}
+                        >
+                          <strong style={{ fontSize: "13px" }}>
+                            {key.replace(/([A-Z])/g, " $1")}
+                          </strong>
+
+                          <p style={styles.smallText}>
+                            {typeof value === "object"
+                              ? JSON.stringify(value)
+                              : String(value)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={styles.smallText}>
+                      Engine information is not currently available.
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
+          <div style={styles.card}>
+            <SectionTitle title="Supported disciplines" />
 
-          <div style={cardStyle}>
-            <SectionTitle
-              title="Supported disciplines"
-              subtitle="The centre covers five primary disciplines and nine subdisciplines."
-              icon={BookOpen}
-            />
-
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-              gap: 10,
-            }}>
+            <div style={styles.grid}>
               {IDENTIFICATION_DISCIPLINES.map((item) => (
                 <div
                   key={item.id}
                   style={{
-                    padding: 12,
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 9,
+                    padding: "13px",
+                    border: "1px solid var(--border-color, #e1e8eb)",
+                    borderRadius: "10px",
                   }}
                 >
-                  <div style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    alignItems: "center",
-                  }}>
-                    <strong style={{
-                      fontSize: 12,
-                      color: COLORS.text,
-                    }}>
-                      {item.name}
-                    </strong>
+                  <strong>{item.name}</strong>
 
-                    <Badge color={
-                      item.group === "Primary Discipline"
-                        ? COLORS.primary
-                        : COLORS.blue
-                    }>
-                      {item.group === "Primary Discipline"
-                        ? "Primary"
-                        : "Subdiscipline"}
-                    </Badge>
-                  </div>
-
-                  <p style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                    lineHeight: 1.6,
-                    margin: "8px 0 0",
-                  }}>
-                    {item.description}
+                  <p style={styles.smallText}>
+                    {item.group || "Life Science"}
                   </p>
                 </div>
               ))}
             </div>
           </div>
 
+          <div style={styles.card}>
+            <SectionTitle title="Available identification methods" />
 
-          <div style={cardStyle}>
-            <SectionTitle
-              title="Scientific methods"
-              subtitle="Identification approaches available in the catalogue."
-              icon={FlaskConical}
-            />
-
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 10,
-            }}>
-              {IDENTIFICATION_METHODS.map((method) => (
+            <div style={styles.grid}>
+              {IDENTIFICATION_METHODS.map((item) => (
                 <div
-                  key={method.id}
+                  key={item.id}
                   style={{
-                    padding: 12,
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 9,
+                    padding: "13px",
+                    border: "1px solid var(--border-color, #e1e8eb)",
+                    borderRadius: "10px",
                   }}
                 >
-                  <strong style={{
-                    fontSize: 12,
-                    color: COLORS.text,
-                  }}>
-                    {method.name}
-                  </strong>
+                  <strong>{item.name}</strong>
 
-                  <p style={{
-                    fontSize: 10,
-                    color: COLORS.muted,
-                    lineHeight: 1.6,
-                    margin: "6px 0 0",
-                  }}>
-                    {method.description}
+                  <p style={styles.smallText}>
+                    {item.description || "Scientific identification method."}
                   </p>
                 </div>
               ))}
             </div>
           </div>
 
+          <div style={styles.card}>
+            <SectionTitle title="Current capabilities and limitations" />
 
-          <div style={{
-            ...cardStyle,
-            background: "#fff7eb",
-            border: "1px solid #f0e2c7",
-          }}>
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              marginBottom: 10,
-            }}>
-              <AlertTriangle
-                size={18}
-                color={COLORS.warning}
-              />
+            <div style={{ lineHeight: 1.8, fontSize: "13px" }}>
+              <p>
+                <CheckCircle2
+                  size={15}
+                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                />{" "}
+                Discipline-based sample investigation.
+              </p>
 
-              <strong style={{
-                fontSize: 13,
-                color: "#795c31",
-              }}>
-                Current capabilities and limitations
-              </strong>
+              <p>
+                <CheckCircle2
+                  size={15}
+                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                />{" "}
+                Text-based evidence collection and reference matching.
+              </p>
+
+              <p>
+                <CheckCircle2
+                  size={15}
+                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                />{" "}
+                Scientific reference catalogue browsing.
+              </p>
+
+              <p>
+                <CheckCircle2
+                  size={15}
+                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                />{" "}
+                Image upload, preview and image metadata collection.
+              </p>
+
+              <p>
+                <CheckCircle2
+                  size={15}
+                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                />{" "}
+                Saved investigation history.
+              </p>
+
+              <hr style={styles.divider} />
+
+              <p>
+                <AlertTriangle
+                  size={15}
+                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                />{" "}
+                Automatic image recognition requires a connected image
+                analysis model.
+              </p>
+
+              <p>
+                <AlertTriangle
+                  size={15}
+                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                />{" "}
+                DNA sequence analysis requires a dedicated molecular
+                analysis workflow.
+              </p>
+
+              <p>
+                <AlertTriangle
+                  size={15}
+                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                />{" "}
+                Laboratory confirmation requires actual laboratory
+                procedures and validated results.
+              </p>
+
+              <p>
+                <AlertTriangle
+                  size={15}
+                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                />{" "}
+                This educational tool must not replace professional
+                medical diagnosis or laboratory confirmation.
+              </p>
             </div>
-
-            <ul style={{
-              paddingLeft: 19,
-              margin: 0,
-              fontSize: 11,
-              lineHeight: 1.9,
-              color: "#795c31",
-            }}>
-              {(engineInfo.limitations || [
-                "Identification currently depends on submitted text evidence and available reference records.",
-                "Automatic image recognition is not connected.",
-                "DNA sequencing and sequence alignment are not performed by this interface.",
-                "Computational and laboratory results must be generated using appropriate external or validated scientific tools.",
-                "A catalogue match is an educational reference, not definitive proof of identity.",
-                "Clinical and diagnostic decisions require qualified professional assessment.",
-              ]).map((limitation, index) => (
-                <li key={index}>{limitation}</li>
-              ))}
-            </ul>
           </div>
-        </>
+        </div>
       )}
-
-
-      {/* FOOTER */}
-      <div style={{
-        padding: "18px 5px 8px",
-        textAlign: "center",
-        color: COLORS.muted,
-        fontSize: 10,
-        lineHeight: 1.8,
-      }}>
-        <strong style={{ color: COLORS.primary }}>
-          BIOVERSE
-        </strong>
-        {" "}· Sample Identification Centre
-
-        <br />
-
-        Explore Life. Understand Science.
-
-        <br />
-
-        Educational scientific support — always verify important
-        findings with appropriate methods.
-      </div>
     </div>
   );
 }
