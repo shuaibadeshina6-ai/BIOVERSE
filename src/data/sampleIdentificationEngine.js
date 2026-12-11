@@ -1,11 +1,11 @@
 // ============================================
 // BIOVERSE SAMPLE IDENTIFICATION ENGINE
 // FILE: sampleIdentificationEngine.js
+// VERSION: 1.1.0
 // ============================================
 
 import {
   SAMPLE_SPECIMENS,
-  searchSampleSpecimens,
   getSampleSpecimenById,
 } from "./sampleIdentificationSpecimens.js";
 
@@ -14,29 +14,23 @@ import {
   IDENTIFICATION_METHODS,
 } from "./sampleIdentificationCatalogue.js";
 
-// ============================================
-// CONFIGURATION
-// ============================================
-
 const STORAGE_KEY = "bioverse_sample_identification_records";
-
-const ENGINE_VERSION = "1.0.0";
+const ENGINE_VERSION = "1.1.0";
+const MINIMUM_MATCH_SCORE = 10;
 
 const MATCH_WEIGHTS = {
-  name: 12,
-  category: 10,
+  name: 18,
+  category: 8,
   specimenType: 12,
-  discipline: 8,
+  discipline: 10,
   method: 8,
-  feature: 15,
-  description: 5,
-  evidence: 10,
+  feature: 30,
+  description: 8,
+  evidence: 6,
 };
 
-const MINIMUM_MATCH_SCORE = 12;
-
 // ============================================
-// NORMALISATION
+// GENERAL HELPERS
 // ============================================
 
 function normalise(value) {
@@ -50,7 +44,7 @@ function normalise(value) {
 function toArray(value) {
   if (Array.isArray(value)) return value;
 
-  if (value === null || value === undefined || value === "") {
+  if (value === undefined || value === null || value === "") {
     return [];
   }
 
@@ -62,16 +56,68 @@ function unique(values) {
 }
 
 function containsTerm(text, term) {
-  const normalText = normalise(text);
-  const normalTerm = normalise(term);
+  const a = normalise(text);
+  const b = normalise(term);
 
-  if (!normalText || !normalTerm) return false;
+  if (!a || !b) return false;
 
-  return normalText.includes(normalTerm);
+  return a.includes(b) || b.includes(a);
+}
+
+function categoryMatches(selected, reference) {
+  const a = normalise(selected);
+  const b = normalise(reference);
+
+  if (!a || !b) return true;
+
+  if (a === b || a.includes(b) || b.includes(a)) {
+    return true;
+  }
+
+  const aliases = {
+    bacteria: ["bacterium", "bacterial"],
+    fungi: ["fungus", "yeast", "mould", "mold"],
+    protozoa: ["protozoan", "protozoa"],
+    algae: ["alga", "algae"],
+    proteins: ["protein"],
+    carbohydrates: ["carbohydrate", "sugar", "polysaccharide"],
+    lipids: ["lipid", "fat"],
+    enzymes: ["enzyme"],
+    nucleicacids: ["dna", "rna", "nucleic acid"],
+    cells: ["cell", "cell types"],
+    tissues: ["tissue"],
+    organs: ["organ"],
+    bones: ["bone", "skeleton"],
+    insects: ["insect", "arthropod"],
+    fish: ["fish"],
+    amphibians: ["amphibian", "frog"],
+    nematodes: ["nematode", "roundworm"],
+    cestodes: ["cestode", "tapeworm"],
+    helminths: ["helminth", "worm"],
+    antibodies: ["antibody", "immunoglobulin"],
+    antigens: ["antigen"],
+    chromosomes: ["chromosome", "karyotype"],
+    genes: ["gene", "allele"],
+    sequences: ["sequence", "dna", "rna"],
+    datasets: ["dataset", "data", "recording"],
+  };
+
+  const compact = (value) => value.replace(/\s/g, "");
+
+  const selectedKey = compact(a);
+  const referenceKey = compact(b);
+
+  const selectedAliases = aliases[selectedKey] || [];
+  const referenceAliases = aliases[referenceKey] || [];
+
+  return (
+    selectedAliases.some((item) => containsTerm(b, item)) ||
+    referenceAliases.some((item) => containsTerm(a, item))
+  );
 }
 
 // ============================================
-// DISCIPLINE VALIDATION
+// DISCIPLINE AND METHOD ACCESS
 // ============================================
 
 export function getSupportedIdentificationDisciplines() {
@@ -86,6 +132,89 @@ export function isSupportedDiscipline(disciplineId) {
 
 export function getSupportedIdentificationMethods() {
   return IDENTIFICATION_METHODS;
+}
+
+export function getSampleIdentificationMethods(disciplineId) {
+  const discipline = IDENTIFICATION_DISCIPLINES.find(
+    (item) => item.id === disciplineId
+  );
+
+  if (!discipline) return IDENTIFICATION_METHODS;
+
+  const methodMap = {
+    visual: [
+      "visual",
+      "macroscopic",
+      "observation",
+      "anatomical imaging",
+    ],
+    microscopy: [
+      "microscopy",
+      "staining",
+      "culture examination",
+      "cellular imaging",
+    ],
+    morphological: [
+      "morphological",
+      "morphology",
+      "comparative anatomy",
+      "taxonomy",
+      "classification",
+    ],
+    biochemical: [
+      "biochemical",
+      "chemical testing",
+      "colorimetric",
+      "spectrophotometry",
+      "chromatography",
+      "electrophoresis",
+      "protein analysis",
+      "laboratory analysis",
+    ],
+    molecular: [
+      "molecular",
+      "pcr",
+      "dna sequencing",
+      "hybridisation",
+      "genetic mapping",
+      "sequence interpretation",
+    ],
+    immunological: [
+      "immunological",
+      "immunoassay",
+      "elisa",
+      "agglutination",
+      "flow cytometry",
+      "immunofluorescence",
+    ],
+    computational: [
+      "computational",
+      "data interpretation",
+      "sequence alignment",
+      "database comparison",
+      "phylogenetic",
+      "pedigree analysis",
+      "genetic mapping",
+    ],
+    histological: [
+      "histology",
+      "histological",
+      "tissue",
+      "anatomical examination",
+    ],
+  };
+
+  const labels = discipline.methods.map(normalise);
+
+  return IDENTIFICATION_METHODS.filter((method) => {
+    const keywords = methodMap[method.id] || [];
+
+    return labels.some((label) =>
+      keywords.some((keyword) =>
+        label.includes(normalise(keyword))
+      )
+    );
+  });
 }
 
 // ============================================
@@ -141,7 +270,7 @@ export function prepareIdentificationInput(input = {}) {
 }
 
 // ============================================
-// FEATURE COMPARISON
+// TEXT MATCHING
 // ============================================
 
 function scoreTextMatch(inputValues, referenceValues, weight) {
@@ -152,12 +281,9 @@ function scoreTextMatch(inputValues, referenceValues, weight) {
   let matches = 0;
 
   inputValues.forEach((inputValue) => {
-    const found = referenceValues.some((referenceValue) => {
-      return (
-        containsTerm(inputValue, referenceValue) ||
-        containsTerm(referenceValue, inputValue)
-      );
-    });
+    const found = referenceValues.some((referenceValue) =>
+      containsTerm(inputValue, referenceValue)
+    );
 
     if (found) matches += 1;
   });
@@ -168,64 +294,59 @@ function scoreTextMatch(inputValues, referenceValues, weight) {
   );
 }
 
+// ============================================
+// CANDIDATE SCORING
+// ============================================
+
 function scoreCandidate(input, specimen) {
   let score = 0;
 
   const reasons = [];
-
   const penalties = [];
 
-  // Name matching
   if (
     input.sampleName &&
     containsTerm(specimen.name, input.sampleName)
   ) {
     score += MATCH_WEIGHTS.name;
-    reasons.push("Sample name matches a reference entry.");
+    reasons.push("Sample name is consistent with the reference.");
   }
 
-  // Category matching
   if (
     input.category &&
-    containsTerm(specimen.category, input.category)
+    categoryMatches(input.category, specimen.category)
   ) {
     score += MATCH_WEIGHTS.category;
-    reasons.push("Sample category matches.");
+    reasons.push("Sample category is compatible.");
   }
 
-  // Specimen type matching
   if (
     input.specimenType &&
     containsTerm(specimen.specimenType, input.specimenType)
   ) {
     score += MATCH_WEIGHTS.specimenType;
-    reasons.push("Specimen type matches.");
+    reasons.push("Specimen type is compatible.");
   }
 
-  // Discipline matching
   if (
     input.disciplineId &&
     input.disciplineId === specimen.disciplineId
   ) {
     score += MATCH_WEIGHTS.discipline;
-    reasons.push("Submitted discipline matches.");
-  } else if (input.disciplineId) {
-    penalties.push("Candidate belongs to another discipline.");
+    reasons.push("Selected discipline matches the reference.");
   }
 
-  // Examination method matching
   const methodScore = scoreTextMatch(
     input.methods,
-    specimen.methods,
+    specimen.methods || [],
     MATCH_WEIGHTS.method
   );
 
   if (methodScore > 0) {
     score += methodScore;
-    reasons.push("Examination method is compatible.");
+    reasons.push("Selected examination method is compatible.");
   }
 
-  // Identifying feature comparison
   const featureInputs = [
     ...input.observations,
     ...input.identifyingFeatures,
@@ -234,7 +355,7 @@ function scoreCandidate(input, specimen) {
 
   const featureScore = scoreTextMatch(
     featureInputs,
-    specimen.identifyingFeatures,
+    specimen.identifyingFeatures || [],
     MATCH_WEIGHTS.feature
   );
 
@@ -243,33 +364,35 @@ function scoreCandidate(input, specimen) {
     reasons.push("One or more identifying features match.");
   }
 
-  // Description comparison
   if (
     input.observations.some((observation) =>
       containsTerm(specimen.description, observation)
     )
   ) {
     score += MATCH_WEIGHTS.description;
-    reasons.push("Observation is consistent with the reference description.");
+    reasons.push("Observation agrees with the reference description.");
   }
 
-  // Evidence compatibility
   const evidenceScore = scoreTextMatch(
     input.evidenceTypes,
-    specimen.evidenceRequired,
+    specimen.evidenceRequired || [],
     MATCH_WEIGHTS.evidence
   );
 
   if (evidenceScore > 0) {
     score += evidenceScore;
-    reasons.push("Submitted evidence type is relevant.");
+    reasons.push("Evidence type is relevant to this reference.");
   }
 
-  // Limit the score to 100.
-  score = Math.min(100, Math.round(score));
+  if (
+    input.disciplineId &&
+    input.disciplineId !== specimen.disciplineId
+  ) {
+    penalties.push("This reference belongs to another discipline.");
+  }
 
   return {
-    score,
+    score: Math.min(100, Math.round(score)),
     reasons,
     penalties,
   };
@@ -281,33 +404,28 @@ function scoreCandidate(input, specimen) {
 
 export function classifyIdentificationConfidence(score) {
   if (score >= 75) return "high";
-
   if (score >= 45) return "moderate";
-
   if (score >= MINIMUM_MATCH_SCORE) return "low";
 
   return "unconfirmed";
 }
 
 function getIdentificationStatus(score, input) {
-  if (!input.observations.length &&
-      !input.identifyingFeatures.length &&
-      !input.testResults.length &&
-      !input.sampleName) {
-    return "needs-more-evidence";
-  }
+  const hasEvidence =
+    input.sampleName ||
+    input.observations.length ||
+    input.identifyingFeatures.length ||
+    input.testResults.length ||
+    input.sequence ||
+    input.dataset ||
+    input.imageProvided;
 
-  if (score < MINIMUM_MATCH_SCORE) {
-    return "inconclusive";
-  }
-
-  if (score >= 75) {
-    return "candidate-match";
-  }
+  if (!hasEvidence) return "needs-more-evidence";
+  if (score < MINIMUM_MATCH_SCORE) return "inconclusive";
+  if (score >= 75) return "candidate-match";
 
   return "needs-review";
 }
-
 // ============================================
 // REFERENCE SEARCH
 // ============================================
@@ -324,14 +442,21 @@ export function findIdentificationCandidates(input = {}) {
     );
   }
 
+  // Category is used as a relevance preference.
+  // It no longer removes every candidate when labels differ.
+  let categoryFiltered = references;
+
   if (prepared.category) {
-    references = references.filter(
-      (specimen) =>
-        normalise(specimen.category) === prepared.category
+    const matching = references.filter((specimen) =>
+      categoryMatches(prepared.category, specimen.category)
     );
+
+    if (matching.length > 0) {
+      categoryFiltered = matching;
+    }
   }
 
-  const candidates = references
+  const candidates = categoryFiltered
     .map((specimen) => {
       const result = scoreCandidate(prepared, specimen);
 
@@ -349,6 +474,11 @@ export function findIdentificationCandidates(input = {}) {
           result.score
         ),
 
+        status: getIdentificationStatus(
+          result.score,
+          prepared
+        ),
+
         reasons: result.reasons,
 
         warnings: [
@@ -356,8 +486,10 @@ export function findIdentificationCandidates(input = {}) {
           specimen.limitation,
         ].filter(Boolean),
 
-        suitableMethods: specimen.methods,
-        identifyingFeatures: specimen.identifyingFeatures,
+        suitableMethods: specimen.methods || [],
+
+        identifyingFeatures:
+          specimen.identifyingFeatures || [],
 
         referenceOnly: true,
       };
@@ -383,7 +515,7 @@ export function findIdentificationCandidates(input = {}) {
 
     message: candidates.length
       ? "Potential reference matches found. Review the evidence before accepting an identification."
-      : "No sufficiently similar reference was found. Add more observations or evidence, or expand the reference catalogue.",
+      : "No sufficiently similar reference was found. Add observations or expand the reference catalogue.",
 
     disclaimer:
       "These are educational candidate matches, not definitive scientific or clinical identifications.",
@@ -407,7 +539,6 @@ export function compareWithReference(input, specimenId) {
   }
 
   const prepared = prepareIdentificationInput(input);
-
   const comparison = scoreCandidate(prepared, specimen);
 
   return {
@@ -440,7 +571,7 @@ export function compareWithReference(input, specimenId) {
 }
 
 // ============================================
-// IDENTIFICATION VALIDATION
+// INPUT VALIDATION
 // ============================================
 
 export function validateIdentificationInput(input = {}) {
@@ -454,15 +585,13 @@ export function validateIdentificationInput(input = {}) {
   }
 
   const observations = toArray(input.observations);
-
   const features = toArray(
     input.identifyingFeatures || input.features
   );
-
   const tests = toArray(input.testResults);
 
   const hasEvidence =
-    Boolean(input.sampleName) ||
+    Boolean(input.sampleName || input.name) ||
     observations.length > 0 ||
     features.length > 0 ||
     tests.length > 0 ||
@@ -527,8 +656,9 @@ function readStoredRecords() {
     }
 
     const stored = localStorage.getItem(STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : [];
 
-    return stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -562,6 +692,7 @@ export function saveIdentificationRecord(input = {}) {
     return {
       success: false,
       errors: result.errors,
+      message: "Identification record could not be created.",
     };
   }
 
@@ -652,9 +783,10 @@ export function getIdentificationEngineInfo() {
       IDENTIFICATION_METHODS.length,
 
     capabilities: [
-      "Reference catalogue search",
+      "Multidisciplinary reference catalogue",
       "Observation matching",
       "Feature comparison",
+      "Category compatibility matching",
       "Candidate ranking",
       "Confidence classification",
       "Identification history",
@@ -665,6 +797,7 @@ export function getIdentificationEngineInfo() {
       "No automatic image recognition.",
       "No direct laboratory instrument integration.",
       "No independent DNA sequence alignment.",
+      "No independent raw dataset analysis.",
       "No definitive clinical diagnosis.",
       "Reference catalogue is expandable and not exhaustive.",
     ],
