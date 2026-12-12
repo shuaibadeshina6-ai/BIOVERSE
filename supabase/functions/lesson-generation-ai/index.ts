@@ -1,4 +1,4 @@
-import{ createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,6 +54,15 @@ const doctoralSections = [
   "originalResearchDevelopment",
 ];
 
+const visualTypes = [
+  "image",
+  "labelled",
+  "diagram",
+  "flowchart",
+  "cycle",
+  "comparison",
+];
+
 function parseAIResponse(value: string) {
   const cleaned = value
     .replace(/^```json\s*/i, "")
@@ -68,6 +77,94 @@ function parseAIResponse(value: string) {
       "Gemini returned an invalid lesson structure."
     );
   }
+}
+
+function validateVisuals(visuals: unknown) {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (!Array.isArray(visuals)) {
+    return {
+      valid: false,
+      count: 0,
+      errors: ["Scientific visuals must be an array."],
+      warnings,
+    };
+  }
+
+  visuals.forEach((visual: any, index: number) => {
+    const label = `Visual ${index + 1}`;
+
+    if (!visual || typeof visual !== "object") {
+      errors.push(`${label} is invalid.`);
+      return;
+    }
+
+    if (!visualTypes.includes(visual.type)) {
+      errors.push(`${label} has an unsupported type.`);
+      return;
+    }
+
+    if (!clean(visual.title)) {
+      errors.push(`${label} is missing its title.`);
+    }
+
+    if (visual.type === "image") {
+      if (!clean(visual.imageUrl)) {
+        errors.push(`${label} is missing its image URL.`);
+      }
+
+      if (!clean(visual.alt)) {
+        errors.push(`${label} is missing alternative text.`);
+      }
+    }
+
+    if (
+      visual.type === "labelled" ||
+      visual.type === "diagram"
+    ) {
+      if (
+        !Array.isArray(visual.parts) ||
+        visual.parts.length === 0
+      ) {
+        errors.push(`${label} requires labelled parts.`);
+      }
+    }
+
+    if (
+      visual.type === "flowchart" ||
+      visual.type === "cycle"
+    ) {
+      if (
+        !Array.isArray(visual.steps) ||
+        visual.steps.length < 2
+      ) {
+        errors.push(`${label} requires at least two steps.`);
+      }
+    }
+
+    if (visual.type === "comparison") {
+      if (
+        !Array.isArray(visual.items) ||
+        visual.items.length < 2
+      ) {
+        errors.push(`${label} requires at least two comparison items.`);
+      }
+    }
+  });
+
+  if (visuals.length < 2) {
+    warnings.push(
+      "The lesson should contain at least two scientific visuals."
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    count: visuals.length,
+    errors,
+    warnings,
+  };
 }
 
 function validateLesson(
@@ -115,10 +212,18 @@ function validateLesson(
     );
   }
 
+  const visualReport = validateVisuals(
+    content.diagramsAndIllustrations
+  );
+
+  errors.push(...visualReport.errors);
+  warnings.push(...visualReport.warnings);
+
   return {
     valid: errors.length === 0,
     errors,
     warnings,
+    visualReport,
     checkedAt: new Date().toISOString(),
   };
 }
@@ -206,17 +311,116 @@ ACADEMIC REQUIREMENTS
 7. Include worked calculations where appropriate.
 8. Provide meaningful scientific examples.
 9. Explain practical and real-world applications.
-10. Describe useful diagrams and labelled illustrations.
-11. Identify misconceptions and correct them.
-12. Provide revision questions with answers and explanations.
-13. Include a concise but informative lesson summary.
-14. Use credible, verifiable scientific references.
-15. Never fabricate publications, authors, statistics or experiments.
-16. Explain when a scientific equation or mechanism is not applicable.
-17. Avoid unrelated curriculum topics.
-18. Make the lesson suitable for independent university study.
-19. Do not sacrifice scientific accuracy for length.
+10. Identify misconceptions and correct them.
+11. Provide revision questions with answers and explanations.
+12. Include a concise but informative lesson summary.
+13. Use credible, verifiable scientific references.
+14. Never fabricate publications, authors, statistics or experiments.
+15. Explain when a scientific equation or mechanism is not applicable.
+16. Avoid unrelated curriculum topics.
+17. Make the lesson suitable for independent university study.
+18. Do not sacrifice scientific accuracy for length.
 
+SCIENTIFIC VISUAL REQUIREMENTS
+
+Visual learning is compulsory.
+
+Generate at least TWO useful scientific visuals
+inside the diagramsAndIllustrations array.
+
+Use the following supported visual types:
+
+1. IMAGE
+{
+  "type": "image",
+  "title": "Image title",
+  "description": "What the image shows",
+  "imageUrl": "Verified image URL",
+  "alt": "Accessible description",
+  "caption": "Image caption",
+  "explanation": "Detailed scientific explanation"
+}
+
+2. LABELLED OR DIAGRAM
+{
+  "type": "labelled",
+  "title": "Diagram title",
+  "description": "Diagram description",
+  "parts": [
+    {
+      "label": "Structure name",
+      "description": "Function or explanation"
+    }
+  ],
+  "explanation": "Explain the complete diagram"
+}
+
+3. FLOWCHART
+{
+  "type": "flowchart",
+  "title": "Process title",
+  "description": "What the process demonstrates",
+  "steps": [
+    {
+      "title": "First stage",
+      "description": "Explain this stage"
+    },
+    {
+      "title": "Second stage",
+      "description": "Explain this stage"
+    }
+  ],
+  "explanation": "Explain the complete process"
+}
+
+4. CYCLE
+{
+  "type": "cycle",
+  "title": "Cycle title",
+  "description": "What the cycle demonstrates",
+  "steps": [
+    {
+      "title": "Stage one",
+      "description": "Explain the stage"
+    },
+    {
+      "title": "Stage two",
+      "description": "Explain the stage"
+    }
+  ],
+  "explanation": "Explain how the cycle operates"
+}
+
+5. COMPARISON
+{
+  "type": "comparison",
+  "title": "Comparison title",
+  "description": "What is being compared",
+  "items": [
+    {
+      "title": "First subject",
+      "features": ["Feature one", "Feature two"]
+    },
+    {
+      "title": "Second subject",
+      "features": ["Feature one", "Feature two"]
+    }
+  ],
+  "explanation": "Explain the scientific differences"
+}
+
+VISUAL ACCURACY RULES
+
+- Choose visuals relevant to the exact lesson topic.
+- Explain every visual scientifically.
+- Use accurate biological terminology.
+- Make diagrams understandable to the specified academic level.
+- Do not create meaningless decorative visuals.
+- Do not invent image URLs or pretend an image exists.
+- Only provide image URLs when they are genuinely known and reliable.
+- If a verified image URL is unavailable, use a labelled diagram,
+  flowchart, cycle or comparison instead.
+- A visual must teach something, not merely decorate the lesson.
 ${doctoralInstruction}
 
 OUTPUT FORMAT
@@ -340,8 +544,7 @@ function validateBlueprint(blueprint: any) {
   ];
 
   const missing = required.filter(
-    (field) =>
-      !clean(blueprint[field])
+    (field) => !clean(blueprint[field])
   );
 
   if (missing.length) {
