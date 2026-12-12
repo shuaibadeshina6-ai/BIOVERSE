@@ -8,7 +8,11 @@ import {
   DOCTORAL_REQUIREMENTS,
 } from "./lessonStructure.js";
 
-const STORAGE_KEY = "bioverse_lesson_generation_drafts";
+import {
+  requireSupabase,
+} from "../lib/supabaseClient.js";
+
+const TABLE = "bioverse_lesson_generated";
 
 const normalizeLevel = (level = "") =>
   String(level)
@@ -23,12 +27,14 @@ const createId = () =>
     .slice(2, 9)}`;
 
 /* =========================================
-   CURRICULUM-LOCKED GENERATION PREPARATION
+   CURRICULUM GENERATION PREPARATION
 ========================================= */
 
 export const prepareLessonGeneration = (blueprint) => {
   if (!blueprint || typeof blueprint !== "object") {
-    throw new Error("A valid curriculum blueprint is required.");
+    throw new Error(
+      "A valid curriculum blueprint is required."
+    );
   }
 
   const required = [
@@ -71,9 +77,8 @@ export const parseGeneratedLesson = (response) => {
   let parsed = response;
 
   if (typeof response === "string") {
-    let cleaned = response.trim();
-
-    cleaned = cleaned
+    const cleaned = response
+      .trim()
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/\s*```$/i, "");
@@ -173,7 +178,7 @@ export const validateGeneratedLesson = (
     academicLevel: level,
   });
 
-  structuralCheck.missing.forEach((field) => {
+  (structuralCheck.missing || []).forEach((field) => {
     errors.push(`${field} is required.`);
   });
 
@@ -185,7 +190,7 @@ export const validateGeneratedLesson = (
 };
 
 /* =========================================
-   CREATE CURRICULUM-LOCKED LESSON DRAFT
+   CREATE LESSON DRAFT OBJECT
 ========================================= */
 
 export const createLessonDraft = (
@@ -207,12 +212,7 @@ export const createLessonDraft = (
     blueprint
   );
 
-  /*
-   * Official curriculum information is assigned
-   * AFTER AI content so the AI cannot overwrite it.
-   */
-
-  const draft = {
+  return {
     ...content,
 
     id: createId(),
@@ -246,104 +246,224 @@ export const createLessonDraft = (
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-
-  return draft;
 };
 
 /* =========================================
-   DRAFT STORAGE
+   DATABASE RECORD NORMALISATION
 ========================================= */
 
-export const getLessonDrafts = () => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+const normaliseDatabaseLesson = (record) => ({
+  ...record,
 
-    if (!stored) return [];
+  curriculumBlueprintId: record.blueprint_id,
 
-    const parsed = JSON.parse(stored);
+  courseCode: record.course_code,
+  courseTitle: record.course_title,
 
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
+  academicLevel: record.academic_level,
+
+  moduleTitle: record.module_title,
+
+  generationStatus: record.status,
+
+  validation: record.validation_report || {},
+
+  createdAt: record.created_at,
+  updatedAt: record.updated_at,
+
+  publishedAt: record.published_at,
+
+  content: record.content || {},
+});
+
+/* =========================================
+   RETRIEVE SAVED LESSONS
+========================================= */
+
+export const getLessonDrafts = async ({
+  status,
+  limit = 100,
+} = {}) => {
+  const supabase = requireSupabase();
+
+  let query = supabase
+    .from(TABLE)
+    .select("*")
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(limit);
+
+  if (status) {
+    const statuses = Array.isArray(status)
+      ? status
+      : [status];
+
+    query = query.in("status", statuses);
+  } else {
+    query = query.in("status", [
+      "draft",
+      "pending_review",
+      "approved",
+      "rejected",
+      "published",
+    ]);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
     console.error(
-      "BIOVERSE draft retrieval failed:",
+      "BIOVERSE lesson retrieval failed:",
       error
     );
 
-    return [];
-  }
-};
-
-export const saveLessonDraft = (draft) => {
-  if (!draft || !draft.id) {
-    throw new Error("A valid lesson draft is required.");
-  }
-
-  const drafts = getLessonDrafts();
-
-  const updatedDraft = {
-    ...draft,
-    updatedAt: new Date().toISOString(),
-  };
-
-  const existingIndex = drafts.findIndex(
-    (item) => item.id === draft.id
-  );
-
-  if (existingIndex >= 0) {
-    drafts[existingIndex] = updatedDraft;
-  } else {
-    drafts.unshift(updatedDraft);
-  }
-
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(drafts)
-    );
-
-    return updatedDraft;
-  } catch {
     throw new Error(
-      "Unable to save the lesson draft. Browser storage may be full."
+      error.message ||
+      "Unable to retrieve saved BIOVERSE lessons."
     );
   }
-};
 
-export const deleteLessonDraft = (draftId) => {
-  const drafts = getLessonDrafts();
-
-  const updated = drafts.filter(
-    (draft) => draft.id !== draftId
+  return (data || []).map(
+    normaliseDatabaseLesson
   );
-
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(updated)
-  );
-
-  return updated;
 };
 
 /* =========================================
-   DRAFT STATISTICS
+   SAVE LESSON DRAFT
 ========================================= */
 
-export const getLessonDraftStatistics = () => {
-  const drafts = getLessonDrafts();
+export const saveLessonDraft = async (draft) => {
+  if (!draft || !draft.id) {
+    throw new Error(
+      "A valid lesson draft is required."
+    );
+  }
+
+  const supabase = requireSupabase();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    throw new Error(
+      "Please sign in before saving a lesson."
+    );
+  }
+
+  const record = {
+    owner_id: user.id,
+
+    blueprint_id:
+      draft.curriculumBlueprintId ||
+      draft.blueprint_id,
+
+    title: draft.title,
+    topic: draft.title,
+
+    course_code:
+      draft.courseCode ||
+      draft.course_code,
+
+    course_title:
+      draft.courseTitle ||
+      draft.course_title,
+
+    discipline: draft.discipline,
+
+    academic_level:
+      draft.academicLevel ||
+      draft.academic_level,
+
+    module_title:
+      draft.moduleTitle ||
+      draft.module_title,
+
+    content: draft.content || draft,
+
+    validation_report:
+      draft.validation ||
+      draft.validation_report ||
+      {},
+
+    status: "draft",
+  };
+
+  const { data, error } = await supabase
+    .from(TABLE)
+    .insert(record)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(
+      error.message ||
+      "Unable to save the lesson draft."
+    );
+  }
+
+  return normaliseDatabaseLesson(data);
+};
+
+/* =========================================
+   DELETE LESSON DRAFT
+========================================= */
+
+export const deleteLessonDraft = async (draftId) => {
+  if (!draftId) {
+    throw new Error("A lesson ID is required.");
+  }
+
+  const supabase = requireSupabase();
+
+  const { error } = await supabase
+    .from(TABLE)
+    .delete()
+    .eq("id", draftId)
+    .eq("status", "draft");
+
+  if (error) {
+    throw new Error(
+      error.message ||
+      "Unable to delete this lesson draft."
+    );
+  }
+
+  return true;
+};
+
+/* =========================================
+   LESSON STATISTICS
+========================================= */
+
+export const getLessonDraftStatistics = async () => {
+  const lessons = await getLessonDrafts({
+    limit: 1000,
+  });
 
   return {
-    total: drafts.length,
+    total: lessons.length,
 
-    approved: drafts.filter(
-      (draft) => draft.status === "approved"
+    drafts: lessons.filter(
+      (lesson) => lesson.status === "draft"
     ).length,
 
-    drafts: drafts.filter(
-      (draft) => draft.status === "draft"
+    pendingReview: lessons.filter(
+      (lesson) => lesson.status === "pending_review"
     ).length,
 
-    needsReview: drafts.filter(
-      (draft) => draft.status === "needs-review"
+    approved: lessons.filter(
+      (lesson) => lesson.status === "approved"
+    ).length,
+
+    rejected: lessons.filter(
+      (lesson) => lesson.status === "rejected"
+    ).length,
+
+    published: lessons.filter(
+      (lesson) => lesson.status === "published"
     ).length,
   };
 };
