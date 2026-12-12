@@ -1,4 +1,5 @@
 import React,{ useMemo, useState } from "react";
+import AIResponseRenderer from "./AIResponseRenderer.jsx";
 import {
   Calculator,
   FlaskConical,
@@ -878,7 +879,6 @@ function ScienceToolsCentre() {
           justify-self: end;
           max-width: 92%;
         }
-
         .science-ai-quick-questions {
           display: flex;
           flex-wrap: wrap;
@@ -1359,7 +1359,11 @@ function ScienceToolsCentre() {
                   key={index}
                   className={`science-ai-message ${message.role}`}
                 >
-                  {message.content}
+                  {message.role === "assistant" ? (
+                    <AIResponseRenderer content={message.content} />
+                  ) : (
+                    message.content
+                  )}
                 </div>
               ))}
 
