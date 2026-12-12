@@ -1538,7 +1538,7 @@ function AssessmentCentre() {
           />
         </div>
 
-        {data.aiFeedback && (
+                {data.aiFeedback && (
           <Panel
             title="BIOVERSE AI Feedback"
             subtitle="Feedback generated from your submitted responses."
@@ -1551,8 +1551,6 @@ function AssessmentCentre() {
             }}>
               <AIResponseRenderer content={data.aiFeedback} />
             </div>
-          </Panel>
-        )}
           </Panel>
         )}
 
