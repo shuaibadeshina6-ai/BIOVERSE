@@ -24,7 +24,28 @@ function fileToBase64(file) {
   });
 }
 
-export async function identifySampleWithAI(input = {}, imageFile = null) {
+function normalizeConfidence(value) {
+  if (typeof value === "number") {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+
+    if (Number.isFinite(parsed)) {
+      return Math.max(0, Math.min(100, parsed));
+    }
+
+    return value;
+  }
+
+  return "Unspecified";
+}
+
+export async function identifySampleWithAI(
+  input = {},
+  imageFile = null
+) {
   const supabase = requireSupabase();
 
   const {
@@ -37,7 +58,9 @@ export async function identifySampleWithAI(input = {}, imageFile = null) {
   }
 
   if (!session?.access_token) {
-    throw new Error("Please sign in before using AI sample identification.");
+    throw new Error(
+      "Please sign in before using AI sample identification."
+    );
   }
 
   let imageBase64 = null;
@@ -51,49 +74,60 @@ export async function identifySampleWithAI(input = {}, imageFile = null) {
     ];
 
     if (!allowedTypes.includes(imageFile.type)) {
-      throw new Error("Only JPG, PNG and WEBP images are supported.");
+      throw new Error(
+        "Only JPG, PNG and WEBP images are supported."
+      );
     }
 
     if (imageFile.size > 10 * 1024 * 1024) {
-      throw new Error("The uploaded image must not exceed 10 MB.");
+      throw new Error(
+        "The uploaded image must not exceed 10 MB."
+      );
     }
 
     imageBase64 = await fileToBase64(imageFile);
     imageMimeType = imageFile.type;
   }
 
+  const requestBody = {
+    discipline: input.discipline || "",
+    disciplineId: input.disciplineId || "",
+    sampleName: input.sampleName || "",
+    category: input.category || "",
+    specimenType: input.specimenType || "",
+    method: input.method || "",
+    observations: input.observations || [],
+    measurements: input.measurements || [],
+    testResults: input.testResults || [],
+    sequenceData: input.sequenceData || null,
+    dataset: input.dataset || null,
+    evidence: input.evidence || [],
+    imageBase64,
+    imageMimeType,
+  };
+
   const { data, error } = await supabase.functions.invoke(
-    "sample-identification-ai",
+    "sample-identification-ai-v2",
     {
-      body: {
-        discipline: input.discipline || "",
-        disciplineId: input.disciplineId || "",
-        sampleName: input.sampleName || "",
-        category: input.category || "",
-        specimenType: input.specimenType || "",
-        method: input.method || "",
-        observations: input.observations || "",
-        measurements: input.measurements || "",
-        testResults: input.testResults || "",
-        sequenceData: input.sequenceData || "",
-        dataset: input.dataset || "",
-        evidence: input.evidence || [],
-        imageBase64,
-        imageMimeType,
-      },
+      body: requestBody,
     }
   );
 
   if (error) {
-    let message = error.message || "AI identification failed.";
+    let message =
+      error.message || "AI identification failed.";
 
-    if (error.context?.json) {
-      try {
+    try {
+      if (error.context) {
         const details = await error.context.json();
-        message = details.error || details.message || message;
-      } catch {
-        // Keep the original error message.
+
+        message =
+          details.message ||
+          details.error ||
+          message;
       }
+    } catch {
+      // Retain the original error.
     }
 
     throw new Error(message);
@@ -101,36 +135,90 @@ export async function identifySampleWithAI(input = {}, imageFile = null) {
 
   if (!data?.success || !data?.report) {
     throw new Error(
-      data?.message || "The AI returned an incomplete identification report."
+      data?.message ||
+      data?.error ||
+      "The AI returned an incomplete identification report."
     );
   }
 
   const report = data.report;
 
-  const candidates = (report.candidates || []).map((candidate, index) => ({
-    specimenId: `ai-candidate-${index + 1}`,
-    name: candidate.name || "Unidentified candidate",
-    category: candidate.classification || input.category || "Biological candidate",
-    specimenType: input.specimenType || candidate.classification || "Not specified",
-    confidence: candidate.confidence || "low",
-    confidenceLabel: candidate.confidence || "low",
-    description: candidate.explanation || "",
-    reasons: candidate.supportingEvidence || [],
-    warnings: candidate.contradictingEvidence || [],
-    source: "Gemini AI",
-  }));
+  if (!Array.isArray(report.candidates)) {
+    throw new Error(
+      "The AI report has an invalid candidate structure."
+    );
+  }
+
+  const candidates = report.candidates.map(
+    (candidate, index) => {
+      const confidence = normalizeConfidence(
+        candidate.confidence
+      );
+
+      return {
+        specimenId: `ai-candidate-${index + 1}`,
+        name:
+          candidate.name ||
+          "Unidentified candidate",
+
+        category:
+          candidate.classification ||
+          input.category ||
+          "Biological candidate",
+
+        specimenType:
+          input.specimenType ||
+          candidate.classification ||
+          "Not specified",
+
+        confidence,
+        confidenceLabel:
+          typeof confidence === "number"
+            ? `${confidence}%`
+            : confidence,
+
+        description:
+          candidate.explanation || "",
+
+        reasons:
+          Array.isArray(candidate.supportingEvidence)
+            ? candidate.supportingEvidence
+            : [],
+
+        warnings:
+          Array.isArray(candidate.contradictingEvidence)
+            ? candidate.contradictingEvidence
+            : [],
+
+        source: "Gemini AI",
+      };
+    }
+  );
 
   return {
     success: true,
+
     status: "ai-analysis-completed",
-    message: data.message || "AI sample analysis completed.",
+
+    message:
+      data.message ||
+      "AI sample analysis completed.",
+
     candidates,
+
     aiReport: report,
+
     provider: data.provider || "Gemini",
+
     model: data.model || "",
+
     requiresHumanReview: true,
+
     automatedImageAnalysis: Boolean(imageFile),
-    generatedAt: data.generatedAt || new Date().toISOString(),
+
+    generatedAt:
+      data.generatedAt ||
+      new Date().toISOString(),
   };
 }
 
