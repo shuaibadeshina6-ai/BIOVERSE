@@ -1,4 +1,5 @@
 import React,{ useEffect, useMemo, useState } from "react";
+import AIResponseRenderer from "./AIResponseRenderer.jsx";
 
 import {
   Search,
@@ -300,7 +301,11 @@ function ReportList({ title, items }) {
       <ul style={styles.smallText}>
         {items.map((item, index) => (
           <li key={index}>
-            {typeof item === "string" ? item : JSON.stringify(item)}
+            {typeof item === "string" ? (
+              <AIResponseRenderer content={item} />
+            ) : (
+              JSON.stringify(item)
+            )}
           </li>
         ))}
       </ul>
@@ -455,6 +460,7 @@ export default function SampleIdentificationCentre() {
     setError("");
     setAnalysisMode("idle");
   }
+
   async function handleIdentify(event) {
     event.preventDefault();
 
@@ -526,9 +532,7 @@ export default function SampleIdentificationCentre() {
         localResponse = identifySample(input);
       } catch {
         localResponse = null;
-      }
-
-      if (!aiResponse && !localResponse) {
+      }      if (!aiResponse && !localResponse) {
         throw new Error(
           aiError?.message ||
           "Both AI analysis and reference matching were unsuccessful."
@@ -872,6 +876,7 @@ export default function SampleIdentificationCentre() {
               </span>
             )}
           </div>
+
           <div style={styles.card}>
             <SectionTitle
               title="2. Sample information"
@@ -1057,8 +1062,7 @@ export default function SampleIdentificationCentre() {
                       flexWrap: "wrap",
                       gap: "8px",
                     }}
-                  >
-                    <label
+                  >                    <label
                       htmlFor="bioverse-identification-image"
                       style={styles.secondaryButton}
                     >
@@ -1292,6 +1296,7 @@ export default function SampleIdentificationCentre() {
                   Save Identification Record
                 </button>
               </div>
+
               {results.aiReport && (
                 <div
                   style={{
@@ -1315,10 +1320,14 @@ export default function SampleIdentificationCentre() {
                     >
                       <strong>Image assessment</strong>
 
-                      <p style={styles.smallText}>
-                        {results.aiReport.imageAssessment.description ||
-                          "No image description was returned."}
-                      </p>
+                      <div style={styles.smallText}>
+                        <AIResponseRenderer
+                          content={
+                            results.aiReport.imageAssessment.description ||
+                            "No image description was returned."
+                          }
+                        />
+                      </div>
 
                       <p style={styles.smallText}>
                         Image usable:{" "}
@@ -1345,19 +1354,27 @@ export default function SampleIdentificationCentre() {
                   <div style={{ marginTop: "18px" }}>
                     <strong>Scientific explanation</strong>
 
-                    <p style={{ lineHeight: 1.7, fontSize: "13px" }}>
-                      {results.aiReport.scientificExplanation ||
-                        "No extended scientific explanation was provided."}
-                    </p>
+                    <div style={{ lineHeight: 1.7, fontSize: "13px" }}>
+                      <AIResponseRenderer
+                        content={
+                          results.aiReport.scientificExplanation ||
+                          "No extended scientific explanation was provided."
+                        }
+                      />
+                    </div>
                   </div>
 
                   <div style={{ marginTop: "18px" }}>
                     <strong>AI conclusion</strong>
 
-                    <p style={{ lineHeight: 1.7, fontSize: "13px" }}>
-                      {results.aiReport.conclusion ||
-                        "The AI did not provide a definitive conclusion."}
-                    </p>
+                    <div style={{ lineHeight: 1.7, fontSize: "13px" }}>
+                      <AIResponseRenderer
+                        content={
+                          results.aiReport.conclusion ||
+                          "The AI did not provide a definitive conclusion."
+                        }
+                      />
+                    </div>
                   </div>
 
                   <ReportList
@@ -1431,14 +1448,16 @@ export default function SampleIdentificationCentre() {
                           </span>
 
                           {candidate.explanation && (
-                            <p
+                            <div
                               style={{
                                 fontSize: "13px",
                                 lineHeight: 1.6,
                               }}
                             >
-                              {candidate.explanation}
-                            </p>
+                              <AIResponseRenderer
+                                content={candidate.explanation}
+                              />
+                            </div>
                           )}
 
                           <ReportList
@@ -1455,6 +1474,7 @@ export default function SampleIdentificationCentre() {
                     )}
                   </div>
                 )}
+
               {candidateList.length === 0 ? (
                 <EmptyState
                   title="No matching references found"
@@ -1587,14 +1607,15 @@ export default function SampleIdentificationCentre() {
                         )}
 
                         {candidate.reasons?.length > 0 && (
-                          <div>
-                            <strong style={{ fontSize: "13px" }}>
+                          <div>                            <strong style={{ fontSize: "13px" }}>
                               Supporting evidence
                             </strong>
 
                             <ul style={styles.smallText}>
                               {candidate.reasons.map((reason, i) => (
-                                <li key={i}>{reason}</li>
+                                <li key={i}>
+                                  <AIResponseRenderer content={reason} />
+                                </li>
                               ))}
                             </ul>
                           </div>
@@ -1615,7 +1636,9 @@ export default function SampleIdentificationCentre() {
 
                             <ul style={styles.smallText}>
                               {candidate.warnings.map((warning, i) => (
-                                <li key={i}>{warning}</li>
+                                <li key={i}>
+                                  <AIResponseRenderer content={warning} />
+                                </li>
                               ))}
                             </ul>
                           </div>
@@ -1768,6 +1791,7 @@ export default function SampleIdentificationCentre() {
           )}
         </div>
       )}
+
       {activeTab === "history" && (
         <div>
           <div
