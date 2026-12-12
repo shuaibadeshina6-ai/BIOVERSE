@@ -2588,7 +2588,7 @@ For more focused guidance, include your research topic, academic level and the e
       </form>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-bold text-slate-900">Saved References</h3>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             {citations.length} References
