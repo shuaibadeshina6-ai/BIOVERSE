@@ -1,4 +1,5 @@
-import React,{ useState } from "react";
+import React, { useState } from "react";
+
 import {
   askVirtualLabAI,
   explainVirtualExperiment,
@@ -8,6 +9,8 @@ import {
   checkVirtualLabSafety,
   generateVirtualLabReport,
 } from "../data/virtualLabAI.js";
+
+import AIResponseRenderer from "./AIResponseRenderer.jsx";
 
 import {
   Bot,
@@ -300,7 +303,6 @@ export default function VirtualLabAIAssistant({
       font-size: 12px;
       line-height: 1.9;
       color: #355b46;
-      white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
 
@@ -451,25 +453,30 @@ export default function VirtualLabAIAssistant({
             BIOVERSE AI Response
           </h4>
 
-          {answer.answer}
+          <AIResponseRenderer
+            content={answer.answer}
+          />
 
-          <div className="vl-ai-notice">
-            <ShieldCheck
-              size={14}
-              style={{
-                display: "inline",
-                verticalAlign: "middle",
-                marginRight: 5,
-              }}
-            />
-            {answer.safetyNotice}
-            {" "}Scientific conclusions require human verification.
-          </div>
+          {answer.safetyNotice && (
+            <div className="vl-ai-notice">
+              <ShieldCheck
+                size={14}
+                style={{
+                  display: "inline",
+                  verticalAlign: "middle",
+                  marginRight: 5,
+                }}
+              />
+
+              {answer.safetyNotice}
+              {" "}Scientific conclusions require human verification.
+            </div>
+          )}
 
           <div className="vl-ai-meta">
-            Provider: {answer.provider}
+            Provider: {answer.provider || "BIOVERSE AI"}
             {" · "}
-            Model: {answer.model}
+            Model: {answer.model || "Default model"}
           </div>
         </div>
       )}
