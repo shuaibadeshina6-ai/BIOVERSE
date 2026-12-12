@@ -165,8 +165,10 @@ const addCourseLessons = (courses) => {
 
         id: detailedLesson?.id || blueprint.id,
 
+        // Preserve the complete lesson object.
+        // Do not replace it with the blueprint description.
         content:
-          detailedLesson?.content ||
+          detailedLesson ||
           blueprint.description ||
           "",
 
@@ -209,7 +211,11 @@ export const loadLessonCatalogue = () => {
     try {
       await loadDetailedLessons();
 
-      for (let index = 0; index < COURSE_SOURCES.length; index += 1) {
+      for (
+        let index = 0;
+        index < COURSE_SOURCES.length;
+        index += 1
+      ) {
         const source = COURSE_SOURCES[index];
 
         const module = await source.load();
@@ -223,7 +229,6 @@ export const loadLessonCatalogue = () => {
 
         notifyCatalogueUpdate();
 
-        // Allow the browser to render between disciplines.
         await yieldToBrowser();
       }
 
