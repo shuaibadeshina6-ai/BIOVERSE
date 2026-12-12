@@ -123,10 +123,7 @@ function validateVisuals(visuals: unknown) {
       visual.type === "labelled" ||
       visual.type === "diagram"
     ) {
-      if (
-        !Array.isArray(visual.parts) ||
-        visual.parts.length === 0
-      ) {
+      if (!Array.isArray(visual.parts) || !visual.parts.length) {
         errors.push(`${label} requires labelled parts.`);
       }
     }
@@ -135,19 +132,13 @@ function validateVisuals(visuals: unknown) {
       visual.type === "flowchart" ||
       visual.type === "cycle"
     ) {
-      if (
-        !Array.isArray(visual.steps) ||
-        visual.steps.length < 2
-      ) {
+      if (!Array.isArray(visual.steps) || visual.steps.length < 2) {
         errors.push(`${label} requires at least two steps.`);
       }
     }
 
     if (visual.type === "comparison") {
-      if (
-        !Array.isArray(visual.items) ||
-        visual.items.length < 2
-      ) {
+      if (!Array.isArray(visual.items) || visual.items.length < 2) {
         errors.push(`${label} requires at least two comparison items.`);
       }
     }
@@ -187,9 +178,7 @@ function validateLesson(
       const value = content[section];
 
       if (!Array.isArray(value) || value.length === 0) {
-        errors.push(
-          `Doctoral lesson requires ${section}.`
-        );
+        errors.push(`Doctoral lesson requires ${section}.`);
       }
     }
   }
@@ -198,18 +187,14 @@ function validateLesson(
     Array.isArray(content.learningObjectives) &&
     content.learningObjectives.length < 3
   ) {
-    warnings.push(
-      "The lesson should contain at least three learning objectives."
-    );
+    warnings.push("At least three learning objectives are recommended.");
   }
 
   if (
     Array.isArray(content.revisionQuestions) &&
     content.revisionQuestions.length < 5
   ) {
-    warnings.push(
-      "Consider adding at least five revision questions."
-    );
+    warnings.push("At least five revision questions are recommended.");
   }
 
   const visualReport = validateVisuals(
@@ -229,8 +214,62 @@ function validateLesson(
 }
 
 /* =========================================
-   GEMINI LESSON GENERATION
+   OPTIMISED GEMINI LESSON GENERATION
 ========================================= */
+
+function getGenerationProfile(level: string) {
+  const normalized = normalizeLevel(level);
+
+  if (normalized === "PHD") {
+    return {
+      outputTokens: 16000,
+      depth: "doctoral research depth",
+      detail: "Extensive critical analysis, research methodology and original scientific argument.",
+    };
+  }
+
+  if (
+    normalized.includes("500") ||
+    normalized.includes("600") ||
+    normalized.includes("POSTGRADUATE")
+  ) {
+    return {
+      outputTokens: 14500,
+      depth: "advanced postgraduate depth",
+      detail: "Specialist knowledge, advanced methods and critical evaluation.",
+    };
+  }
+
+  if (normalized.includes("400")) {
+    return {
+      outputTokens: 12500,
+      depth: "specialised undergraduate depth",
+      detail: "Detailed mechanisms, integration and scientific analysis.",
+    };
+  }
+
+  if (normalized.includes("300")) {
+    return {
+      outputTokens: 11500,
+      depth: "advanced undergraduate depth",
+      detail: "Mechanisms, interpretation and practical applications.",
+    };
+  }
+
+  if (normalized.includes("200")) {
+    return {
+      outputTokens: 10500,
+      depth: "intermediate undergraduate depth",
+      detail: "Detailed concepts, relationships and biological processes.",
+    };
+  }
+
+  return {
+    outputTokens: 9500,
+    depth: "foundational undergraduate depth",
+    detail: "Clear definitions, basic principles and introductory explanations.",
+  };
+}
 
 async function generateWithGemini(
   blueprint: Record<string, any>
@@ -247,210 +286,146 @@ async function generateWithGemini(
     Deno.env.get("GEMINI_MODEL") ||
     "gemini-2.5-flash";
 
-  const level = clean(
-    blueprint.academicLevel,
-    "100L"
-  );
+  const level = clean(blueprint.academicLevel, "100L");
+  const profile = getGenerationProfile(level);
 
   const doctoralInstruction =
     normalizeLevel(level) === "PHD"
       ? `
-ADDITIONAL DOCTORAL REQUIREMENTS
-
-Include these six additional sections:
-- advancedResearchMethods
-- criticalLiteratureAnalysis
-- researchDesign
-- scientificArgumentation
-- researchEthics
-- originalResearchDevelopment
-
-Each must contain substantial, relevant academic content.
+Include all six additional doctoral sections:
+advancedResearchMethods, criticalLiteratureAnalysis,
+researchDesign, scientificArgumentation,
+researchEthics, originalResearchDevelopment.
+Each must contain substantial relevant academic content.
 `
       : "";
 
   const instructions = `
-You are BIOVERSE's university-level scientific
-lesson generation engine.
+You are BIOVERSE, an expert university-level scientific educator.
 
-Generate a comprehensive, scientifically accurate
-lesson based strictly on the supplied curriculum topic.
+Generate a complete, accurate and academically rigorous lesson.
 
-OFFICIAL COURSE INFORMATION
-
-Course code: ${clean(blueprint.courseCode)}
-Course title: ${clean(blueprint.courseTitle)}
+CURRICULUM
+Course: ${clean(blueprint.courseCode)} - ${clean(blueprint.courseTitle)}
 Discipline: ${clean(blueprint.discipline)}
-Academic level: ${level}
+Level: ${level}
 Module: ${clean(blueprint.moduleTitle)}
-Official topic: ${clean(blueprint.title)}
+Topic: ${clean(blueprint.title)}
 
 Topic description:
 ${clean(blueprint.description, "No additional description supplied.")}
 
-Academic depth:
-${clean(blueprint.academicProfile?.depth, "Appropriate university depth")}
+Required academic depth: ${profile.depth}
+Teaching approach: ${profile.detail}
 
-Teaching approach:
-${clean(blueprint.academicProfile?.approach, "Progressive scientific teaching")}
-
-COURSE DESCRIPTION:
+Course description:
 ${clean(blueprint.courseDescription, "Not supplied.")}
 
-COURSE LEARNING OUTCOMES:
+Course learning outcomes:
 ${JSON.stringify(blueprint.courseLearningOutcomes || [])}
 
-ACADEMIC REQUIREMENTS
+ACADEMIC RULES
+- Teach the exact curriculum topic.
+- Explain unfamiliar terminology.
+- Build explanations progressively.
+- Explain relevant biological and scientific mechanisms.
+- Include equations, symbols and units where applicable.
+- Include worked calculations where appropriate.
+- Provide meaningful scientific examples.
+- Explain practical and real-world applications.
+- Identify and correct common misconceptions.
+- Provide revision questions with answers and explanations.
+- Include a useful lesson summary.
+- Use credible, verifiable scientific references.
+- Never invent publications, authors or experimental findings.
+- Avoid unrelated topics.
+- Match the specified academic level.
+- Maintain scientific accuracy and sufficient teaching depth.
 
-1. Teach the exact official curriculum topic.
-2. Match the specified academic level.
-3. Explain terminology and foundational concepts.
-4. Provide detailed, logically organised explanations.
-5. Explain scientific and biological mechanisms step by step.
-6. Include relevant equations, symbols and units.
-7. Include worked calculations where appropriate.
-8. Provide meaningful scientific examples.
-9. Explain practical and real-world applications.
-10. Identify misconceptions and correct them.
-11. Provide revision questions with answers and explanations.
-12. Include a concise but informative lesson summary.
-13. Use credible, verifiable scientific references.
-14. Never fabricate publications, authors, statistics or experiments.
-15. Explain when a scientific equation or mechanism is not applicable.
-16. Avoid unrelated curriculum topics.
-17. Make the lesson suitable for independent university study.
-18. Do not sacrifice scientific accuracy for length.
+CONTENT EFFICIENCY
+Avoid repeating the same explanation in multiple sections.
+Use concise but complete paragraphs.
+Use structured objects for complex explanations.
+Do not add unnecessary introductions or decorative text.
+Prioritise useful teaching content over repetition.
 
-SCIENTIFIC VISUAL REQUIREMENTS
+SCIENTIFIC VISUALS
+Generate at least TWO meaningful visuals in diagramsAndIllustrations.
 
-Visual learning is compulsory.
+Supported formats:
 
-Generate at least TWO useful scientific visuals
-inside the diagramsAndIllustrations array.
-
-Use the following supported visual types:
-
-1. IMAGE
+IMAGE:
 {
-  "type": "image",
-  "title": "Image title",
-  "description": "What the image shows",
-  "imageUrl": "Verified image URL",
-  "alt": "Accessible description",
-  "caption": "Image caption",
-  "explanation": "Detailed scientific explanation"
+  "type":"image",
+  "title":"Title",
+  "description":"Description",
+  "imageUrl":"Verified URL",
+  "alt":"Accessible description",
+  "caption":"Caption",
+  "explanation":"Scientific explanation"
 }
 
-2. LABELLED OR DIAGRAM
+LABELLED OR DIAGRAM:
 {
-  "type": "labelled",
-  "title": "Diagram title",
-  "description": "Diagram description",
-  "parts": [
-    {
-      "label": "Structure name",
-      "description": "Function or explanation"
-    }
+  "type":"labelled",
+  "title":"Title",
+  "description":"Description",
+  "parts":[
+    {"label":"Structure","description":"Function"}
   ],
-  "explanation": "Explain the complete diagram"
+  "explanation":"Scientific explanation"
 }
 
-3. FLOWCHART
+FLOWCHART OR CYCLE:
 {
-  "type": "flowchart",
-  "title": "Process title",
-  "description": "What the process demonstrates",
-  "steps": [
-    {
-      "title": "First stage",
-      "description": "Explain this stage"
-    },
-    {
-      "title": "Second stage",
-      "description": "Explain this stage"
-    }
+  "type":"flowchart",
+  "title":"Title",
+  "description":"Description",
+  "steps":[
+    {"title":"Stage one","description":"Explanation"},
+    {"title":"Stage two","description":"Explanation"}
   ],
-  "explanation": "Explain the complete process"
+  "explanation":"Scientific explanation"
 }
 
-4. CYCLE
+COMPARISON:
 {
-  "type": "cycle",
-  "title": "Cycle title",
-  "description": "What the cycle demonstrates",
-  "steps": [
-    {
-      "title": "Stage one",
-      "description": "Explain the stage"
-    },
-    {
-      "title": "Stage two",
-      "description": "Explain the stage"
-    }
+  "type":"comparison",
+  "title":"Title",
+  "description":"Description",
+  "items":[
+    {"title":"First subject","features":["Feature one","Feature two"]},
+    {"title":"Second subject","features":["Feature one","Feature two"]}
   ],
-  "explanation": "Explain how the cycle operates"
+  "explanation":"Scientific explanation"
 }
 
-5. COMPARISON
-{
-  "type": "comparison",
-  "title": "Comparison title",
-  "description": "What is being compared",
-  "items": [
-    {
-      "title": "First subject",
-      "features": ["Feature one", "Feature two"]
-    },
-    {
-      "title": "Second subject",
-      "features": ["Feature one", "Feature two"]
-    }
-  ],
-  "explanation": "Explain the scientific differences"
-}
-
-VISUAL ACCURACY RULES
-
-- Choose visuals relevant to the exact lesson topic.
-- Explain every visual scientifically.
-- Use accurate biological terminology.
-- Make diagrams understandable to the specified academic level.
-- Do not create meaningless decorative visuals.
-- Do not invent image URLs or pretend an image exists.
-- Only provide image URLs when they are genuinely known and reliable.
-- If a verified image URL is unavailable, use a labelled diagram,
+VISUAL RULES
+- Visuals must teach relevant scientific concepts.
+- Explain every visual.
+- Use accurate terminology and structures.
+- Never invent image URLs.
+- If a verified image is unavailable, create a labelled diagram,
   flowchart, cycle or comparison instead.
-- A visual must teach something, not merely decorate the lesson.
+- Do not use meaningless decorative visuals.
+
 ${doctoralInstruction}
-
-OUTPUT FORMAT
-
-Return valid JSON only, using these keys:
-
-{
-  "learningObjectives": [],
-  "keyConcepts": [],
-  "detailedExplanation": [],
-  "scientificMechanisms": [],
-  "equationsAndFormulas": [],
-  "scientificExamples": [],
-  "realWorldApplications": [],
-  "diagramsAndIllustrations": [],
-  "commonMisconceptions": [],
-  "revisionQuestions": [],
-  "lessonSummary": [],
-  "references": []
-}
-
-For doctoral lessons, also include all six additional
-doctoral sections listed above.
-
-Use informative objects or structured text inside
-the arrays where appropriate.
-
-Do not return Markdown code fences.
-Do not include commentary outside the JSON.
 `;
+  const outputFormat = `
+Return valid JSON only.
+
+Required arrays:
+${requiredSections.join(", ")}
+
+For doctoral lessons, also include:
+${doctoralSections.join(", ")}
+
+Use informative structured objects where appropriate.
+Every section must contain useful academic content.
+Do not return Markdown fences or commentary.
+`;
+
+  const startedAt = Date.now();
 
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -470,7 +445,7 @@ Do not include commentary outside the JSON.
             parts: [
               {
                 text:
-                  "Generate the complete lesson for this official curriculum blueprint.",
+                  `${outputFormat}\n\nGenerate the complete lesson for this curriculum topic.`,
               },
             ],
           },
@@ -478,7 +453,7 @@ Do not include commentary outside the JSON.
         generationConfig: {
           responseMimeType: "application/json",
           temperature: 0.35,
-          maxOutputTokens: 16000,
+          maxOutputTokens: profile.outputTokens,
         },
       }),
     }
@@ -501,7 +476,7 @@ Do not include commentary outside the JSON.
 
   if (candidate.finishReason === "MAX_TOKENS") {
     throw new Error(
-      "The lesson was too long for one response. Please retry generation."
+      "The lesson reached its generation limit. Please retry."
     );
   }
 
@@ -517,6 +492,7 @@ Do not include commentary outside the JSON.
   return {
     content: parseAIResponse(output),
     model,
+    generationTimeMs: Date.now() - startedAt,
   };
 }
 
@@ -618,6 +594,7 @@ async function generateLesson(
         provider: "Google Gemini",
         model: generated.model,
         generated_at: new Date().toISOString(),
+        generation_time_ms: generated.generationTimeMs,
         blueprint_id: blueprint.id,
       },
       validation_report: validation,
@@ -677,6 +654,7 @@ async function generateLesson(
         : "Lesson generated and saved, but it contains validation issues that require review.",
       provider: "Google Gemini",
       model: generated.model,
+      generationTimeMs: generated.generationTimeMs,
     };
   } catch (error) {
     await database
