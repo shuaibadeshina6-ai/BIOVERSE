@@ -2,26 +2,31 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  lazy,
+  Suspense,
 } from "react";
 
 import {
   BookOpen,
-  Search,
   GraduationCap,
-  Clock,
-  ChevronRight,
-  ChevronLeft,
   CheckCircle2,
-  Circle,
-  PlayCircle,
-  BookMarked,
-  Target,
-  X,
-  Layers,
-  FileText,
   Sparkles,
+  Search,
+  FileText,
+  Trash2,
+  ClipboardList,
+  Microscope,
+  ListChecks,
+  ChevronLeft,
+  ChevronRight,
   LoaderCircle,
   RefreshCw,
+  X,
+  Check,
+  AlertCircle,
+  Eye,
+  Clock,
+  AlertTriangle,
 } from "lucide-react";
 
 import {
@@ -30,147 +35,184 @@ import {
   loadLessonCatalogue,
 } from "../data/lessonCatalogue.js";
 
+import {
+  getLessonDrafts,
+  deleteLessonDraft,
+} from "../data/lessonGenerationService.js";
+
+import {
+  generateCurriculumLesson,
+  GENERATION_STATES,
+} from "../data/lessonGenerationWorkflow.js";
+
+import AIResponseRenderer from "./AIResponseRenderer.jsx";
+
+const LessonGenerationQueue = lazy(
+  () => import("./LessonGenerationQueue.jsx")
+);
+
+const PAGE_SIZE = 20;
+
 const normalize = (value = "") =>
   String(value ?? "").trim().toLowerCase();
 
-const getLessonKey = (lesson) =>
-  lesson.id || `${lesson.courseCode}-${lesson.title}`;
+const sectionTitles = {
+  learningObjectives: "Learning Objectives",
+  keyConcepts: "Key Concepts",
+  detailedExplanation: "Detailed Explanation",
+  scientificMechanisms: "Scientific Mechanisms",
+  equationsAndFormulas: "Equations and Formulas",
+  scientificExamples: "Scientific Examples",
+  realWorldApplications: "Real-world Applications",
+  diagramsAndIllustrations: "Diagrams and Illustrations",
+  commonMisconceptions: "Common Misconceptions",
+  revisionQuestions: "Revision Questions",
+  lessonSummary: "Lesson Summary",
+  references: "References",
+  advancedResearchMethods: "Advanced Research Methods",
+  criticalLiteratureAnalysis: "Critical Literature Analysis",
+  researchDesign: "Research Design",
+  scientificArgumentation: "Scientific Argumentation",
+  researchEthics: "Research Ethics",
+  originalResearchDevelopment: "Original Research Development",
+};
 
-const getObjectives = (lesson) =>
-  Array.isArray(lesson.learningObjectives)
-    ? lesson.learningObjectives
-    : [];
+const formatStatus = (status = "draft") =>
+  String(status)
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-const getDuration = (lesson) => {
-  const duration = lesson.duration;
-
-  if (typeof duration === "number") {
-    return `${duration} minutes`;
+const renderContent = (value) => {
+  if (Array.isArray(value)) {
+    return (
+      <div className="lgm-rendered-content">
+        {value.map((item, index) => (
+          <div
+            key={index}
+            className="lgm-rendered-item"
+          >
+            {typeof item === "string" ? (
+              <AIResponseRenderer content={item} />
+            ) : item?.title ? (
+              <>
+                <strong>{item.title}</strong>
+                <AIResponseRenderer
+                  content={
+                    item.content ||
+                    item.description ||
+                    ""
+                  }
+                />
+              </>
+            ) : (
+              <AIResponseRenderer
+                content={
+                  item?.content ||
+                  item?.description ||
+                  JSON.stringify(item)
+                }
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    );
   }
 
-  return duration || "30–45 minutes";
+  if (
+    typeof value === "string" ||
+    (value && typeof value === "object")
+  ) {
+    return <AIResponseRenderer content={value} />;
+  }
+
+  return null;
 };
 
-const buildCourseGroups = () => {
-  const groups = new Map();
+const renderLessonContent = (lesson) => {
+  const content = lesson?.content || lesson || {};
 
-  lessonCatalogue.forEach((lesson) => {
-    if (!lesson.courseCode) return;
+  const excluded = [
+    "id",
+    "title",
+    "courseCode",
+    "courseTitle",
+    "course_code",
+    "course_title",
+    "discipline",
+    "academicLevel",
+    "academic_level",
+    "status",
+    "validation",
+    "validation_report",
+    "createdAt",
+    "updatedAt",
+    "created_at",
+    "updated_at",
+    "content",
+  ];
 
-    if (!groups.has(lesson.courseCode)) {
-      groups.set(lesson.courseCode, {
-        id: lesson.courseCode,
-        courseCode: lesson.courseCode,
-        title: lesson.courseTitle || lesson.courseCode,
-        discipline: lesson.discipline || "Life Sciences",
-        level: lesson.academicLevel || "Unspecified",
-        description:
-          lesson.courseDescription ||
-          `Explore the curriculum of ${lesson.courseTitle || lesson.courseCode}.`,
-        lessons: [],
-      });
-    }
+  return Object.entries(content)
+    .filter(([key, value]) =>
+      !excluded.includes(key) &&
+      (Array.isArray(value)
+        ? value.length > 0
+        : typeof value === "string"
+          ? Boolean(value.trim())
+          : value !== null && value !== undefined)
+    )
+    .map(([key, value]) => (
+      <section
+        className="lgm-content-section"
+        key={key}
+      >
+        <h3>
+          {sectionTitles[key] ||
+            key.replace(/([A-Z])/g, " $1")}
+        </h3>
 
-    groups.get(lesson.courseCode).lessons.push(lesson);
-  });
-
-  return Array.from(groups.values());
+        {renderContent(value)}
+      </section>
+    ));
 };
 
-const getSectionContent = (lesson) => {
-  const sections = [];
-
-  const add = (heading, items, formatter) => {
-    if (!Array.isArray(items) || !items.length) return;
-
-    sections.push({
-      heading,
-      items: items.map(formatter),
-    });
-  };
-
-  add("Detailed Explanation", lesson.detailedExplanation, (item) => ({
-    heading: item.heading || item.title || "Explanation",
-    text: item.content || item.explanation || item.text || "",
-  }));
-
-  add("Scientific Mechanisms", lesson.scientificMechanisms, (item) => ({
-    heading: item.heading || "Scientific Mechanism",
-    text: item.explanation || item.content || item.text || "",
-  }));
-
-  add("Equations and Formulas", lesson.equationsAndFormulas, (item) => ({
-    heading: item.name || "Formula",
-    text: [
-      item.formula,
-      item.example,
-      item.explanation,
-    ].filter(Boolean).join("\n"),
-  }));
-
-  add("Scientific Examples", lesson.scientificExamples, (item) => ({
-    heading: item.example || item.title || "Example",
-    text: item.explanation || item.description || "",
-  }));
-
-  add("Real-World Applications", lesson.realWorldApplications, (item) => ({
-    heading: "Application",
-    text: typeof item === "string"
-      ? item
-      : item.description || item.text || "",
-  }));
-
-  add("Diagrams and Illustrations", lesson.diagramsAndIllustrations, (item) => ({
-    heading: item.title || "Illustration",
-    text: item.description || item.explanation || "",
-  }));
-
-  add("Common Misconceptions", lesson.commonMisconceptions, (item) => ({
-    heading: item.misconception || "Misconception",
-    text: item.correction || item.explanation || "",
-  }));
-
-  add("Revision Questions", lesson.revisionQuestions, (item) => ({
-    heading: item.question || "Revision Question",
-    text: item.answer || "",
-  }));
-
-  add("Lesson Summary", lesson.lessonSummary, (item) => ({
-    heading: "Key Point",
-    text: typeof item === "string"
-      ? item
-      : item.text || item.content || "",
-  }));
-
-  add("References", lesson.references, (item) => ({
-    heading: "Reference",
-    text: typeof item === "string"
-      ? item
-      : item.title || item.reference || item.text || "",
-  }));
-
-  return sections;
-};
-
-export default function LearningCentre() {
+export default function LessonGenerationManager() {
+  const [activeTab, setActiveTab] = useState("curriculum");
   const [catalogueVersion, setCatalogueVersion] = useState(0);
+
   const [loading, setLoading] = useState(
     !LESSON_CATALOGUE_STATS.complete
   );
+
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [selectedDiscipline, setSelectedDiscipline] =
-    useState("All Disciplines");
-  const [selectedLevel, setSelectedLevel] =
-    useState("All Levels");
+  const [discipline, setDiscipline] = useState("All Disciplines");
+  const [level, setLevel] = useState("All Levels");
+  const [course, setCourse] = useState("All Courses");
+  const [page, setPage] = useState(1);
 
-  const [activePath, setActivePath] = useState(null);
-  const [activeLesson, setActiveLesson] = useState(0);
-  const [completedLessons, setCompletedLessons] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  const [draftsLoading, setDraftsLoading] = useState(false);
+  const [draftError, setDraftError] = useState("");
+
+  const [generating, setGenerating] = useState(false);
+  const [generationTopic, setGenerationTopic] = useState(null);
+  const [generationState, setGenerationState] = useState(null);
+  const [generationMessage, setGenerationMessage] = useState("");
+  const [generationError, setGenerationError] = useState("");
+
+  const [generatedLesson, setGeneratedLesson] = useState(null);
+  const [selectedDraft, setSelectedDraft] = useState(null);
+  const [selectedCurriculumLesson, setSelectedCurriculumLesson] = useState(null);
+  const [deletingDraft, setDeletingDraft] = useState(null);
 
   useEffect(() => {
+    let mounted = true;
+
     const refresh = () => {
+      if (!mounted) return;
+
       setCatalogueVersion((version) => version + 1);
       setLoading(LESSON_CATALOGUE_STATS.loading);
     };
@@ -182,18 +224,25 @@ export default function LearningCentre() {
 
     loadLessonCatalogue()
       .then(() => {
+        if (!mounted) return;
+
         setLoading(false);
         setError("");
         refresh();
       })
       .catch((loadError) => {
+        if (!mounted) return;
+
         setLoading(false);
         setError(
-          loadError.message || "Unable to load the curriculum."
+          loadError.message ||
+          "Curriculum loading failed."
         );
       });
 
     return () => {
+      mounted = false;
+
       window.removeEventListener(
         "bioverse:catalogue-updated",
         refresh
@@ -201,474 +250,1555 @@ export default function LearningCentre() {
     };
   }, []);
 
-  const learningPaths = useMemo(
-    () => buildCourseGroups(),
-    [catalogueVersion]
-  );
+  const refreshDrafts = async () => {
+    setDraftsLoading(true);
+    setDraftError("");
+
+    try {
+      const saved = await getLessonDrafts({
+        status: [
+          "draft",
+          "pending_review",
+          "approved",
+          "rejected",
+          "published",
+        ],
+        limit: 100,
+      });
+
+      setDrafts(Array.isArray(saved) ? saved : []);
+    } catch (loadError) {
+      setDraftError(
+        loadError.message ||
+        "Unable to load saved lessons."
+      );
+    } finally {
+      setDraftsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshDrafts();
+  }, []);
 
   const disciplines = useMemo(
     () => [
       "All Disciplines",
       ...new Set(
-        learningPaths.map((path) => path.discipline)
+        lessonCatalogue
+          .map((item) => item.discipline)
+          .filter(Boolean)
       ),
     ],
-    [learningPaths]
+    [catalogueVersion]
   );
 
   const levels = useMemo(
     () => [
       "All Levels",
       ...new Set(
-        learningPaths.map((path) => path.level)
+        lessonCatalogue
+          .map((item) => item.academicLevel)
+          .filter(Boolean)
       ),
     ],
-    [learningPaths]
+    [catalogueVersion]
   );
 
-  const filteredPaths = useMemo(() => {
+  const courses = useMemo(
+    () => [
+      "All Courses",
+      ...new Set(
+        lessonCatalogue
+          .map((item) => item.courseCode)
+          .filter(Boolean)
+      ),
+    ],
+    [catalogueVersion]
+  );
+
+  const filteredLessons = useMemo(() => {
     const term = normalize(search);
 
-    return learningPaths.filter((path) => {
-      const matchesDiscipline =
-        selectedDiscipline === "All Disciplines" ||
-        path.discipline === selectedDiscipline;
-
-      const matchesLevel =
-        selectedLevel === "All Levels" ||
-        path.level === selectedLevel;
-
+    return lessonCatalogue.filter((lesson) => {
       const matchesSearch =
         !term ||
-        normalize(path.title).includes(term) ||
-        normalize(path.courseCode).includes(term) ||
-        normalize(path.discipline).includes(term) ||
-        normalize(path.description).includes(term) ||
-        path.lessons.some((lesson) =>
-          normalize(lesson.title).includes(term)
-        );
+        normalize(lesson.title).includes(term) ||
+        normalize(lesson.courseCode).includes(term) ||
+        normalize(lesson.courseTitle).includes(term) ||
+        normalize(lesson.discipline).includes(term);
 
       return (
-        matchesDiscipline &&
-        matchesLevel &&
-        matchesSearch
+        matchesSearch &&
+        (discipline === "All Disciplines" ||
+          lesson.discipline === discipline) &&
+        (level === "All Levels" ||
+          lesson.academicLevel === level) &&
+        (course === "All Courses" ||
+          lesson.courseCode === course)
       );
     });
   }, [
-    learningPaths,
     search,
-    selectedDiscipline,
-    selectedLevel,
+    discipline,
+    level,
+    course,
+    catalogueVersion,
   ]);
 
-  const getProgress = (path) => {
-    if (!path.lessons.length) return 0;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredLessons.length / PAGE_SIZE)
+  );
 
-    const completed = path.lessons.filter((lesson) =>
-      completedLessons.includes(getLessonKey(lesson))
-    ).length;
+  const currentPage = Math.min(page, totalPages);
 
-    return Math.round(
-      (completed / path.lessons.length) * 100
+  const visibleLessons = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+
+    return filteredLessons.slice(
+      start,
+      start + PAGE_SIZE
     );
+  }, [filteredLessons, currentPage]);
+
+  const startGeneration = async (lesson) => {
+    if (generating || !lesson || lesson.isDetailed) {
+      return;
+    }
+
+    setGenerationTopic(lesson);
+    setGenerationState(GENERATION_STATES.PREPARING);
+    setGenerationMessage(
+      "Preparing your curriculum topic..."
+    );
+    setGenerationError("");
+    setGeneratedLesson(null);
+    setGenerating(true);
+
+    try {
+      const result = await generateCurriculumLesson({
+        blueprint: lesson,
+
+        onProgress: (progress) => {
+          setGenerationState(progress.state);
+          setGenerationMessage(progress.message);
+        },
+      });
+
+      if (
+        result.status === GENERATION_STATES.FAILED
+      ) {
+        setGenerationState(GENERATION_STATES.FAILED);
+        setGenerationError(
+          result.error ||
+          "Lesson generation failed."
+        );
+        setGenerationMessage(
+          "Generation unsuccessful."
+        );
+        return;
+      }
+
+      setGenerationState(GENERATION_STATES.COMPLETE);
+      setGenerationMessage(
+        "Your lesson has been generated and saved."
+      );
+
+      setGeneratedLesson(result.lesson);
+
+      await refreshDrafts();
+    } catch (generationFailure) {
+      setGenerationState(GENERATION_STATES.FAILED);
+      setGenerationError(
+        generationFailure.message ||
+        "An unexpected generation error occurred."
+      );
+      setGenerationMessage(
+        "Generation unsuccessful."
+      );
+    } finally {
+      setGenerating(false);
+    }
   };
 
-  const toggleComplete = (lesson) => {
-    const key = getLessonKey(lesson);
+  const closeGeneration = () => {
+    if (generating) return;
 
-    setCompletedLessons((previous) =>
-      previous.includes(key)
-        ? previous.filter((item) => item !== key)
-        : [...previous, key]
-    );
+    setGenerationTopic(null);
+    setGenerationState(null);
+    setGenerationMessage("");
+    setGenerationError("");
+    setGeneratedLesson(null);
   };
 
-  const openPath = (path) => {
-    setActivePath(path);
-    setActiveLesson(0);
+  const removeDraft = async (id) => {
+    if (!id || deletingDraft) return;
+
+    if (!window.confirm("Delete this lesson draft?")) {
+      return;
+    }
+
+    setDeletingDraft(id);
+
+    try {
+      await deleteLessonDraft(id);
+      await refreshDrafts();
+
+      if (selectedDraft?.id === id) {
+        setSelectedDraft(null);
+      }
+    } catch (deleteError) {
+      window.alert(
+        deleteError.message ||
+        "Unable to delete this lesson."
+      );
+    } finally {
+      setDeletingDraft(null);
+    }
   };
 
-  const currentLesson =
-    activePath?.lessons?.[activeLesson] || null;
+  const stats = [
+    {
+      label: "Courses",
+      value: LESSON_CATALOGUE_STATS.totalCourses,
+      icon: GraduationCap,
+    },
+    {
+      label: "Curriculum topics",
+      value: LESSON_CATALOGUE_STATS.totalLessons,
+      icon: BookOpen,
+    },
+    {
+      label: "Detailed lessons",
+      value: LESSON_CATALOGUE_STATS.detailedLessons,
+      icon: CheckCircle2,
+    },
+    {
+      label: "Awaiting generation",
+      value: LESSON_CATALOGUE_STATS.blueprintLessons,
+      icon: Sparkles,
+    },
+  ];
 
-  const isDetailed = Boolean(currentLesson?.isDetailed);
-
-  const lessonSections = currentLesson
-    ? getSectionContent(currentLesson)
-    : [];
-
-  if (loading && lessonCatalogue.length === 0) {
-    return (
-      <section className="learning-centre">
-        <div className="lc-loading">
-          <LoaderCircle size={34} className="lc-spinner" />
-          <h2>Preparing the Learning Centre</h2>
-          <p>
-            Loading curriculum disciplines and lesson topics.
-            Please wait a moment.
-          </p>
-          <strong>
-            {LESSON_CATALOGUE_STATS.loadedDisciplines} of{" "}
-            {LESSON_CATALOGUE_STATS.totalDisciplines} disciplines loaded
-          </strong>
-        </div>
-        <style>{`
-          .lc-loading {
-            min-height: 320px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 25px;
-            color: #557064;
-            background: #f5faf6;
-            border-radius: 16px;
-          }
-          .lc-loading h2 { margin: 15px 0 8px; color: #173b32; }
-          .lc-loading p { line-height: 1.7; font-size: 13px; }
-          .lc-loading strong { margin-top: 15px; color: #16835d; }
-          .lc-spinner { animation: lc-spin 1.2s linear infinite; color: #16835d; }
-          @keyframes lc-spin { to { transform: rotate(360deg); } }
-        `}</style>
-
-        {error && (
-          <button onClick={() => window.location.reload()}>
-            <RefreshCw size={15} /> Retry
-          </button>
-        )}
-      </section>
-    );
-  }
+  const progressSteps = [
+    {
+      state: GENERATION_STATES.PREPARING,
+      label: "Preparing curriculum topic",
+    },
+    {
+      state: GENERATION_STATES.GENERATING,
+      label: "Generating with Gemini AI",
+    },
+    {
+      state: GENERATION_STATES.VALIDATING,
+      label: "Validating academic content",
+    },
+    {
+      state: GENERATION_STATES.SAVING,
+      label: "Saving lesson to Supabase",
+    },
+    {
+      state: GENERATION_STATES.COMPLETE,
+      label: "Lesson successfully saved",
+    },
+  ];
 
   return (
-    <section className="learning-centre">
+    <div className="lesson-generation-manager">
       <style>{`
-        .learning-centre { color:#173b32; padding-bottom:40px; }
-        .lc-hero { padding:26px; border-radius:18px; background:linear-gradient(120deg,#e7f5ec,#f5faf6); border:1px solid #d9ecdf; margin-bottom:22px; }
-        .lc-eyebrow { color:#16835d; font-size:10px; font-weight:800; letter-spacing:1.3px; }
-        .lc-hero h1 { font-size:clamp(25px,4vw,35px); margin:12px 0; }
-        .lc-hero p { color:#647b6e; line-height:1.7; margin:0; }
-        .lc-stats { display:flex; gap:17px; flex-wrap:wrap; margin-top:20px; }
-        .lc-stat { display:flex; align-items:center; gap:7px; color:#16835d; font-size:11px; font-weight:700; }
-        .lc-toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
-        .lc-search { flex:1; min-width:190px; display:flex; align-items:center; gap:9px; background:white; border:1px solid #dce8e1; border-radius:10px; padding:11px 13px; }
-        .lc-search input { width:100%; border:0; outline:0; background:transparent; color:#173b32; }
-        .lc-select { min-width:140px; max-width:100%; border:1px solid #dce8e1; border-radius:10px; padding:11px; background:white; color:#48665a; }
-        .lc-heading { display:flex; justify-content:space-between; gap:10px; margin:22px 0 14px; }
-        .lc-heading h2 { font-size:17px; margin:0; }
-        .lc-heading span { font-size:11px; color:#82948a; }
-        .lc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
-        .lc-card { background:white; border:1px solid #e1ebe5; border-radius:15px; padding:18px; }
-        .lc-card-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#e9f5ed; color:#16835d; }
-        .lc-card h3 { font-size:15px; margin:14px 0 7px; }
-        .lc-card p { color:#74877d; font-size:11px; line-height:1.7; min-height:38px; }
-        .lc-tags { display:flex; flex-wrap:wrap; gap:6px; margin:13px 0; }
-        .lc-tag { padding:5px 8px; background:#f0f6f2; color:#557467; border-radius:18px; font-size:9px; font-weight:700; }
-        .lc-progress-track { height:6px; background:#edf3ef; border-radius:10px; overflow:hidden; margin:12px 0 6px; }
-        .lc-progress-fill { height:100%; background:#1b9668; }
-        .lc-progress-label { display:flex; justify-content:space-between; color:#82948a; font-size:9px; }
-        .lc-open { width:100%; display:flex; justify-content:center; align-items:center; gap:7px; border:0; border-radius:9px; background:#16835d; color:white; padding:11px; margin-top:15px; font-size:11px; font-weight:800; cursor:pointer; }
-        .lc-empty { padding:35px 15px; text-align:center; border:1px dashed #d2e1d7; border-radius:14px; color:#82948a; }
-        .lc-overlay { position:fixed; inset:0; z-index:1000; background:rgba(10,30,22,.6); display:grid; place-items:center; padding:12px; }
-        .lc-panel { width:min(100%,850px); max-height:90vh; overflow-y:auto; background:white; border-radius:17px; padding:22px; position:relative; }
-        .lc-close { position:absolute; top:14px; right:14px; border:0; background:#edf5ef; width:34px; height:34px; border-radius:50%; cursor:pointer; }
-        .lc-panel h2 { font-size:21px; margin:12px 40px 8px 0; }
-        .lc-panel-intro { color:#74877d; font-size:12px; line-height:1.7; }
-        .lc-lesson-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:18px; margin-top:20px; }
-        .lc-lesson-list { border-right:1px solid #edf2ee; padding-right:10px; max-height:60vh; overflow:auto; }
-        .lc-lesson-item { display:flex; gap:8px; align-items:flex-start; width:100%; text-align:left; padding:10px 8px; border:0; background:transparent; border-radius:8px; color:#60786c; font-size:10px; line-height:1.5; cursor:pointer; }
-        .lc-lesson-item.active { background:#eaf5ed; color:#16835d; font-weight:800; }
-        .lc-lesson-content h3 { font-size:18px; margin:10px 0 14px; }
-        .lc-content-block { margin-bottom:17px; }
-        .lc-content-block h4 { font-size:12px; margin:0 0 7px; color:#16835d; }
-        .lc-content-block p { color:#60786c; font-size:12px; line-height:1.8; white-space:pre-line; }
-        .lc-objectives,.lc-blueprint { background:#f2f8f4; border-radius:11px; padding:14px; margin:16px 0; }
-        .lc-objective { display:flex; gap:8px; margin:8px 0; color:#557064; font-size:11px; }
-        .lc-blueprint { border:1px dashed #c8dfd0; }
-        .lc-actions { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:22px; padding-top:15px; border-top:1px solid #edf2ee; }
-        .lc-action { display:flex; align-items:center; gap:6px; border:1px solid #dce8e1; border-radius:8px; padding:9px 11px; background:white; color:#557064; font-size:10px; cursor:pointer; }
-        .lc-action.primary { background:#16835d; color:white; border-color:#16835d; }
-        .lc-action:disabled { opacity:.4; }
-        @media(max-width:650px) { .lc-grid { grid-template-columns:1fr; } .lc-lesson-layout { grid-template-columns:1fr; } .lc-lesson-list { display:flex; overflow-x:auto; border:0; border-bottom:1px solid #edf2ee; padding:0 0 10px; max-height:none; } .lc-lesson-item { min-width:145px; } }
+        .lesson-generation-manager {
+          color:#173b32;
+          padding:8px 0 40px;
+        }
+
+        .lgm-hero {
+          padding:23px;
+          margin-bottom:18px;
+          color:white;
+          background:linear-gradient(135deg,#105c43,#16835d);
+          border-radius:15px;
+        }
+
+        .lgm-hero h1 {
+          margin:12px 0;
+          font-size:clamp(22px,4vw,30px);
+        }
+
+        .lgm-hero p {
+          font-size:12px;
+          line-height:1.8;
+        }
+
+        .lgm-eyebrow {
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:1.3px;
+        }
+
+        .lgm-stats {
+          display:grid;
+          grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:9px;
+          margin-bottom:18px;
+        }
+
+        .lgm-stat {
+          display:flex;
+          align-items:center;
+          gap:10px;
+          padding:12px;
+          background:white;
+          border:1px solid #e1ebe5;
+          border-radius:11px;
+        }
+
+        .lgm-stat-icon {
+          display:grid;
+          place-items:center;
+          width:35px;
+          height:35px;
+          flex-shrink:0;
+          color:#16835d;
+          background:#eaf5ed;
+          border-radius:9px;
+        }
+
+        .lgm-stat span {
+          display:block;
+          color:#82948a;
+          font-size:9px;
+        }
+
+        .lgm-stat strong {
+          display:block;
+          margin-top:4px;
+          font-size:17px;
+        }
+
+        .lgm-tabs {
+          display:flex;
+          flex-wrap:wrap;
+          gap:7px;
+          margin-bottom:17px;
+        }
+
+        .lgm-tab {
+          display:flex;
+          align-items:center;
+          gap:6px;
+          padding:9px 11px;
+          color:#71867a;
+          background:white;
+          border:1px solid #e1ebe5;
+          border-radius:9px;
+          font-size:10px;
+          font-weight:700;
+          cursor:pointer;
+        }
+
+        .lgm-tab.active {
+          color:white;
+          background:#16835d;
+          border-color:#16835d;
+        }
+
+        .lgm-filters {
+          display:flex;
+          flex-wrap:wrap;
+          gap:8px;
+          margin-bottom:16px;
+        }
+
+        .lgm-search {
+          display:flex;
+          align-items:center;
+          gap:8px;
+          flex:1;
+          min-width:170px;
+          padding:10px;
+          background:white;
+          border:1px solid #dce8e1;
+          border-radius:9px;
+        }
+
+        .lgm-search input {
+          width:100%;
+          min-width:0;
+          border:0;
+          outline:0;
+          background:transparent;
+          font-size:11px;
+        }
+
+        .lgm-filters select {
+          max-width:100%;
+          padding:9px;
+          background:white;
+          border:1px solid #dce8e1;
+          border-radius:9px;
+          font-size:10px;
+        }
+
+        .lgm-section-heading {
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+          margin:18px 0 11px;
+        }
+
+        .lgm-section-heading h2 {
+          font-size:15px;
+          margin:0;
+        }
+
+        .lgm-section-heading span {
+          color:#82948a;
+          font-size:10px;
+        }
+
+        .lgm-list {
+          display:grid;
+          gap:9px;
+        }
+
+        .lgm-item {
+          display:flex;
+          align-items:center;
+          gap:11px;
+          width:100%;
+          padding:12px;
+          text-align:left;
+          color:inherit;
+          background:white;
+          border:1px solid #e1ebe5;
+          border-radius:11px;
+        }
+
+        .lgm-item.topic-ready {
+          cursor:pointer;
+          transition:border-color .2s,transform .2s;
+        }
+
+        .lgm-item.topic-ready:hover {
+          border-color:#16835d;
+          transform:translateY(-1px);
+        }
+
+        .lgm-item.topic-disabled {
+          opacity:.75;
+          cursor:default;
+        }
+
+        .lgm-item-icon {
+          display:grid;
+          place-items:center;
+          width:38px;
+          height:38px;
+          flex-shrink:0;
+          color:#16835d;
+          background:#eaf5ed;
+          border-radius:9px;
+        }
+
+        .lgm-item-info {
+          flex:1;
+          min-width:0;
+        }
+
+        .lgm-item-info h3 {
+          font-size:11px;
+          line-height:1.5;
+          margin:0;
+        }
+
+        .lgm-item-info p {
+          margin-top:4px;
+          color:#82948a;
+          font-size:9px;
+          line-height:1.6;
+        }
+
+        .lgm-badges {
+          display:flex;
+          flex-wrap:wrap;
+          gap:5px;
+          margin-top:6px;
+        }
+
+        .lgm-badge {
+          padding:4px 6px;
+          color:#557064;
+          background:#f0f6f2;
+          border-radius:20px;
+          font-size:8px;
+        }
+
+        .lgm-badge.complete {
+          color:#16835d;
+          background:#e7f5ec;
+        }
+
+        .lgm-action {
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          gap:5px;
+          padding:9px 11px;
+          color:white;
+          background:#16835d;
+          border:0;
+          border-radius:8px;
+          font-size:9px;
+          font-weight:700;
+          cursor:pointer;
+          flex-shrink:0;
+        }
+
+        .lgm-action.secondary {
+          color:#16835d;
+          background:#eaf5ed;
+        }
+
+        .lgm-action:disabled {
+          opacity:.5;
+          cursor:not-allowed;
+        }
+
+        .lgm-pagination {
+          display:flex;
+          justify-content:center;
+          align-items:center;
+          gap:13px;
+          padding:17px 0;
+          font-size:10px;
+        }
+
+        .lgm-pagination button {
+          display:flex;
+          align-items:center;
+          gap:5px;
+          padding:8px 10px;
+          color:#16835d;
+          background:white;
+          border:1px solid #dce8e1;
+          border-radius:8px;
+          font-size:10px;
+          cursor:pointer;
+        }
+
+        .lgm-pagination button:disabled {
+          opacity:.35;
+        }
+
+        .lgm-empty {
+          padding:30px 14px;
+          text-align:center;
+          color:#82948a;
+          background:white;
+          border:1px dashed #d2e1d7;
+          border-radius:12px;
+        }
+
+        .lgm-empty p {
+          font-size:11px;
+          line-height:1.7;
+          margin-top:9px;
+        }
+
+        .lgm-overlay {
+          position:fixed;
+          inset:0;
+          z-index:1200;
+          display:grid;
+          place-items:center;
+          padding:12px;
+          background:rgba(10,30,22,.72);
+        }
+
+        .lgm-modal {
+          width:min(100%,850px);
+          max-height:92vh;
+          overflow-y:auto;
+          padding:20px;
+          background:white;
+          border-radius:15px;
+          color:#173b32;
+        }
+
+        .lgm-modal-header {
+          display:flex;
+          justify-content:space-between;
+          align-items:flex-start;
+          gap:12px;
+          margin-bottom:17px;
+        }
+
+        .lgm-modal-header h2 {
+          margin:0 0 7px;
+          font-size:18px;
+        }
+
+        .lgm-modal-header p {
+          color:#82948a;
+          font-size:10px;
+          line-height:1.7;
+        }
+
+        .lgm-close {
+          display:grid;
+          place-items:center;
+          width:34px;
+          height:34px;
+          flex-shrink:0;
+          color:#557064;          background:#edf5ef;
+          border:0;
+          border-radius:50%;
+          cursor:pointer;
+        }
+
+        .lgm-progress {
+          display:grid;
+          gap:12px;
+          padding:17px;
+          margin:16px 0;
+          background:#f5faf6;
+          border:1px solid #e1ebe5;
+          border-radius:12px;
+        }
+
+        .lgm-progress-row {
+          display:flex;
+          align-items:center;
+          gap:10px;
+          color:#82948a;
+          font-size:11px;
+        }
+
+        .lgm-progress-row.done {
+          color:#16835d;
+          font-weight:700;
+        }
+
+        .lgm-progress-row.current {
+          color:#173b32;
+          font-weight:800;
+        }
+
+        .lgm-progress-icon {
+          display:grid;
+          place-items:center;
+          width:25px;
+          height:25px;
+          flex-shrink:0;
+          background:#e8f0ea;
+          border-radius:50%;
+        }
+
+        .lgm-notice {
+          padding:13px;
+          margin:13px 0;
+          color:#557064;
+          background:#f1f8f2;
+          border:1px solid #dcebe0;
+          border-radius:10px;
+          font-size:11px;
+          line-height:1.7;
+        }
+
+        .lgm-error {
+          padding:13px;
+          margin:13px 0;
+          color:#a33d3d;
+          background:#fff0f0;
+          border:1px solid #f2d1d1;
+          border-radius:10px;
+          font-size:11px;
+          line-height:1.7;
+        }
+
+        .lgm-content {
+          display:grid;
+          gap:13px;
+          margin-top:17px;
+        }
+
+        .lgm-content-section {
+          padding:14px;
+          background:#f7faf8;
+          border:1px solid #e1ebe5;
+          border-radius:10px;
+        }
+
+        .lgm-content-section h3 {
+          margin-bottom:9px;
+          color:#16835d;
+          font-size:13px;
+        }
+
+        .lgm-content-section p,
+        .lgm-content-section li {
+          color:#52695d;
+          font-size:11px;
+          line-height:1.8;
+        }
+
+        .lgm-content-section ul {
+          padding-left:19px;
+        }
+
+        .lgm-content-section pre {
+          overflow-x:auto;
+          white-space:pre-wrap;
+          color:#52695d;
+          font-size:10px;
+        }
+
+        .lgm-status {
+          display:inline-flex;
+          align-items:center;
+          gap:6px;
+          padding:6px 9px;
+          color:#946b23;
+          background:#fff7e8;
+          border-radius:20px;
+          font-size:9px;
+          font-weight:800;
+        }
+
+        .lgm-draft-card {
+          display:flex;
+          align-items:center;
+          gap:12px;
+          padding:13px;
+          background:white;
+          border:1px solid #e1ebe5;
+          border-radius:11px;
+        }
+
+        .lgm-draft-info {
+          flex:1;
+          min-width:0;
+        }
+
+        .lgm-draft-info h3 {
+          margin:0;
+          font-size:12px;
+          line-height:1.5;
+        }
+
+        .lgm-draft-info p {
+          margin-top:5px;
+          color:#82948a;
+          font-size:10px;
+          line-height:1.6;
+        }
+
+        .lgm-draft-actions {
+          display:flex;
+          flex-wrap:wrap;
+          gap:6px;
+        }
+
+        @media(max-width:600px) {
+          .lgm-item {
+            align-items:flex-start;
+          }
+
+          .lgm-item-info {
+            min-width:0;
+          }
+
+          .lgm-item .lgm-action {
+            font-size:8px;
+            padding:8px;
+          }
+
+          .lgm-draft-card {
+            align-items:flex-start;
+            flex-wrap:wrap;
+          }
+
+          .lgm-draft-actions {
+            width:100%;
+            padding-left:49px;
+          }
+        }
       `}</style>
 
-      <div className="lc-hero">
-        <div className="lc-eyebrow">BIOVERSE ACADEMIC LEARNING SYSTEM</div>
-        <h1>Learning Centre</h1>
+      <header className="lgm-hero">
+        <div className="lgm-eyebrow">
+          BIOVERSE ACADEMIC CONTENT SYSTEM
+        </div>
+
+        <h1>Lesson Generation Manager</h1>
+
         <p>
-          Explore structured university-level courses across
-          the Life Sciences. Study curriculum-based lessons
-          and track your learning progress.
+          Select any curriculum topic to generate a complete
+          academic lesson using BIOVERSE AI. Generated lessons
+          are saved as drafts and undergo academic review
+          before publication.
         </p>
+      </header>
 
-        <div className="lc-stats">
-          <span className="lc-stat"><BookOpen size={15} />{LESSON_CATALOGUE_STATS.totalCourses} Courses</span>
-          <span className="lc-stat"><Layers size={15} />{LESSON_CATALOGUE_STATS.totalLessons} Lessons</span>
-          <span className="lc-stat"><GraduationCap size={15} />{disciplines.length - 1} Disciplines</span>
-          <span className="lc-stat"><Target size={15} />{completedLessons.length} Completed</span>
-        </div>
+      <div className="lgm-stats">
+        {stats.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <article
+              className="lgm-stat"
+              key={item.label}
+            >
+              <div className="lgm-stat-icon">
+                <Icon size={18} />
+              </div>
+
+              <div>
+                <span>{item.label}</span>
+                <strong>{item.value}</strong>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
-      <div className="lc-toolbar">
-        <label className="lc-search">
-          <Search size={17} />
-          <input
-            type="search"
-            placeholder="Search courses, topics or course codes..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-
-        <select
-          className="lc-select"
-          value={selectedDiscipline}
-          onChange={(event) => setSelectedDiscipline(event.target.value)}
-        >
-          {disciplines.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          className="lc-select"
-          value={selectedLevel}
-          onChange={(event) => setSelectedLevel(event.target.value)}
-        >
-          {levels.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="lc-heading">
-        <h2>Available Courses</h2>
-        <span>{filteredPaths.length} courses available</span>
-      </div>
-
-      {filteredPaths.length ? (
-        <div className="lc-grid">
-          {filteredPaths.map((path) => {
-            const progress = getProgress(path);
-            const detailedCount = path.lessons.filter(
-              (lesson) => lesson.isDetailed
-            ).length;
-
-            return (
-              <article className="lc-card" key={path.id}>
-                <div className="lc-card-icon">
-                  <BookMarked size={21} />
-                </div>
-
-                <div className="lc-tags">
-                  <span className="lc-tag">{path.courseCode}</span>
-                  <span className="lc-tag">{path.level}</span>
-                  <span className="lc-tag">{path.discipline}</span>
-                </div>
-
-                <h3>{path.title}</h3>
-                <p>{path.description}</p>
-
-                <div className="lc-stat">
-                  <Sparkles size={13} />
-                  {detailedCount} detailed lessons
-                </div>
-
-                <div className="lc-progress-track">
-                  <div
-                    className="lc-progress-fill"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-
-                <div className="lc-progress-label">
-                  <span>{progress}% completed</span>
-                  <span>{path.lessons.length} lessons</span>
-                </div>
-
-                <button
-                  className="lc-open"
-                  onClick={() => openPath(path)}
-                >
-                  <PlayCircle size={15} />
-                  Explore Course
-                  <ChevronRight size={14} />
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="lc-empty">
-          <Search size={28} />
-          <h3>No courses found</h3>
-          <p>Try changing your search or academic filters.</p>
+      {loading && (
+        <div className="lgm-empty">
+          <LoaderCircle size={23} />
+          <p>
+            Loading curriculum:{" "}
+            {LESSON_CATALOGUE_STATS.loadedDisciplines} of{" "}
+            {LESSON_CATALOGUE_STATS.totalDisciplines} disciplines.
+          </p>
         </div>
       )}
 
-      {activePath && (
-        <div
-          className="lc-overlay"
-          onClick={() => setActivePath(null)}
-        >
-          <div
-            className="lc-panel"
-            onClick={(event) => event.stopPropagation()}
+      {error && (
+        <div className="lgm-error">
+          <p>{error}</p>
+
+          <button
+            className="lgm-action"
+            onClick={() => {
+              setError("");
+              setLoading(true);
+
+              loadLessonCatalogue()
+                .then(() => {
+                  setLoading(false);
+                  setCatalogueVersion((version) => version + 1);
+                })
+                .catch((loadError) => {
+                  setLoading(false);
+                  setError(loadError.message);
+                });
+            }}
           >
-            <button
-              className="lc-close"
-              onClick={() => setActivePath(null)}
+            <RefreshCw size={13} />
+            Retry loading
+          </button>
+        </div>
+      )}
+
+      <nav className="lgm-tabs">
+        <button
+          className={`lgm-tab ${
+            activeTab === "curriculum" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("curriculum")}
+        >
+          <BookOpen size={13} />
+          Curriculum
+        </button>
+
+        <button
+          className={`lgm-tab ${
+            activeTab === "queue" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("queue")}
+        >
+          <ListChecks size={13} />
+          Generation Queue
+        </button>
+
+        <button
+          className={`lgm-tab ${
+            activeTab === "drafts" ? "active" : ""
+          }`}
+          onClick={() => {
+            refreshDrafts();
+            setActiveTab("drafts");
+          }}
+        >
+          <FileText size={13} />
+          Saved Lessons ({drafts.length})
+        </button>
+
+        <button
+          className={`lgm-tab ${
+            activeTab === "audit" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("audit")}
+        >
+          <ClipboardList size={13} />
+          Overview
+        </button>
+      </nav>
+
+      {activeTab === "curriculum" && (
+        <>
+          <div className="lgm-filters">
+            <label className="lgm-search">
+              <Search size={15} />
+
+              <input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search curriculum..."
+              />
+            </label>
+
+            <select
+              value={discipline}
+              onChange={(event) => {
+                setDiscipline(event.target.value);
+                setPage(1);
+              }}
             >
-              <X size={18} />
-            </button>
+              {disciplines.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
 
-            <div className="lc-eyebrow">
-              {activePath.courseCode} · {activePath.level}
-            </div>
+            <select
+              value={level}
+              onChange={(event) => {
+                setLevel(event.target.value);
+                setPage(1);
+              }}
+            >
+              {levels.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
 
-            <h2>{activePath.title}</h2>
-            <p className="lc-panel-intro">
-              {activePath.description}
-            </p>
+            <select
+              value={course}
+              onChange={(event) => {
+                setCourse(event.target.value);
+                setPage(1);
+              }}
+            >
+              {courses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </div>
 
-            <div className="lc-lesson-layout">
-              <aside className="lc-lesson-list">
-                {activePath.lessons.map((lesson, index) => (
+          <div className="lgm-section-heading">
+            <h2>Curriculum Topics</h2>
+            <span>
+              {filteredLessons.length} topics found
+            </span>
+          </div>
+
+          <div className="lgm-notice">
+            <Sparkles
+              size={14}
+              style={{
+                display: "inline",
+                verticalAlign: "middle",
+                marginRight: 6,
+              }}
+            />
+            Tap any topic marked "Ready to generate" to
+            start AI lesson generation immediately. Existing
+            detailed lessons are available for preview.
+          </div>
+
+          <div className="lgm-list">
+            {visibleLessons.length > 0 ? (
+              visibleLessons.map((lesson) => {
+                const isDetailed = Boolean(lesson.isDetailed);
+
+                return (
                   <button
-                    key={getLessonKey(lesson)}
-                    className={`lc-lesson-item ${
-                      activeLesson === index ? "active" : ""
+                    type="button"
+                    className={`lgm-item ${
+                      isDetailed
+                        ? "topic-disabled"
+                        : "topic-ready"
                     }`}
-                    onClick={() => setActiveLesson(index)}
+                    key={lesson.id}
+                    onClick={() => {
+                      if (generating) return;
+
+                      if (isDetailed) {
+                        setSelectedCurriculumLesson(lesson);
+                        return;
+                      }
+
+                      startGeneration(lesson);
+                    }}
+                    disabled={generating}
                   >
-                    {completedLessons.includes(getLessonKey(lesson))
-                      ? <CheckCircle2 size={14} />
-                      : <Circle size={14} />}
-
-                    <span>
-                      {index + 1}. {lesson.title}
-                    </span>
-                  </button>
-                ))}
-              </aside>
-
-              <div className="lc-lesson-content">
-                {currentLesson && (
-                  <>
-                    <div className="lc-eyebrow">
-                      LESSON {activeLesson + 1} OF {activePath.lessons.length}
+                    <div className="lgm-item-icon">
+                      {isDetailed ? (
+                        <CheckCircle2 size={18} />
+                      ) : (
+                        <Microscope size={18} />
+                      )}
                     </div>
 
-                    <h3>{currentLesson.title}</h3>
+                    <div className="lgm-item-info">
+                      <h3>{lesson.title}</h3>
 
-                    <div className="lc-stat">
-                      <Clock size={13} />
-                      {getDuration(currentLesson)}
-                    </div>
+                      <p>
+                        {lesson.courseCode} · {lesson.courseTitle}
+                        <br />
+                        {lesson.discipline} · {lesson.academicLevel}
+                        <br />
+                        Module: {lesson.moduleTitle}
+                      </p>
 
-                    {getObjectives(currentLesson).length > 0 && (
-                      <div className="lc-objectives">
-                        <h4>Learning Objectives</h4>
+                      <div className="lgm-badges">
+                        <span
+                          className={`lgm-badge ${
+                            isDetailed ? "complete" : ""
+                          }`}
+                        >
+                          {isDetailed
+                            ? "Detailed lesson available"
+                            : "Ready to generate"}
+                        </span>
 
-                        {getObjectives(currentLesson).map(
-                          (objective, index) => (
-                            <div className="lc-objective" key={index}>
-                              <CheckCircle2 size={14} />
-                              <span>{objective}</span>
-                            </div>
-                          )
+                        {lesson.duration && (
+                          <span className="lgm-badge">
+                            {lesson.duration}
+                          </span>
                         )}
                       </div>
-                    )}
+                    </div>
 
                     {isDetailed ? (
-                      lessonSections.map((section, index) => (
-                        <section key={index}>
-                          <h3>{section.heading}</h3>
-
-                          {section.items.map((item, itemIndex) => (
-                            <div
-                              className="lc-content-block"
-                              key={itemIndex}
-                            >
-                              <h4>{item.heading}</h4>
-                              <p>{item.text}</p>
-                            </div>
-                          ))}
-                        </section>
-                      ))
+                      <span className="lgm-action secondary">
+                        <Eye size={12} />
+                        View
+                      </span>
                     ) : (
-                      <div className="lc-blueprint">
-                        <FileText size={22} />
-                        <h4>Lesson Blueprint</h4>
-                        <p>
-                          This topic is part of the BIOVERSE curriculum.
-                          Its lesson structure has been prepared, but the
-                          full teaching content has not yet been generated.
-                        </p>
-
-                        {currentLesson.description && (
-                          <p>
-                            <strong>Curriculum description:</strong>
-                            <br />
-                            {currentLesson.description}
-                          </p>
-                        )}
-
-                        <span className="lc-stat">
-                          <Sparkles size={13} />
-                          Awaiting full lesson generation
-                        </span>
-                      </div>
+                      <span className="lgm-action">
+                        <Sparkles size={12} />
+                        Generate
+                      </span>
                     )}
+                  </button>
+                );
+              })
+            ) : (
+              <div className="lgm-empty">
+                <Search size={25} />
+                <p>
+                  No curriculum topics match your search.
+                </p>
+              </div>
+            )}
+          </div>
 
-                    <div className="lc-actions">
-                      <button
-                        className="lc-action"
-                        disabled={activeLesson === 0}
-                        onClick={() =>
-                          setActiveLesson((value) => value - 1)
-                        }
-                      >
-                        <ChevronLeft size={14} />
-                        Previous
-                      </button>
+          {totalPages > 1 && (
+            <div className="lgm-pagination">
+              <button
+                disabled={currentPage <= 1}
+                onClick={() =>
+                  setPage((value) => Math.max(1, value - 1))
+                }
+              >
+                <ChevronLeft size={13} />
+                Previous
+              </button>
 
-                      {isDetailed && (
-                        <button
-                          className="lc-action primary"
-                          onClick={() => toggleComplete(currentLesson)}
-                        >
-                          <CheckCircle2 size={14} />
-                          {completedLessons.includes(
-                            getLessonKey(currentLesson)
-                          )
-                            ? "Mark incomplete"
-                            : "Mark completed"}
-                        </button>
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <button
+                disabled={currentPage >= totalPages}
+                onClick={() =>
+                  setPage((value) =>
+                    Math.min(totalPages, value + 1)
+                  )
+                }
+              >
+                Next
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {activeTab === "queue" && (
+        <Suspense
+          fallback={
+            <div className="lgm-empty">
+              <LoaderCircle size={22} />
+              <p>Loading generation queue...</p>
+            </div>
+          }
+        >
+          <LessonGenerationQueue />
+        </Suspense>
+      )}
+      {activeTab === "drafts" && (
+        <section>
+          <div className="lgm-section-heading">
+            <h2>Saved Generated Lessons</h2>
+
+            <button
+              className="lgm-action secondary"
+              onClick={refreshDrafts}
+              disabled={draftsLoading}
+            >
+              <RefreshCw size={12} />
+              Refresh
+            </button>
+          </div>
+
+          <div className="lgm-notice">
+            Generated lessons are saved in Supabase.
+            They remain drafts or pending review until an
+            authorised academic reviewer approves them.
+            Only approved lessons can be published.
+          </div>
+
+          {draftsLoading && (
+            <div className="lgm-empty">
+              <LoaderCircle size={22} />
+              <p>Loading saved lessons...</p>
+            </div>
+          )}
+
+          {draftError && (
+            <div className="lgm-error">
+              <AlertCircle
+                size={15}
+                style={{
+                  display: "inline",
+                  marginRight: 6,
+                }}
+              />
+              {draftError}
+            </div>
+          )}
+
+          {!draftsLoading && drafts.length === 0 && !draftError && (
+            <div className="lgm-empty">
+              <FileText size={26} />
+              <p>
+                No generated lessons are available yet.
+                Generate a curriculum topic to get started.
+              </p>
+            </div>
+          )}
+
+          <div className="lgm-list">
+            {drafts.map((draft) => (
+              <article
+                className="lgm-draft-card"
+                key={draft.id}
+              >
+                <div className="lgm-item-icon">
+                  <BookOpen size={18} />
+                </div>
+
+                <div className="lgm-draft-info">
+                  <h3>{draft.title}</h3>
+
+                  <p>
+                    {draft.courseCode} · {draft.courseTitle}
+                    <br />
+                    {draft.discipline} · {draft.academicLevel}
+                    <br />
+                    Status: {formatStatus(draft.status)}
+                  </p>
+
+                  <span className="lgm-status">
+                    <Clock size={11} />
+                    {formatStatus(draft.status)}
+                  </span>
+                </div>
+
+                <div className="lgm-draft-actions">
+                  <button
+                    className="lgm-action secondary"
+                    onClick={() => setSelectedDraft(draft)}
+                  >
+                    <Eye size={12} />
+                    Preview
+                  </button>
+
+                  {draft.status === "draft" && (
+                    <button
+                      className="lgm-action"
+                      onClick={() => removeDraft(draft.id)}
+                      disabled={deletingDraft === draft.id}
+                    >
+                      {deletingDraft === draft.id ? (
+                        <LoaderCircle size={12} />
+                      ) : (
+                        <Trash2 size={12} />
                       )}
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
-                      <button
-                        className="lc-action"
-                        disabled={
-                          activeLesson === activePath.lessons.length - 1
-                        }
-                        onClick={() =>
-                          setActiveLesson((value) => value + 1)
-                        }
-                      >
-                        Next
-                        <ChevronRight size={14} />
-                      </button>
-                    </div>
-                  </>
-                )}
+      {activeTab === "audit" && (
+        <section>
+          <div className="lgm-section-heading">
+            <h2>Generation Overview</h2>
+          </div>
+
+          <div className="lgm-notice">
+            This overview summarises the curriculum catalogue
+            and saved lesson records currently available to
+            your signed-in account.
+          </div>
+
+          <div className="lgm-stats">
+            <article className="lgm-stat">
+              <div className="lgm-stat-icon">
+                <BookOpen size={18} />
+              </div>
+              <div>
+                <span>Total curriculum topics</span>
+                <strong>{LESSON_CATALOGUE_STATS.totalLessons}</strong>
+              </div>
+            </article>
+
+            <article className="lgm-stat">
+              <div className="lgm-stat-icon">
+                <CheckCircle2 size={18} />
+              </div>
+              <div>
+                <span>Existing detailed lessons</span>
+                <strong>{LESSON_CATALOGUE_STATS.detailedLessons}</strong>
+              </div>
+            </article>
+
+            <article className="lgm-stat">
+              <div className="lgm-stat-icon">
+                <Sparkles size={18} />
+              </div>
+              <div>
+                <span>Topics awaiting generation</span>
+                <strong>{LESSON_CATALOGUE_STATS.blueprintLessons}</strong>
+              </div>
+            </article>
+
+            <article className="lgm-stat">
+              <div className="lgm-stat-icon">
+                <FileText size={18} />
+              </div>
+              <div>
+                <span>Saved lessons visible</span>
+                <strong>{drafts.length}</strong>
+              </div>
+            </article>
+          </div>
+
+          <div className="lgm-section-heading">
+            <h2>Saved Lesson Status</h2>
+          </div>
+
+          {[
+            "draft",
+            "pending_review",
+            "approved",
+            "rejected",
+            "published",
+          ].map((status) => (
+            <div
+              className="lgm-draft-card"
+              key={status}
+              style={{ marginBottom: 8 }}
+            >
+              <div className="lgm-item-icon">
+                <ClipboardList size={17} />
+              </div>
+
+              <div className="lgm-draft-info">
+                <h3>{formatStatus(status)}</h3>
+                <p>
+                  {drafts.filter(
+                    (draft) => draft.status === status
+                  ).length}{" "}
+                  visible lesson(s)
+                </p>
               </div>
             </div>
-          </div>
+          ))}
+        </section>
+      )}
+
+      {generationTopic && (
+        <div className="lgm-overlay">
+          <section
+            className="lgm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lgm-generation-title"
+          >
+            <div className="lgm-modal-header">
+              <div>
+                <h2 id="lgm-generation-title">
+                  {generatedLesson
+                    ? "Lesson Generated Successfully"
+                    : generationState === GENERATION_STATES.FAILED
+                      ? "Generation Failed"
+                      : "Generating Academic Lesson"}
+                </h2>
+
+                <p>
+                  {generationTopic.title}
+                  <br />
+                  {generationTopic.courseCode} ·{" "}
+                  {generationTopic.academicLevel}
+                </p>
+              </div>
+
+              <button
+                className="lgm-close"
+                onClick={closeGeneration}
+                disabled={generating}
+                aria-label="Close generation window"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            {generating && (
+              <div className="lgm-progress">
+                {progressSteps.map((step, index) => {
+                  const currentIndex = progressSteps.findIndex(
+                    (item) => item.state === generationState
+                  );
+
+                  const isDone =
+                    currentIndex > index ||
+                    generationState === GENERATION_STATES.COMPLETE;
+
+                  const isCurrent =
+                    step.state === generationState;
+
+                  return (
+                    <div
+                      className={`lgm-progress-row ${
+                        isDone ? "done" : ""
+                      } ${isCurrent ? "current" : ""}`}
+                      key={step.state}
+                    >
+                      <div className="lgm-progress-icon">
+                        {isDone ? (
+                          <Check size={14} />
+                        ) : isCurrent ? (
+                          <LoaderCircle
+                            size={14}
+                            className="lgm-spin"
+                          />
+                        ) : (
+                          <span>{index + 1}</span>
+                        )}
+                      </div>
+
+                      {step.label}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <p
+              className="lgm-notice"
+              aria-live="polite"
+            >
+              {generationMessage}
+            </p>
+
+            {generationError && (
+              <div className="lgm-error">
+                <AlertTriangle
+                  size={15}
+                  style={{
+                    display: "inline",
+                    marginRight: 6,
+                  }}
+                />
+                {generationError}
+              </div>
+            )}
+
+            {generationState === GENERATION_STATES.FAILED && (
+              <button
+                className="lgm-action"
+                onClick={() => startGeneration(generationTopic)}
+                disabled={generating}
+              >
+                <RefreshCw size={13} />
+                Try again
+              </button>
+            )}
+
+            {generatedLesson && (
+              <>
+                <div className="lgm-notice">
+                  <CheckCircle2
+                    size={15}
+                    style={{
+                      display: "inline",
+                      marginRight: 6,
+                    }}
+                  />
+                  The lesson has been saved to Supabase.
+                  It is awaiting academic review and has not
+                  been published.
+                </div>
+
+                <div className="lgm-section-heading">
+                  <h2>Generated Lesson Preview</h2>
+                  <span>
+                    {generatedLesson.status || "draft"}
+                  </span>
+                </div>
+
+                <div className="lgm-content">
+                  {renderLessonContent(generatedLesson)}
+                </div>
+              </>
+            )}
+
+            {!generating && !generatedLesson && !generationError && (
+              <div className="lgm-empty">
+                <p>
+                  Select a curriculum topic to begin
+                  generating its lesson.
+                </p>
+              </div>
+            )}
+
+            {!generating && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  marginTop: 18,
+                }}
+              >
+                <button
+                  className="lgm-action secondary"
+                  onClick={closeGeneration}
+                >
+                  Close
+                </button>
+              </div>
+            )}
+          </section>
         </div>
       )}
-    </section>
+
+      {selectedDraft && (
+        <div className="lgm-overlay">
+          <section
+            className="lgm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lgm-draft-title"
+          >
+            <div className="lgm-modal-header">
+              <div>
+                <h2 id="lgm-draft-title">
+                  {selectedDraft.title}
+                </h2>
+
+                <p>
+                  {selectedDraft.courseCode} ·{" "}
+                  {selectedDraft.academicLevel}
+                </p>
+
+                <span className="lgm-status">
+                  {formatStatus(selectedDraft.status)}
+                </span>
+              </div>
+
+              <button
+                className="lgm-close"
+                onClick={() => setSelectedDraft(null)}
+                aria-label="Close lesson preview"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="lgm-content">
+              {renderLessonContent(selectedDraft)}
+            </div>
+
+            <div className="lgm-notice">
+              This lesson's current status is{" "}
+              <strong>
+                {formatStatus(selectedDraft.status)}
+              </strong>
+              . Only an authorised reviewer can approve
+              a lesson for publication.
+            </div>
+          </section>
+        </div>
+      )}
+
+      {selectedCurriculumLesson && (
+        <div className="lgm-overlay">
+          <section
+            className="lgm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lgm-existing-title"
+          >
+            <div className="lgm-modal-header">
+              <div>
+                <h2 id="lgm-existing-title">
+                  {selectedCurriculumLesson.title}
+                </h2>
+
+                <p>
+                  {selectedCurriculumLesson.courseCode} ·{" "}
+                  {selectedCurriculumLesson.academicLevel}
+                </p>
+              </div>
+
+              <button
+                className="lgm-close"
+                onClick={() => setSelectedCurriculumLesson(null)}
+                aria-label="Close lesson preview"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="lgm-content">
+              {renderLessonContent(selectedCurriculumLesson)}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
   );
 }
