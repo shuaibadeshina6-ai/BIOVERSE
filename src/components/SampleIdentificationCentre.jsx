@@ -1,4 +1,4 @@
-import React,{ useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import {
   Search,
@@ -20,6 +20,7 @@ import {
   Upload,
   Image as ImageIcon,
   X,
+  Sparkles,
 } from "lucide-react";
 
 import {
@@ -41,6 +42,9 @@ import {
   getIdentificationEngineInfo,
 } from "../data/sampleIdentificationEngine.js";
 
+import {
+  identifySampleWithAI,
+} from "../data/sampleIdentificationAI.js";
 
 const styles = {
   page: {
@@ -224,7 +228,6 @@ const TABS = [
   { id: "engine", label: "Engine Information", icon: Info },
 ];
 
-
 function methodIdsForDiscipline(discipline) {
   const raw = discipline?.methods || [];
   const combined = raw.join(" ").toLowerCase();
@@ -240,12 +243,9 @@ function methodIdsForDiscipline(discipline) {
     histological: /histolog|tissue/,
   };
 
-  const available = IDENTIFICATION_METHODS.filter((method) => {
-    return (
-      raw.includes(method.id) ||
-      patterns[method.id]?.test(combined)
-    );
-  });
+  const available = IDENTIFICATION_METHODS.filter((method) =>
+    raw.includes(method.id) || patterns[method.id]?.test(combined)
+  );
 
   return available.length
     ? available
@@ -254,12 +254,10 @@ function methodIdsForDiscipline(discipline) {
       );
 }
 
-
 function formatBytes(bytes) {
   if (!bytes) return "0 KB";
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
-
 
 function safeDate(value) {
   if (!value) return "Date unavailable";
@@ -271,18 +269,14 @@ function safeDate(value) {
   return date.toLocaleString();
 }
 
-
 function SectionTitle({ title, description }) {
   return (
     <div style={{ marginBottom: "15px" }}>
       <h3 style={styles.sectionTitle}>{title}</h3>
-      {description && (
-        <p style={styles.smallText}>{description}</p>
-      )}
+      {description && <p style={styles.smallText}>{description}</p>}
     </div>
   );
 }
-
 
 function EmptyState({ title, description }) {
   return (
@@ -297,6 +291,22 @@ function EmptyState({ title, description }) {
   );
 }
 
+function ReportList({ title, items }) {
+  if (!Array.isArray(items) || items.length === 0) return null;
+
+  return (
+    <div style={{ marginTop: "12px" }}>
+      <strong style={{ fontSize: "13px" }}>{title}</strong>
+      <ul style={styles.smallText}>
+        {items.map((item, index) => (
+          <li key={index}>
+            {typeof item === "string" ? item : JSON.stringify(item)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function SampleIdentificationCentre() {
   const [activeTab, setActiveTab] = useState("identify");
@@ -328,6 +338,7 @@ export default function SampleIdentificationCentre() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [isIdentifying, setIsIdentifying] = useState(false);
+  const [analysisMode, setAnalysisMode] = useState("idle");
 
   const selectedDiscipline = useMemo(
     () =>
@@ -370,7 +381,7 @@ export default function SampleIdentificationCentre() {
     try {
       const records = getIdentificationHistory();
       setHistory(Array.isArray(records) ? records : []);
-    } catch (err) {
+    } catch {
       setHistory([]);
     }
   }
@@ -425,10 +436,12 @@ export default function SampleIdentificationCentre() {
       current.filter((item) => item !== "Image evidence")
     );
   }
+
   function resetForm() {
     setSampleName("");
     setCategory("");
     setSpecimenType("");
+    setMethod("");
     setObservations("");
     setMeasurements("");
     setTestResults("");
@@ -440,18 +453,19 @@ export default function SampleIdentificationCentre() {
     setResults(null);
     setNotice("");
     setError("");
+    setAnalysisMode("idle");
   }
-
-
   async function handleIdentify(event) {
     event.preventDefault();
 
     setError("");
     setNotice("");
     setResults(null);
+    setAnalysisMode("running");
 
     if (!disciplineId) {
       setError("Select a discipline first.");
+      setAnalysisMode("idle");
       return;
     }
 
@@ -465,7 +479,10 @@ export default function SampleIdentificationCentre() {
       !dataset.trim() &&
       !imageFile
     ) {
-      setError("Enter sample information or provide evidence before continuing.");
+      setError(
+        "Enter sample information or provide evidence before continuing."
+      );
+      setAnalysisMode("idle");
       return;
     }
 
@@ -494,30 +511,85 @@ export default function SampleIdentificationCentre() {
 
     setIsIdentifying(true);
 
-    try {
-      const response = await Promise.resolve(identifySample(input));
+    let aiResponse = null;
+    let localResponse = null;
+    let aiError = null;
 
-      if (!response) {
-        setError("The identification engine returned no response.");
-        return;
+    try {
+      try {
+        aiResponse = await identifySampleWithAI(input, imageFile);
+      } catch (err) {
+        aiError = err;
       }
 
-      setResults({
-        ...response,
-        input,
-      });
+      try {
+        localResponse = identifySample(input);
+      } catch {
+        localResponse = null;
+      }
 
-      if (response.success === false) {
-        setError(
-          response.message ||
-          response.errors?.join(" ") ||
-          "The engine could not process this sample."
+      if (!aiResponse && !localResponse) {
+        throw new Error(
+          aiError?.message ||
+          "Both AI analysis and reference matching were unsuccessful."
+        );
+      }
+
+      const localCandidates = Array.isArray(localResponse?.candidates)
+        ? localResponse.candidates
+        : [];
+
+      const aiCandidates = Array.isArray(aiResponse?.candidates)
+        ? aiResponse.candidates
+        : [];
+
+      const combinedCandidates = [
+        ...aiCandidates,
+        ...localCandidates.filter(
+          (local) =>
+            !aiCandidates.some(
+              (ai) =>
+                String(ai.name || "").toLowerCase() ===
+                String(local.name || "").toLowerCase()
+            )
+        ),
+      ];
+
+      const finalResults = {
+        success: true,
+        status: aiResponse
+          ? "ai-analysis-completed"
+          : localResponse?.status || "reference-analysis-completed",
+        message: aiResponse
+          ? aiResponse.message
+          : "AI was unavailable. Local reference matching was completed instead.",
+        input,
+        candidates: combinedCandidates,
+        aiReport: aiResponse?.aiReport || null,
+        provider: aiResponse?.provider || null,
+        model: aiResponse?.model || null,
+        requiresHumanReview: true,
+        automatedImageAnalysis: Boolean(
+          aiResponse?.automatedImageAnalysis
+        ),
+        aiAvailable: Boolean(aiResponse),
+        aiError: aiError?.message || null,
+        localReferenceCount: localCandidates.length,
+        generatedAt: new Date().toISOString(),
+      };
+
+      setResults(finalResults);
+      setActiveTab("results");
+
+      if (aiResponse) {
+        setAnalysisMode("ai-completed");
+        setNotice(
+          "AI analysis completed. Review the findings and reference matches before drawing a scientific conclusion."
         );
       } else {
-        setActiveTab("results");
+        setAnalysisMode("fallback");
         setNotice(
-          response.message ||
-          "Identification analysis completed. Review the candidate matches carefully."
+          "AI analysis could not be completed. The local reference engine supplied the available matches."
         );
       }
     } catch (err) {
@@ -525,11 +597,11 @@ export default function SampleIdentificationCentre() {
         err?.message ||
         "An unexpected error occurred while identifying the sample."
       );
+      setAnalysisMode("failed");
     } finally {
       setIsIdentifying(false);
     }
   }
-
 
   function handleSaveResult() {
     if (!results?.input) {
@@ -547,7 +619,9 @@ export default function SampleIdentificationCentre() {
       });
 
       if (response?.success === false) {
-        setError(response.message || "Could not save this record.");
+        setError(
+          response.message || "Could not save this record."
+        );
         return;
       }
 
@@ -563,7 +637,6 @@ export default function SampleIdentificationCentre() {
     }
   }
 
-
   function handleDeleteRecord(id) {
     if (!window.confirm("Delete this identification record?")) return;
 
@@ -571,11 +644,10 @@ export default function SampleIdentificationCentre() {
       deleteIdentificationRecord(id);
       loadHistory();
       setNotice("Record deleted.");
-    } catch (err) {
+    } catch {
       setError("Unable to delete this record.");
     }
   }
-
 
   function handleClearHistory() {
     if (!history.length) return;
@@ -586,11 +658,10 @@ export default function SampleIdentificationCentre() {
       clearIdentificationHistory();
       setHistory([]);
       setNotice("Identification history cleared.");
-    } catch (err) {
+    } catch {
       setError("Unable to clear identification history.");
     }
   }
-
 
   function openHistoryRecord(record) {
     const input = record.input || record;
@@ -616,26 +687,29 @@ export default function SampleIdentificationCentre() {
       candidates: record.candidates || [],
       status: record.status || "saved",
       message: record.message || "",
+      aiReport: record.aiReport || null,
+      provider: record.provider || null,
+      model: record.model || null,
+      aiAvailable: Boolean(record.aiReport),
     });
 
     setActiveTab("results");
 
     if (input.imageProvided || input.image) {
       setNotice(
-        "This saved record contains image metadata only. Re-upload the original image if you want to view it again."
+        "This saved record contains image metadata only. Re-upload the original image if you want to analyse it again."
       );
     } else {
       setNotice("Saved identification record loaded.");
     }
   }
 
-
   const catalogueRecords = useMemo(() => {
     let records = [];
 
     try {
       records = searchSampleSpecimens(catalogueSearch) || [];
-    } catch (err) {
+    } catch {
       records = SAMPLE_SPECIMENS || [];
     }
 
@@ -656,7 +730,6 @@ export default function SampleIdentificationCentre() {
     });
   }, [catalogueSearch, catalogueDiscipline, catalogueCategory]);
 
-
   const catalogueCategories = useMemo(() => {
     const values = catalogueRecords
       .map((item) => item.category)
@@ -665,37 +738,42 @@ export default function SampleIdentificationCentre() {
     return [...new Set(values)];
   }, [catalogueRecords]);
 
-
   const candidateList = Array.isArray(results?.candidates)
     ? results.candidates
     : [];
 
-
   return (
     <div style={styles.page}>
       <div>
-        <h1 style={styles.heading}>Sample Identification Centre</h1>
+        <h1 style={styles.heading}>
+          Sample Identification Centre
+        </h1>
 
         <p style={styles.subtitle}>
           Explore, examine and compare biological specimens,
-          laboratory evidence, scientific observations and biological datasets
-          across the BIOVERSE disciplines.
+          laboratory evidence, scientific observations and biological
+          datasets across the BIOVERSE disciplines.
         </p>
       </div>
 
-      <div style={styles.notice}>
-        <strong>
-          <AlertTriangle
-            size={15}
-            style={{ verticalAlign: "middle", marginRight: "5px" }}
-          />
-          Scientific limitation:
-        </strong>{" "}
-        This centre currently performs reference-based matching using
-        supplied text evidence. Uploading an image stores its metadata
-        and displays a preview; it does not automatically analyse image
-        pixels. Results are educational suggestions, not definitive
-        clinical or laboratory diagnoses.
+      <div
+        style={{
+          ...styles.card,
+          background: "#e9f8f2",
+          borderColor: "#b8e4d3",
+          color: "#17664f",
+        }}
+      >
+        <Sparkles
+          size={17}
+          style={{ verticalAlign: "middle", marginRight: "7px" }}
+        />
+        <strong>AI-powered scientific investigation</strong>
+        <p style={{ ...styles.smallText, color: "#17664f" }}>
+          The centre can analyse submitted scientific evidence and
+          supported images using the BIOVERSE AI identification service.
+          Its findings are suggestions that require scientific review.
+        </p>
       </div>
 
       {notice && (
@@ -794,56 +872,47 @@ export default function SampleIdentificationCentre() {
               </span>
             )}
           </div>
-
           <div style={styles.card}>
             <SectionTitle
               title="2. Sample information"
-              description="Provide a name, category and specimen type where applicable."
+              description="Provide the available details about the specimen."
             />
 
-            <label style={styles.label}>Sample or record name</label>
+            <label style={styles.label}>Sample name</label>
 
             <input
               style={styles.input}
               value={sampleName}
               onChange={(event) => setSampleName(event.target.value)}
-              placeholder="Example: Unknown bacterial isolate"
+              placeholder="e.g. Unknown bacterial isolate"
             />
 
             <label style={styles.label}>Sample category</label>
 
-            {availableCategories.length > 0 ? (
-              <select
-                style={styles.input}
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                <option value="">Select category</option>
-                {availableCategories.map((item, index) => (
-                  <option key={`${item}-${index}`} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                style={styles.input}
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                placeholder="Enter sample category"
-              />
-            )}
+            <select
+              style={styles.input}
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="">Select category</option>
 
-            <label style={styles.label}>Specimen or data type</label>
+              {availableCategories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+
+            <label style={styles.label}>Specimen type</label>
 
             <input
               style={styles.input}
               value={specimenType}
               onChange={(event) => setSpecimenType(event.target.value)}
-              placeholder="Example: Leaf tissue, blood sample, DNA sequence..."
+              placeholder="e.g. Bacterium, leaf, tissue, protein..."
             />
 
-            <label style={styles.label}>Preferred identification method</label>
+            <label style={styles.label}>Identification method</label>
 
             <select
               style={styles.input}
@@ -863,7 +932,7 @@ export default function SampleIdentificationCentre() {
           <div style={styles.card}>
             <SectionTitle
               title="3. Scientific evidence"
-              description="Add observations, laboratory findings, measurements or biological data. More relevant evidence can improve reference matching."
+              description="Provide observations, laboratory findings, measurements or biological data. Detailed evidence helps the AI produce a more useful analysis."
             />
 
             <label style={styles.label}>Observations</label>
@@ -884,7 +953,9 @@ export default function SampleIdentificationCentre() {
               placeholder="Enter dimensions, mass, concentration, temperature, counts or other measurements..."
             />
 
-            <label style={styles.label}>Laboratory test results</label>
+            <label style={styles.label}>
+              Laboratory test results
+            </label>
 
             <textarea
               style={styles.textarea}
@@ -893,7 +964,9 @@ export default function SampleIdentificationCentre() {
               placeholder="Enter staining, biochemical, culture, immunological or other test findings..."
             />
 
-            <label style={styles.label}>DNA / RNA sequence information</label>
+            <label style={styles.label}>
+              DNA / RNA sequence information
+            </label>
 
             <textarea
               style={styles.textarea}
@@ -902,7 +975,9 @@ export default function SampleIdentificationCentre() {
               placeholder="Enter available sequence information or molecular markers..."
             />
 
-            <label style={styles.label}>Dataset or computational information</label>
+            <label style={styles.label}>
+              Dataset or computational information
+            </label>
 
             <textarea
               style={styles.textarea}
@@ -911,10 +986,11 @@ export default function SampleIdentificationCentre() {
               placeholder="Describe the dataset, biological markers, computational results or relevant data..."
             />
           </div>
+
           <div style={styles.card}>
             <SectionTitle
               title="4. Image evidence"
-              description="Upload a photograph or scientific image from your device. The image can be previewed here, but automatic image recognition is not yet connected."
+              description="Upload a photograph or scientific image. The AI service will receive the actual image for visual analysis."
             />
 
             <label
@@ -941,7 +1017,8 @@ export default function SampleIdentificationCentre() {
             />
 
             <p style={styles.smallText}>
-              Supported formats: JPG, PNG and WEBP. Maximum file size: 10 MB.
+              Supported formats: JPG, PNG and WEBP. Maximum file size:
+              10 MB.
             </p>
 
             {imagePreview && imageFile && (
@@ -1060,6 +1137,29 @@ export default function SampleIdentificationCentre() {
 
           <div
             style={{
+              ...styles.card,
+              background: "#f0faf7",
+              borderColor: "#c5e8dc",
+            }}
+          >
+            <strong style={{ color: "#087f70" }}>
+              <Sparkles
+                size={16}
+                style={{ verticalAlign: "middle", marginRight: "6px" }}
+              />
+              AI analysis workflow
+            </strong>
+
+            <p style={styles.smallText}>
+              BIOVERSE will analyse the submitted evidence, examine
+              supported images, generate possible identifications and
+              explain the scientific reasoning. The local reference
+              catalogue will also be used for comparison.
+            </p>
+          </div>
+
+          <div
+            style={{
               display: "flex",
               flexWrap: "wrap",
               gap: "10px",
@@ -1074,8 +1174,10 @@ export default function SampleIdentificationCentre() {
                 opacity: isIdentifying ? 0.6 : 1,
               }}
             >
-              <Search size={17} />
-              {isIdentifying ? "Analysing..." : "Identify Sample"}
+              <Sparkles size={17} />
+              {isIdentifying
+                ? "AI is analysing evidence..."
+                : "Analyse Sample with AI"}
             </button>
 
             <button
@@ -1095,14 +1197,14 @@ export default function SampleIdentificationCentre() {
           {!results ? (
             <EmptyState
               title="No identification results yet"
-              description="Submit a sample from the Identify Sample workspace to see candidate matches here."
+              description="Submit a sample from the Identify Sample workspace to see AI findings and candidate matches here."
             />
           ) : (
             <>
               <div style={styles.card}>
                 <SectionTitle
                   title="Identification summary"
-                  description="Review the evidence and identification candidates returned by the reference-matching engine."
+                  description="Review the evidence and identification candidates returned by the BIOVERSE analysis workflow."
                 />
 
                 <div style={styles.grid}>
@@ -1145,14 +1247,39 @@ export default function SampleIdentificationCentre() {
                     "Compare each candidate against the supplied evidence before drawing a conclusion."}
                 </p>
 
+                {results.aiAvailable ? (
+                  <span style={styles.badge}>
+                    AI analysis completed
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      ...styles.badge,
+                      background: "#fff0dc",
+                      color: "#9a5b0b",
+                    }}
+                  >
+                    Local reference fallback
+                  </span>
+                )}
+
+                {results.provider && (
+                  <p style={styles.smallText}>
+                    AI provider: {results.provider}
+                    {results.model ? ` · ${results.model}` : ""}
+                  </p>
+                )}
+
                 {results.input?.imageProvided && (
                   <p style={styles.smallText}>
                     <ImageIcon
                       size={14}
                       style={{ verticalAlign: "middle" }}
                     />{" "}
-                    Image evidence was supplied. The current engine has not
-                    analysed the image pixels.
+                    Image evidence was supplied.
+                    {results.automatedImageAnalysis
+                      ? " The image was sent for AI analysis."
+                      : " Automated image analysis was not completed."}
                   </p>
                 )}
 
@@ -1165,7 +1292,169 @@ export default function SampleIdentificationCentre() {
                   Save Identification Record
                 </button>
               </div>
+              {results.aiReport && (
+                <div
+                  style={{
+                    ...styles.card,
+                    border: "1px solid #b8e4d3",
+                  }}
+                >
+                  <SectionTitle
+                    title="BIOVERSE AI Scientific Report"
+                    description="AI-generated interpretation of the submitted evidence. Findings must be independently reviewed."
+                  />
 
+                  {results.aiReport.imageAssessment && (
+                    <div
+                      style={{
+                        padding: "13px",
+                        borderRadius: "10px",
+                        background: "#f0faf7",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <strong>Image assessment</strong>
+
+                      <p style={styles.smallText}>
+                        {results.aiReport.imageAssessment.description ||
+                          "No image description was returned."}
+                      </p>
+
+                      <p style={styles.smallText}>
+                        Image usable:{" "}
+                        {results.aiReport.imageAssessment.usable
+                          ? "Yes"
+                          : "No / uncertain"}
+                      </p>
+
+                      <ReportList
+                        title="Image quality limitations"
+                        items={
+                          results.aiReport.imageAssessment
+                            .qualityLimitations
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <ReportList
+                    title="Observed scientific features"
+                    items={results.aiReport.observedFeatures}
+                  />
+
+                  <div style={{ marginTop: "18px" }}>
+                    <strong>Scientific explanation</strong>
+
+                    <p style={{ lineHeight: 1.7, fontSize: "13px" }}>
+                      {results.aiReport.scientificExplanation ||
+                        "No extended scientific explanation was provided."}
+                    </p>
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <strong>AI conclusion</strong>
+
+                    <p style={{ lineHeight: 1.7, fontSize: "13px" }}>
+                      {results.aiReport.conclusion ||
+                        "The AI did not provide a definitive conclusion."}
+                    </p>
+                  </div>
+
+                  <ReportList
+                    title="Recommended scientific methods"
+                    items={results.aiReport.recommendedMethods}
+                  />
+
+                  <ReportList
+                    title="Additional evidence needed"
+                    items={results.aiReport.additionalEvidenceNeeded}
+                  />
+
+                  <ReportList
+                    title="Scientific limitations"
+                    items={results.aiReport.limitations}
+                  />
+
+                  <div
+                    style={{
+                      marginTop: "18px",
+                      padding: "12px",
+                      borderRadius: "9px",
+                      background: "#fff7e6",
+                      color: "#805b12",
+                    }}
+                  >
+                    <strong style={{ fontSize: "12px" }}>
+                      Human scientific review required
+                    </strong>
+
+                    <p style={{ ...styles.smallText, color: "#805b12" }}>
+                      AI-generated findings are not confirmed
+                      identifications. Use validated laboratory methods,
+                      appropriate references and qualified scientific
+                      judgement before accepting a conclusion.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(results.aiReport?.candidates) &&
+                results.aiReport.candidates.length > 0 && (
+                  <div style={styles.card}>
+                    <SectionTitle
+                      title="AI identification candidates"
+                      description="Possible identifications proposed by the AI model."
+                    />
+
+                    {results.aiReport.candidates.map(
+                      (candidate, index) => (
+                        <div
+                          key={`${candidate.name}-${index}`}
+                          style={{
+                            padding: "14px 0",
+                            borderBottom:
+                              "1px solid var(--border-color, #e5e9eb)",
+                          }}
+                        >
+                          <h3 style={{ margin: "0 0 8px" }}>
+                            {candidate.name ||
+                              "Unidentified candidate"}
+                          </h3>
+
+                          <span style={styles.badge}>
+                            {candidate.confidence || "Uncertain"} confidence
+                          </span>
+
+                          <span style={styles.badge}>
+                            {candidate.classification ||
+                              "Classification unavailable"}
+                          </span>
+
+                          {candidate.explanation && (
+                            <p
+                              style={{
+                                fontSize: "13px",
+                                lineHeight: 1.6,
+                              }}
+                            >
+                              {candidate.explanation}
+                            </p>
+                          )}
+
+                          <ReportList
+                            title="Supporting evidence"
+                            items={candidate.supportingEvidence}
+                          />
+
+                          <ReportList
+                            title="Contradicting evidence"
+                            items={candidate.contradictingEvidence}
+                          />
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
               {candidateList.length === 0 ? (
                 <EmptyState
                   title="No matching references found"
@@ -1174,15 +1463,24 @@ export default function SampleIdentificationCentre() {
               ) : (
                 <div>
                   <SectionTitle
-                    title="Candidate matches"
-                    description="These are possible reference matches, not confirmed identifications."
+                    title="Reference catalogue matches"
+                    description="These candidates come from the local BIOVERSE reference catalogue. Their numerical scores are matching scores, not probabilities of scientific certainty."
                   />
 
                   {candidateList.map((candidate, index) => {
-                    const score = Math.max(
-                      0,
-                      Math.min(100, Number(candidate.confidence ?? candidate.score ?? 0))
+                    const isAI =
+                      candidate.source === "Gemini AI" ||
+                      String(candidate.specimenId || "").startsWith(
+                        "ai-candidate-"
+                      );
+
+                    const numericScore = Number(
+                      candidate.score ?? candidate.confidence
                     );
+
+                    const score = Number.isFinite(numericScore)
+                      ? Math.max(0, Math.min(100, numericScore))
+                      : null;
 
                     return (
                       <div
@@ -1211,42 +1509,79 @@ export default function SampleIdentificationCentre() {
                             </h3>
 
                             <p style={styles.smallText}>
-                              {candidate.category || "Uncategorised"}{" "}
-                              ·{" "}
-                              {candidate.specimenType || "Specimen type unspecified"}
+                              {candidate.category || "Uncategorised"}
+                              {" · "}
+                              {candidate.specimenType ||
+                                "Specimen type unspecified"}
                             </p>
                           </div>
 
                           <div style={{ minWidth: "95px" }}>
-                            <strong style={{ fontSize: "22px", color: "#087f70" }}>
-                              {score.toFixed(0)}%
-                            </strong>
-                            <p style={styles.smallText}>Match score</p>
+                            {isAI ? (
+                              <>
+                                <strong
+                                  style={{
+                                    fontSize: "16px",
+                                    color: "#087f70",
+                                  }}
+                                >
+                                  {candidate.confidenceLabel ||
+                                    candidate.confidence ||
+                                    "Uncertain"}
+                                </strong>
+                                <p style={styles.smallText}>
+                                  AI confidence
+                                </p>
+                              </>
+                            ) : (
+                              <>
+                                <strong
+                                  style={{
+                                    fontSize: "22px",
+                                    color: "#087f70",
+                                  }}
+                                >
+                                  {score === null
+                                    ? "—"
+                                    : `${score.toFixed(0)}%`}
+                                </strong>
+                                <p style={styles.smallText}>
+                                  Reference match score
+                                </p>
+                              </>
+                            )}
                           </div>
                         </div>
 
-                        <div
-                          style={{
-                            width: "100%",
-                            height: "8px",
-                            background: "#e5eeee",
-                            borderRadius: "10px",
-                            overflow: "hidden",
-                            margin: "12px 0",
-                          }}
-                        >
+                        {score !== null && !isAI && (
                           <div
                             style={{
-                              width: `${score}%`,
-                              height: "100%",
-                              background: "#087f70",
+                              width: "100%",
+                              height: "8px",
+                              background: "#e5eeee",
                               borderRadius: "10px",
+                              overflow: "hidden",
+                              margin: "12px 0",
                             }}
-                          />
-                        </div>
+                          >
+                            <div
+                              style={{
+                                width: `${score}%`,
+                                height: "100%",
+                                background: "#087f70",
+                                borderRadius: "10px",
+                              }}
+                            />
+                          </div>
+                        )}
 
                         {candidate.description && (
-                          <p style={{ lineHeight: 1.6, fontSize: "13px" }}>
+                          <p
+                            style={{
+                              lineHeight: 1.6,
+                              fontSize: "13px",
+                            }}
+                          >
                             {candidate.description}
                           </p>
                         )}
@@ -1284,6 +1619,12 @@ export default function SampleIdentificationCentre() {
                               ))}
                             </ul>
                           </div>
+                        )}
+
+                        {candidate.source && (
+                          <p style={styles.smallText}>
+                            Source: {candidate.source}
+                          </p>
                         )}
                       </div>
                     );
@@ -1351,7 +1692,9 @@ export default function SampleIdentificationCentre() {
               <select
                 style={styles.input}
                 value={catalogueCategory}
-                onChange={(event) => setCatalogueCategory(event.target.value)}
+                onChange={(event) =>
+                  setCatalogueCategory(event.target.value)
+                }
               >
                 <option value="all">All categories</option>
 
@@ -1379,7 +1722,8 @@ export default function SampleIdentificationCentre() {
                 key={item.id || index}
                 style={{
                   padding: "14px 0",
-                  borderBottom: "1px solid var(--border-color, #e5e9eb)",
+                  borderBottom:
+                    "1px solid var(--border-color, #e5e9eb)",
                 }}
               >
                 <h3 style={{ margin: "0 0 7px", fontSize: "16px" }}>
@@ -1573,7 +1917,7 @@ export default function SampleIdentificationCentre() {
           <div style={styles.card}>
             <SectionTitle
               title="Identification Engine"
-              description="Technical overview of the current BIOVERSE sample identification system."
+              description="Technical overview of the BIOVERSE sample identification system."
             />
 
             {(() => {
@@ -1581,7 +1925,7 @@ export default function SampleIdentificationCentre() {
 
               try {
                 info = getIdentificationEngineInfo();
-              } catch (err) {
+              } catch {
                 info = null;
               }
 
@@ -1594,7 +1938,8 @@ export default function SampleIdentificationCentre() {
                           key={key}
                           style={{
                             padding: "10px 0",
-                            borderBottom: "1px solid var(--border-color, #e5e9eb)",
+                            borderBottom:
+                              "1px solid var(--border-color, #e5e9eb)",
                           }}
                         >
                           <strong style={{ fontSize: "13px" }}>
@@ -1658,7 +2003,8 @@ export default function SampleIdentificationCentre() {
                   <strong>{item.name}</strong>
 
                   <p style={styles.smallText}>
-                    {item.description || "Scientific identification method."}
+                    {item.description ||
+                      "Scientific identification method."}
                   </p>
                 </div>
               ))}
@@ -1666,45 +2012,60 @@ export default function SampleIdentificationCentre() {
           </div>
 
           <div style={styles.card}>
-            <SectionTitle title="Current capabilities and limitations" />
+            <SectionTitle title="AI and identification capabilities" />
 
             <div style={{ lineHeight: 1.8, fontSize: "13px" }}>
               <p>
                 <CheckCircle2
                   size={15}
-                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                  style={{
+                    color: "#087f70",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                Discipline-based sample investigation.
+                AI-assisted scientific evidence interpretation.
               </p>
 
               <p>
                 <CheckCircle2
                   size={15}
-                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                  style={{
+                    color: "#087f70",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                Text-based evidence collection and reference matching.
+                Supported image analysis through the Gemini model.
               </p>
 
               <p>
                 <CheckCircle2
                   size={15}
-                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                  style={{
+                    color: "#087f70",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                Scientific reference catalogue browsing.
+                Multidisciplinary reference catalogue matching.
               </p>
 
               <p>
                 <CheckCircle2
                   size={15}
-                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                  style={{
+                    color: "#087f70",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                Image upload, preview and image metadata collection.
+                Scientific explanations and recommended methods.
               </p>
 
               <p>
                 <CheckCircle2
                   size={15}
-                  style={{ color: "#087f70", verticalAlign: "middle" }}
+                  style={{
+                    color: "#087f70",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
                 Saved investigation history.
               </p>
@@ -1714,25 +2075,34 @@ export default function SampleIdentificationCentre() {
               <p>
                 <AlertTriangle
                   size={15}
-                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                  style={{
+                    color: "#b7791f",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                Automatic image recognition requires a connected image
-                analysis model.
+                AI suggestions are not definitive scientific
+                identifications.
               </p>
 
               <p>
                 <AlertTriangle
                   size={15}
-                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                  style={{
+                    color: "#b7791f",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
-                DNA sequence analysis requires a dedicated molecular
-                analysis workflow.
+                DNA sequence analysis still requires dedicated
+                validated molecular analysis workflows.
               </p>
 
               <p>
                 <AlertTriangle
                   size={15}
-                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                  style={{
+                    color: "#b7791f",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
                 Laboratory confirmation requires actual laboratory
                 procedures and validated results.
@@ -1741,7 +2111,10 @@ export default function SampleIdentificationCentre() {
               <p>
                 <AlertTriangle
                   size={15}
-                  style={{ color: "#b7791f", verticalAlign: "middle" }}
+                  style={{
+                    color: "#b7791f",
+                    verticalAlign: "middle",
+                  }}
                 />{" "}
                 This educational tool must not replace professional
                 medical diagnosis or laboratory confirmation.
