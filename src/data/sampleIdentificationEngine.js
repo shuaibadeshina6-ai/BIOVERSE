@@ -1,8 +1,3 @@
-// ============================================
-// BIOVERSE SAMPLE IDENTIFICATION ENGINE
-// FILE: sampleIdentificationEngine.js
-// VERSION: 1.1.0
-// ============================================
 
 import {
   SAMPLE_SPECIMENS,
@@ -15,7 +10,7 @@ import {
 } from "./sampleIdentificationCatalogue.js";
 
 const STORAGE_KEY = "bioverse_sample_identification_records";
-const ENGINE_VERSION = "1.1.0";
+const ENGINE_VERSION = "1.2.0";
 const MINIMUM_MATCH_SCORE = 10;
 
 const MATCH_WEIGHTS = {
@@ -29,10 +24,6 @@ const MATCH_WEIGHTS = {
   evidence: 6,
 };
 
-// ============================================
-// GENERAL HELPERS
-// ============================================
-
 function normalise(value) {
   return String(value ?? "")
     .toLowerCase()
@@ -43,16 +34,8 @@ function normalise(value) {
 
 function toArray(value) {
   if (Array.isArray(value)) return value;
-
-  if (value === undefined || value === null || value === "") {
-    return [];
-  }
-
+  if (value === undefined || value === null || value === "") return [];
   return [value];
-}
-
-function unique(values) {
-  return [...new Set(values.filter(Boolean))];
 }
 
 function containsTerm(text, term) {
@@ -69,22 +52,19 @@ function categoryMatches(selected, reference) {
   const b = normalise(reference);
 
   if (!a || !b) return true;
-
-  if (a === b || a.includes(b) || b.includes(a)) {
-    return true;
-  }
+  if (a === b || a.includes(b) || b.includes(a)) return true;
 
   const aliases = {
     bacteria: ["bacterium", "bacterial"],
     fungi: ["fungus", "yeast", "mould", "mold"],
-    protozoa: ["protozoan", "protozoa"],
-    algae: ["alga", "algae"],
+    protozoa: ["protozoan"],
+    algae: ["alga"],
     proteins: ["protein"],
     carbohydrates: ["carbohydrate", "sugar", "polysaccharide"],
     lipids: ["lipid", "fat"],
     enzymes: ["enzyme"],
     nucleicacids: ["dna", "rna", "nucleic acid"],
-    cells: ["cell", "cell types"],
+    cells: ["cell"],
     tissues: ["tissue"],
     organs: ["organ"],
     bones: ["bone", "skeleton"],
@@ -99,26 +79,18 @@ function categoryMatches(selected, reference) {
     chromosomes: ["chromosome", "karyotype"],
     genes: ["gene", "allele"],
     sequences: ["sequence", "dna", "rna"],
-    datasets: ["dataset", "data", "recording"],
+    datasets: ["dataset", "data"],
   };
 
   const compact = (value) => value.replace(/\s/g, "");
-
-  const selectedKey = compact(a);
-  const referenceKey = compact(b);
-
-  const selectedAliases = aliases[selectedKey] || [];
-  const referenceAliases = aliases[referenceKey] || [];
+  const selectedAliases = aliases[compact(a)] || [];
+  const referenceAliases = aliases[compact(b)] || [];
 
   return (
     selectedAliases.some((item) => containsTerm(b, item)) ||
     referenceAliases.some((item) => containsTerm(a, item))
   );
 }
-
-// ============================================
-// DISCIPLINE AND METHOD ACCESS
-// ============================================
 
 export function getSupportedIdentificationDisciplines() {
   return IDENTIFICATION_DISCIPLINES;
@@ -153,6 +125,7 @@ export function getSampleIdentificationMethods(disciplineId) {
       "staining",
       "culture examination",
       "cellular imaging",
+      "light microscopy",
     ],
     morphological: [
       "morphological",
@@ -204,7 +177,7 @@ export function getSampleIdentificationMethods(disciplineId) {
     ],
   };
 
-  const labels = discipline.methods.map(normalise);
+  const labels = (discipline.methods || []).map(normalise);
 
   return IDENTIFICATION_METHODS.filter((method) => {
     const keywords = methodMap[method.id] || [];
@@ -217,18 +190,11 @@ export function getSampleIdentificationMethods(disciplineId) {
   });
 }
 
-// ============================================
-// INPUT PREPARATION
-// ============================================
-
 export function prepareIdentificationInput(input = {}) {
   return {
     sampleName: normalise(input.sampleName || input.name),
-
     disciplineId: input.disciplineId || "",
-
     category: normalise(input.category),
-
     specimenType: normalise(input.specimenType),
 
     observations: toArray(input.observations)
@@ -257,26 +223,23 @@ export function prepareIdentificationInput(input = {}) {
 
     measurements: toArray(input.measurements),
 
-    sequence: normalise(input.sequence),
+    sequence: normalise(
+      input.sequence || input.sequenceData
+    ),
 
     dataset: input.dataset || null,
-
     notes: String(input.notes || "").trim(),
 
-    imageProvided: Boolean(input.image || input.imageUrl),
+    imageProvided: Boolean(
+      input.image || input.imageUrl || input.imageProvided
+    ),
 
     submittedAt: new Date().toISOString(),
   };
 }
 
-// ============================================
-// TEXT MATCHING
-// ============================================
-
 function scoreTextMatch(inputValues, referenceValues, weight) {
-  if (!inputValues.length || !referenceValues.length) {
-    return 0;
-  }
+  if (!inputValues.length || !referenceValues.length) return 0;
 
   let matches = 0;
 
@@ -294,13 +257,8 @@ function scoreTextMatch(inputValues, referenceValues, weight) {
   );
 }
 
-// ============================================
-// CANDIDATE SCORING
-// ============================================
-
 function scoreCandidate(input, specimen) {
   let score = 0;
-
   const reasons = [];
   const penalties = [];
 
@@ -398,15 +356,10 @@ function scoreCandidate(input, specimen) {
   };
 }
 
-// ============================================
-// CONFIDENCE CLASSIFICATION
-// ============================================
-
 export function classifyIdentificationConfidence(score) {
   if (score >= 75) return "high";
   if (score >= 45) return "moderate";
   if (score >= MINIMUM_MATCH_SCORE) return "low";
-
   return "unconfirmed";
 }
 
@@ -426,10 +379,6 @@ function getIdentificationStatus(score, input) {
 
   return "needs-review";
 }
-// ============================================
-// REFERENCE SEARCH
-// ============================================
-
 export function findIdentificationCandidates(input = {}) {
   const prepared = prepareIdentificationInput(input);
 
@@ -442,8 +391,6 @@ export function findIdentificationCandidates(input = {}) {
     );
   }
 
-  // Category is used as a relevance preference.
-  // It no longer removes every candidate when labels differ.
   let categoryFiltered = references;
 
   if (prepared.category) {
@@ -467,30 +414,22 @@ export function findIdentificationCandidates(input = {}) {
         category: specimen.category,
         specimenType: specimen.specimenType,
         description: specimen.description,
-
         score: result.score,
-
         confidence: classifyIdentificationConfidence(
           result.score
         ),
-
         status: getIdentificationStatus(
           result.score,
           prepared
         ),
-
         reasons: result.reasons,
-
         warnings: [
           ...result.penalties,
           specimen.limitation,
         ].filter(Boolean),
-
         suitableMethods: specimen.methods || [],
-
         identifyingFeatures:
           specimen.identifyingFeatures || [],
-
         referenceOnly: true,
       };
     })
@@ -502,31 +441,20 @@ export function findIdentificationCandidates(input = {}) {
 
   return {
     engineVersion: ENGINE_VERSION,
-
     status: candidates.length
       ? "candidates-found"
       : "no-suitable-reference",
-
     input: prepared,
-
     totalCandidates: candidates.length,
-
     candidates: candidates.slice(0, 20),
-
     message: candidates.length
       ? "Potential reference matches found. Review the evidence before accepting an identification."
       : "No sufficiently similar reference was found. Add observations or expand the reference catalogue.",
-
     disclaimer:
       "These are educational candidate matches, not definitive scientific or clinical identifications.",
-
     generatedAt: new Date().toISOString(),
   };
 }
-
-// ============================================
-// SINGLE SPECIMEN COMPARISON
-// ============================================
 
 export function compareWithReference(input, specimenId) {
   const specimen = getSampleSpecimenById(specimenId);
@@ -543,36 +471,26 @@ export function compareWithReference(input, specimenId) {
 
   return {
     success: true,
-
     specimen: {
       id: specimen.id,
       name: specimen.name,
       disciplineId: specimen.disciplineId,
     },
-
     score: comparison.score,
-
     confidence: classifyIdentificationConfidence(
       comparison.score
     ),
-
     status: getIdentificationStatus(
       comparison.score,
       prepared
     ),
-
     matchingReasons: comparison.reasons,
-
     warnings: [
       ...comparison.penalties,
       specimen.limitation,
     ].filter(Boolean),
   };
 }
-
-// ============================================
-// INPUT VALIDATION
-// ============================================
 
 export function validateIdentificationInput(input = {}) {
   const errors = [];
@@ -595,9 +513,9 @@ export function validateIdentificationInput(input = {}) {
     observations.length > 0 ||
     features.length > 0 ||
     tests.length > 0 ||
-    Boolean(input.sequence) ||
+    Boolean(input.sequence || input.sequenceData) ||
     Boolean(input.dataset) ||
-    Boolean(input.image || input.imageUrl);
+    Boolean(input.image || input.imageUrl || input.imageProvided);
 
   if (!hasEvidence) {
     errors.push(
@@ -610,10 +528,6 @@ export function validateIdentificationInput(input = {}) {
     errors,
   };
 }
-
-// ============================================
-// COMPLETE IDENTIFICATION WORKFLOW
-// ============================================
 
 export function identifySample(input = {}) {
   const validation = validateIdentificationInput(input);
@@ -631,29 +545,18 @@ export function identifySample(input = {}) {
 
   return {
     success: true,
-
     ...results,
-
     requiresHumanReview: true,
-
     automatedImageAnalysis: false,
-
     sequenceAnalysis: false,
-
     note:
-      "The current engine compares submitted text and structured evidence against its local reference catalogue. It does not independently analyse image pixels, biological sequences or raw datasets.",
+      "The local engine compares submitted text and structured evidence against its reference catalogue. It does not independently analyse image pixels, biological sequences or raw datasets.",
   };
 }
 
-// ============================================
-// LOCAL RECORD STORAGE
-// ============================================
-
 function readStoredRecords() {
   try {
-    if (typeof localStorage === "undefined") {
-      return [];
-    }
+    if (typeof localStorage === "undefined") return [];
 
     const stored = localStorage.getItem(STORAGE_KEY);
     const parsed = stored ? JSON.parse(stored) : [];
@@ -666,9 +569,7 @@ function readStoredRecords() {
 
 function writeStoredRecords(records) {
   try {
-    if (typeof localStorage === "undefined") {
-      return false;
-    }
+    if (typeof localStorage === "undefined") return false;
 
     localStorage.setItem(
       STORAGE_KEY,
@@ -681,12 +582,21 @@ function writeStoredRecords(records) {
   }
 }
 
-// ============================================
-// SAVE IDENTIFICATION RECORD
-// ============================================
-
 export function saveIdentificationRecord(input = {}) {
-  const result = identifySample(input);
+  const {
+    candidates: suppliedCandidates,
+    aiReport,
+    provider,
+    model,
+    aiAvailable,
+    automatedImageAnalysis,
+    status: suppliedStatus,
+    message,
+    savedAt,
+    ...identificationInput
+  } = input;
+
+  const result = identifySample(identificationInput);
 
   if (!result.success) {
     return {
@@ -696,26 +606,35 @@ export function saveIdentificationRecord(input = {}) {
     };
   }
 
+  const now = new Date().toISOString();
+
   const record = {
     id: `sample-${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 8)}`,
 
-    input: result.input,
+    input: identificationInput,
 
-    status: result.status,
+    status: suppliedStatus || result.status,
 
-    candidates: result.candidates,
+    message: message || result.message,
 
-    createdAt: new Date().toISOString(),
+    candidates: Array.isArray(suppliedCandidates)
+      ? suppliedCandidates
+      : result.candidates,
 
-    updatedAt: new Date().toISOString(),
+    aiReport: aiReport || null,
+    provider: provider || null,
+    model: model || null,
+    aiAvailable: Boolean(aiAvailable),
+    automatedImageAnalysis: Boolean(automatedImageAnalysis),
 
+    createdAt: savedAt || now,
+    updatedAt: now,
     engineVersion: ENGINE_VERSION,
   };
 
   const records = readStoredRecords();
-
   records.unshift(record);
 
   const saved = writeStoredRecords(records);
@@ -724,14 +643,10 @@ export function saveIdentificationRecord(input = {}) {
     success: saved,
     record: saved ? record : null,
     message: saved
-      ? "Identification record saved."
+      ? "Identification record saved successfully."
       : "Record could not be saved in this browser.",
   };
 }
-
-// ============================================
-// RECORD HISTORY
-// ============================================
 
 export function getIdentificationHistory() {
   return readStoredRecords();
@@ -752,9 +667,7 @@ export function deleteIdentificationRecord(recordId) {
     (record) => record.id !== recordId
   );
 
-  if (updated.length === records.length) {
-    return false;
-  }
+  if (updated.length === records.length) return false;
 
   return writeStoredRecords(updated);
 }
@@ -763,25 +676,13 @@ export function clearIdentificationHistory() {
   return writeStoredRecords([]);
 }
 
-// ============================================
-// ENGINE INFORMATION
-// ============================================
-
 export function getIdentificationEngineInfo() {
   return {
     name: "BIOVERSE Sample Identification Engine",
-
     version: ENGINE_VERSION,
-
-    supportedDisciplines:
-      IDENTIFICATION_DISCIPLINES.length,
-
-    availableReferenceRecords:
-      SAMPLE_SPECIMENS.length,
-
-    supportedMethods:
-      IDENTIFICATION_METHODS.length,
-
+    supportedDisciplines: IDENTIFICATION_DISCIPLINES.length,
+    availableReferenceRecords: SAMPLE_SPECIMENS.length,
+    supportedMethods: IDENTIFICATION_METHODS.length,
     capabilities: [
       "Multidisciplinary reference catalogue",
       "Observation matching",
@@ -789,15 +690,15 @@ export function getIdentificationEngineInfo() {
       "Category compatibility matching",
       "Candidate ranking",
       "Confidence classification",
+      "AI-assisted image analysis through the connected AI service",
+      "AI scientific report preservation",
       "Identification history",
       "Local record storage",
     ],
-
     limitations: [
-      "No automatic image recognition.",
+      "AI suggestions require scientific review.",
       "No direct laboratory instrument integration.",
-      "No independent DNA sequence alignment.",
-      "No independent raw dataset analysis.",
+      "No independent validated DNA sequence alignment.",
       "No definitive clinical diagnosis.",
       "Reference catalogue is expandable and not exhaustive.",
     ],
