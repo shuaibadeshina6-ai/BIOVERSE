@@ -1,17 +1,8 @@
 import {
   prepareLessonGeneration,
-  createLessonDraft,
-  saveLessonDraft,
 } from "./lessonGenerationService.js";
 
-/**
- * BIOVERSE LESSON GENERATION WORKFLOW
- *
- * Coordinates curriculum-based lesson generation.
- *
- * The AI provider is injected later through
- * the secure BIOVERSE backend.
- */
+import generateLessonWithAI from "./lessonGenerationApi.js";
 
 export const GENERATION_STATES = {
   IDLE: "idle",
@@ -29,16 +20,9 @@ const createResult = (status, data = {}) => ({
   ...data,
 });
 
-/**
- * Generate one curriculum lesson.
- *
- * generateWithAI must be a function supplied
- * by the future secure AI connection.
- */
-
 export const generateCurriculumLesson = async ({
   blueprint,
-  generateWithAI,
+  generateWithAI = generateLessonWithAI,
   onProgress,
 }) => {
   const update = (state, message) => {
@@ -59,7 +43,7 @@ export const generateCurriculumLesson = async ({
 
     if (typeof generateWithAI !== "function") {
       throw new Error(
-        "AI generation provider is not connected yet."
+        "The BIOVERSE AI generation service is unavailable."
       );
     }
 
@@ -67,49 +51,60 @@ export const generateCurriculumLesson = async ({
 
     update(
       GENERATION_STATES.GENERATING,
-      "Generating the scientific lesson."
+      "Gemini is generating the academic lesson."
     );
 
-    const response = await generateWithAI({
-      prompt: prepared.prompt,
-      blueprint: prepared.blueprint,
-    });
+    const response = await generateWithAI(
+      prepared.blueprint
+    );
 
-    if (!response) {
+    if (!response?.success || !response.lesson) {
       throw new Error(
-        "The AI provider returned no lesson content."
+        response?.error ||
+        "The AI service did not return a saved lesson."
       );
     }
 
     update(
       GENERATION_STATES.VALIDATING,
-      "Checking lesson structure and academic requirements."
+      "Checking the generated lesson and its validation report."
     );
 
-    const draft = createLessonDraft(
-      blueprint,
-      response
-    );
+    const lesson = response.lesson;
+    const validation = response.validation || {
+      valid: false,
+      errors: ["No validation report was returned."],
+      warnings: [],
+    };
 
     update(
       GENERATION_STATES.SAVING,
-      "Saving the generated lesson draft."
+      "Confirming the saved lesson record."
     );
 
-    const savedDraft = saveLessonDraft(draft);
+    if (!lesson.id || !lesson.content) {
+      throw new Error(
+        "The generated lesson record is incomplete."
+      );
+    }
 
     update(
       GENERATION_STATES.COMPLETE,
-      "Lesson generation process completed."
+      "Lesson generated and saved successfully. It is awaiting academic review."
     );
 
     return createResult(
       GENERATION_STATES.COMPLETE,
       {
-        lesson: savedDraft,
-        validation: savedDraft.validation,
+        lesson,
+        validation,
         requiresReview:
-          savedDraft.status === "needs-review",
+          response.requiresReview !== false,
+        provider: response.provider || "Gemini",
+        model: response.model || null,
+        message:
+          response.message ||
+          "Lesson generated and saved successfully.",
       }
     );
   } catch (error) {
@@ -123,25 +118,22 @@ export const generateCurriculumLesson = async ({
       {
         error: error.message,
         lesson: null,
+        validation: null,
+        requiresReview: false,
       }
     );
   }
 };
 
-/**
- * Generate multiple lessons sequentially.
- *
- * Sequential generation helps avoid overwhelming
- * the future AI provider and makes progress tracking
- * easier.
- */
-
 export const generateCurriculumBatch = async ({
   blueprints = [],
-  generateWithAI,
+  generateWithAI = generateLessonWithAI,
   onProgress,
 }) => {
-  if (!Array.isArray(blueprints) || blueprints.length === 0) {
+  if (
+    !Array.isArray(blueprints) ||
+    blueprints.length === 0
+  ) {
     throw new Error(
       "No curriculum lesson blueprints were supplied."
     );
@@ -149,7 +141,11 @@ export const generateCurriculumBatch = async ({
 
   const results = [];
 
-  for (let index = 0; index < blueprints.length; index += 1) {
+  for (
+    let index = 0;
+    index < blueprints.length;
+    index += 1
+  ) {
     const blueprint = blueprints[index];
 
     if (typeof onProgress === "function") {
@@ -158,12 +154,14 @@ export const generateCurriculumBatch = async ({
         total: blueprints.length,
         courseCode: blueprint.courseCode,
         topic: blueprint.title,
+        message: `Generating lesson ${index + 1} of ${blueprints.length}.`,
       });
     }
 
     const result = await generateCurriculumLesson({
       blueprint,
       generateWithAI,
+      onProgress,
     });
 
     results.push({
@@ -179,8 +177,7 @@ export const generateCurriculumBatch = async ({
 
     successful: results.filter(
       (item) =>
-        item.status === GENERATION_STATES.COMPLETE &&
-        !item.requiresReview
+        item.status === GENERATION_STATES.COMPLETE
     ).length,
 
     needsReview: results.filter(
@@ -196,12 +193,9 @@ export const generateCurriculumBatch = async ({
   };
 };
 
-/**
- * Estimate the number of lessons waiting
- * for generation from the supplied curriculum.
- */
-
-export const getGenerationQueue = (blueprints = []) => {
+export const getGenerationQueue = (
+  blueprints = []
+) => {
   if (!Array.isArray(blueprints)) {
     return [];
   }
