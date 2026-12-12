@@ -5,7 +5,6 @@ import {
   Atom,
   BarChart3,
   Beaker,
-  CheckCircle2,
   ChevronRight,
   FlaskConical,
   Microscope,
@@ -25,6 +24,8 @@ import {
 import {
   runVirtualExperiment,
 } from "../data/virtualLabEngine.js";
+
+import VirtualLabAIAssistant from "./VirtualLabAIAssistant.jsx";
 
 const categoryIcons = {
   mixing: FlaskConical,
@@ -300,7 +301,6 @@ const styles = `
   place-items: center;
   padding: 12px;
 }
-
 .vl-workspace-panel {
   background: #f7faf8;
   width: min(100%, 850px);
@@ -500,16 +500,22 @@ const styles = `
 }
 
 @media (max-width: 600px) {
-  .vl-hero { padding: 23px; }
+  .vl-hero {
+    padding: 23px;
+  }
 
   .vl-category-grid,
   .vl-experiment-grid {
     grid-template-columns: 1fr;
   }
 
-  .vl-workspace-panel { padding: 17px; }
+  .vl-workspace-panel {
+    padding: 17px;
+  }
 
-  .vl-actions { flex-direction: column; }
+  .vl-actions {
+    flex-direction: column;
+  }
 }
 `;
 
@@ -642,7 +648,6 @@ export default function VirtualLaboratory() {
           {" "}This workspace does not replace a supervised physical laboratory.
         </span>
       </div>
-
       <div className="vl-heading">
         <h2>Choose Your Workspace</h2>
         <p>Select an area of science to begin exploring.</p>
@@ -659,6 +664,7 @@ export default function VirtualLaboratory() {
           <div className="vl-category-icon">
             <Atom size={21} />
           </div>
+
           <strong>All Activities</strong>
           <small>Explore every available simulation.</small>
         </button>
@@ -688,12 +694,15 @@ export default function VirtualLaboratory() {
 
       <div className="vl-heading">
         <h2>Available Experiments</h2>
-        <p>Choose an experiment to enter its interactive workspace.</p>
+        <p>
+          Choose an experiment to enter its interactive workspace.
+        </p>
       </div>
 
       <div className="vl-toolbar">
         <div className="vl-search">
           <Search size={17} />
+
           <input
             type="search"
             placeholder="Search experiments or disciplines..."
@@ -706,7 +715,8 @@ export default function VirtualLaboratory() {
       {experiments.length > 0 ? (
         <div className="vl-experiment-grid">
           {experiments.map((experiment) => {
-            const Icon = categoryIcons[experiment.category] || Beaker;
+            const Icon =
+              categoryIcons[experiment.category] || Beaker;
 
             return (
               <article
@@ -757,6 +767,7 @@ export default function VirtualLaboratory() {
           <p>Try another search or workspace category.</p>
         </div>
       )}
+
       {selectedExperiment && (
         <div
           className="vl-workspace"
@@ -810,6 +821,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-mass">
                       Solute mass (g)
                     </label>
+
                     <input
                       id="vl-mass"
                       type="number"
@@ -827,6 +839,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-volume">
                       Solution volume (L)
                     </label>
+
                     <input
                       id="vl-volume"
                       type="number"
@@ -848,6 +861,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-initial-concentration">
                       Initial concentration (g/L)
                     </label>
+
                     <input
                       id="vl-initial-concentration"
                       type="number"
@@ -868,6 +882,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-initial-volume">
                       Initial volume (mL)
                     </label>
+
                     <input
                       id="vl-initial-volume"
                       type="number"
@@ -888,6 +903,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-final-volume">
                       Final volume (mL)
                     </label>
+
                     <input
                       id="vl-final-volume"
                       type="number"
@@ -905,13 +921,13 @@ export default function VirtualLaboratory() {
                   </div>
                 </>
               )}
-
               {selectedExperiment.model === "diffusion" && (
                 <>
                   <div className="vl-field">
                     <label htmlFor="vl-high">
                       Initial high concentration
                     </label>
+
                     <input
                       id="vl-high"
                       type="number"
@@ -931,6 +947,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-low">
                       Initial low concentration
                     </label>
+
                     <input
                       id="vl-low"
                       type="number"
@@ -950,6 +967,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-time">
                       Time elapsed (minutes)
                     </label>
+
                     <input
                       id="vl-time"
                       type="number"
@@ -966,6 +984,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-temperature">
                       Temperature (°C)
                     </label>
+
                     <input
                       id="vl-temperature"
                       type="number"
@@ -986,6 +1005,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-specimen">
                       Select specimen
                     </label>
+
                     <select
                       id="vl-specimen"
                       value={inputs.specimenId ?? ""}
@@ -995,6 +1015,7 @@ export default function VirtualLaboratory() {
                           specimenId: event.target.value,
                           magnification: "",
                         }));
+
                         setResult(null);
                       }}
                     >
@@ -1017,6 +1038,7 @@ export default function VirtualLaboratory() {
                     <label htmlFor="vl-magnification">
                       Microscope magnification
                     </label>
+
                     <select
                       id="vl-magnification"
                       value={inputs.magnification ?? ""}
@@ -1089,7 +1111,9 @@ export default function VirtualLaboratory() {
                     <>
                       {result.value !== undefined && (
                         <div className="vl-result-value">
-                          {Number(result.value.toFixed(4)).toLocaleString()}
+                          {Number(
+                            result.value.toFixed(4)
+                          ).toLocaleString()}
                           {result.unit ? ` ${result.unit}` : ""}
                         </div>
                       )}
@@ -1148,7 +1172,9 @@ export default function VirtualLaboratory() {
 
                       {result.final && (
                         <div>
-                          <strong>Modelled final concentrations</strong>
+                          <strong>
+                            Modelled final concentrations
+                          </strong>
 
                           <div className="vl-observation">
                             High concentration: {result.final.high}
@@ -1183,6 +1209,15 @@ export default function VirtualLaboratory() {
                   )}
                 </div>
               )}
+
+              {/* VIRTUAL LAB AI INTEGRATION */}
+
+              <VirtualLabAIAssistant
+                key={selectedExperiment.id}
+                experiment={selectedExperiment}
+                inputs={inputs}
+                result={result}
+              />
             </div>
 
             <div className="vl-workspace-footer">
