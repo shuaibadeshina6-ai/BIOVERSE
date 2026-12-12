@@ -35,6 +35,7 @@ import {
   requestAcademicAdvice,
   requestCertification
 } from "../services/assessmentAI.js";
+import AIResponseRenderer from "./AIResponseRenderer.jsx";
 
 const C = {
   green: "#087f68",
@@ -514,8 +515,7 @@ function AssessmentCentre() {
     clearNotice();
 
     try {
-      const response = await markAssessment(result);
-      const updated = response?.result || response;
+      const response = await markAssessment(result);      const updated = response?.result || response;
 
       if (!updated || typeof updated !== "object") {
         throw new Error("AI marking did not return a result.");
@@ -1547,13 +1547,12 @@ function AssessmentCentre() {
               color: C.text,
               fontSize: 13,
               lineHeight: 1.8,
-              whiteSpace: "pre-wrap",
               overflowWrap: "anywhere"
             }}>
-              {typeof data.aiFeedback === "string"
-                ? data.aiFeedback
-                : JSON.stringify(data.aiFeedback, null, 2)}
+              <AIResponseRenderer content={data.aiFeedback} />
             </div>
+          </Panel>
+        )}
           </Panel>
         )}
 
@@ -1630,21 +1629,25 @@ function AssessmentCentre() {
                 )}
 
                 {item.explanation && (
-                  <p style={{
+                  <div style={{
                     fontSize: 12,
                     color: C.muted,
                     lineHeight: 1.7
                   }}>
-                    <strong>Explanation:</strong> {item.explanation}
-                  </p>
+                    <strong>Explanation:</strong>
+                    <AIResponseRenderer content={item.explanation} />
+                  </div>
                 )}
 
                 {response && (
-                  <p style={{ fontSize: 12, color: C.green }}>
-                    Score: {response.awardedMarks}/{response.maximumMarks}
-                    {" · "}
-                    {response.feedback}
-                  </p>
+                  <div style={{ fontSize: 12, color: C.green }}>
+                    <p style={{ margin: "0 0 6px" }}>
+                      <strong>Score:</strong> {response.awardedMarks}/{response.maximumMarks}
+                    </p>
+                    {response.feedback && (
+                      <AIResponseRenderer content={response.feedback} />
+                    )}
+                  </div>
                 )}
               </div>
             );
@@ -1786,12 +1789,9 @@ function AssessmentCentre() {
             fontSize: 13,
             lineHeight: 1.9,
             color: C.text,
-            whiteSpace: "pre-wrap",
             overflowWrap: "anywhere"
           }}>
-            {typeof advice === "string"
-              ? advice
-              : JSON.stringify(advice, null, 2)}
+            <AIResponseRenderer content={advice} />
           </div>
         </Panel>
       )}
@@ -1976,15 +1976,19 @@ function AssessmentCentre() {
                 ? "Certification Eligible"
                 : "Certification Not Yet Available"}
             </h3>
-            <p style={{
+            <div style={{
               fontSize: 13,
               lineHeight: 1.8,
               overflowWrap: "anywhere"
             }}>
-              {certificate.message ||
-                certificate.reason ||
-                "Your certification review has been processed."}
-            </p>
+              <AIResponseRenderer
+                content={
+                  certificate.message ||
+                  certificate.reason ||
+                  "Your certification review has been processed."
+                }
+              />
+            </div>
 
             {certificate.certificateId && (
               <p style={{ fontSize: 12 }}>
