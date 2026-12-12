@@ -56,6 +56,10 @@ const ScienceToolsCentre = lazy(() =>
   import("./components/ScienceToolsCentre.jsx")
 );
 
+const ResearchCentre = lazy(() =>
+  import("./components/ResearchCentre.jsx")
+);
+
 const navigation = [
   {
     title: "OVERVIEW",
@@ -117,28 +121,32 @@ const modules = [
   },
   {
     title: "Virtual Lab",
-    description: "Conduct scientific simulations, examine specimens and analyse results.",
+    description:
+      "Conduct scientific simulations, examine specimens and analyse results.",
     icon: FlaskConical,
     color: "green",
     page: "Virtual Lab",
   },
   {
     title: "Sample Identification",
-    description: "Explore biological specimens and scientific evidence across 14 disciplines.",
+    description:
+      "Explore biological specimens and scientific evidence across 14 disciplines.",
     icon: Search,
     color: "teal",
     page: "Sample Identification",
   },
   {
     title: "Assessment Centre",
-    description: "Test your knowledge through interactive quizzes, examinations and practical assessments.",
+    description:
+      "Test your knowledge through interactive quizzes, examinations and practical assessments.",
     icon: GraduationCap,
     color: "orange",
     page: "Assessment Centre",
   },
   {
     title: "Research Centre",
-    description: "Explore scientific literature and research.",
+    description:
+      "Explore scientific literature and develop research projects.",
     icon: FlaskConical,
     color: "teal",
     page: "Research Centre",
@@ -633,6 +641,16 @@ function App() {
               }
             >
               <ScienceToolsCentre />
+            </Suspense>
+          ) : activePage === "Research Centre" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Research Centre...
+                </div>
+              }
+            >
+              <ResearchCentre />
             </Suspense>
           ) : (
             <section className="module-placeholder">
