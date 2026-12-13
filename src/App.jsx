@@ -1,4 +1,4 @@
-import React,{
+import React, {
   Suspense,
   lazy,
   useEffect,
@@ -87,6 +87,10 @@ const ResearchCentre = lazy(() =>
   import("./components/ResearchCentre.jsx")
 );
 
+const ResearchAIController = lazy(() =>
+  import("./components/research/ResearchAIController.jsx")
+);
+
 const InteractiveScienceHub = lazy(() =>
   import("./components/InteractiveScienceHub.jsx")
 );
@@ -149,6 +153,11 @@ const navigation = [
     label: "Research Centre",
     path: "/research",
     icon: FlaskConical,
+  },
+  {
+    label: "Research AI",
+    path: "/research-ai",
+    icon: Sparkles,
   },
   {
     label: "Interactive Science Hub",
@@ -245,6 +254,10 @@ const routePages = [
   {
     path: "/research",
     Component: ResearchCentre,
+  },
+  {
+    path: "/research-ai",
+    Component: ResearchAIController,
   },
   {
     path: "/science-hub",
@@ -368,10 +381,11 @@ function RoadmapPage({ title }) {
     </section>
   );
 }
+
+
 // ==========================================
 // SIDEBAR
 // ==========================================
-
 function Sidebar({
   mobileOpen,
   closeSidebar,
@@ -630,7 +644,6 @@ async function verifyAdminRole(userId) {
 // ==========================================
 // APPLICATION ROUTES
 // ==========================================
-
 function AppRoutes() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [roleChecking, setRoleChecking] = useState(true);
