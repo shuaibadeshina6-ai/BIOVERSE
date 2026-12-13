@@ -133,6 +133,15 @@ function loadLocalDraft() {
   }
 }
 
+function hasProposalContent(data) {
+  return Object.entries(data).some(
+    ([key, value]) =>
+      key !== "discipline" &&
+      key !== "level" &&
+      String(value || "").trim()
+  );
+}
+
 function ProposalField({
   section,
   value,
@@ -190,9 +199,6 @@ export default function ResearchProposalBuilder({
     "Connecting to research storage..."
   );
 
-  // Load the user's proposal from Supabase.
-  // If no cloud proposal exists, recover the local draft.
-
   useEffect(() => {
     let active = true;
 
@@ -224,18 +230,9 @@ export default function ResearchProposalBuilder({
 
           if (localDraft) {
             setProposal(localDraft);
-
             setCloudStatus("Local draft recovered");
 
-            // Preserve the recovered draft in the cloud.
-            const hasContent = Object.entries(localDraft).some(
-              ([key, value]) =>
-                key !== "discipline" &&
-                key !== "level" &&
-                String(value || "").trim()
-            );
-
-            if (hasContent) {
+            if (hasProposalContent(localDraft)) {
               try {
                 await saveWorkspaceRecord(
                   RECORD_TYPE,
@@ -341,6 +338,11 @@ export default function ResearchProposalBuilder({
   }
 
   async function saveDraft() {
+    if (!hasProposalContent(proposal)) {
+      setNotice("Enter some proposal content before saving.");
+      return;
+    }
+
     setSaving(true);
 
     const updatedProposal = {
@@ -388,10 +390,12 @@ export default function ResearchProposalBuilder({
     }
   }
 
-  // Automatically save locally and synchronise to Supabase.
+  // Automatically save only when actual proposal content exists.
 
   useEffect(() => {
     if (!cloudReady) return;
+
+    if (!hasProposalContent(proposal)) return;
 
     const timer = window.setTimeout(async () => {
       const updatedProposal = {
