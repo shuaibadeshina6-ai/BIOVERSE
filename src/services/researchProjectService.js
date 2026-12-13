@@ -1,80 +1,53 @@
+import {
+  getWorkspaceRecords,
+  saveWorkspaceRecord,
+  deleteWorkspaceRecord,
+  migrateLocalRecords
+} from "./researchWorkspaceService";
+
+const RECORD_TYPE = "project";
 const STORAGE_KEY = "bioverse_research_projects_v2";
 
-function readProjects() {
-  if (typeof window === "undefined") return [];
-
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error("Research project loading failed:", error);
-    return [];
-  }
+export async function getResearchProjects() {
+  await migrateLocalRecords(RECORD_TYPE, STORAGE_KEY);
+  return getWorkspaceRecords(RECORD_TYPE);
 }
 
-function writeProjects(projects) {
-  if (typeof window === "undefined") {
-    throw new Error("Project storage is unavailable.");
-  }
-
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(projects)
-    );
-    return true;
-  } catch (error) {
-    console.error("Research project saving failed:", error);
-    throw new Error("Unable to save projects on this device.");
-  }
-}
-
-export function getResearchProjects() {
-  return readProjects();
-}
-
-export function createResearchProject(projectData) {
-  const projects = readProjects();
+export async function createResearchProject(projectData) {
   const now = new Date().toISOString();
 
   const project = {
     ...projectData,
-    id: globalThis.crypto?.randomUUID?.() ||
+    id:
+      globalThis.crypto?.randomUUID?.() ||
       `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     createdAt: now,
     updatedAt: now
   };
 
-  writeProjects([project, ...projects]);
-  return project;
+  return saveWorkspaceRecord(RECORD_TYPE, project);
 }
 
-export function updateResearchProject(projectId, updates) {
-  const projects = readProjects();
+export async function updateResearchProject(projectId, updates) {
+  const projects = await getWorkspaceRecords(RECORD_TYPE);
 
-  const updated = projects.map((project) =>
-    project.id === projectId
-      ? {
-          ...project,
-          ...updates,
-          id: project.id,
-          createdAt: project.createdAt,
-          updatedAt: new Date().toISOString()
-        }
-      : project
+  const existing = projects.find(
+    (project) => project.id === projectId
   );
 
-  writeProjects(updated);
-  return updated.find((project) => project.id === projectId);
+  if (!existing) {
+    throw new Error("Research project was not found.");
+  }
+
+  return saveWorkspaceRecord(RECORD_TYPE, {
+    ...existing,
+    ...updates,
+    id: existing.id,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString()
+  });
 }
 
-export function deleteResearchProject(projectId) {
-  const projects = readProjects();
-  const updated = projects.filter(
-    (project) => project.id !== projectId
-  );
-
-  writeProjects(updated);
-  return updated;
+export async function deleteResearchProject(projectId) {
+  return deleteWorkspaceRecord(RECORD_TYPE, projectId);
 }
