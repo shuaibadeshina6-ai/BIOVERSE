@@ -2,10 +2,11 @@ import { supabase } from "../lib/supabaseClient";
 
 const BUCKET = "scientific-library";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const SIGNED_URL_DURATION = 60 * 60;
 
 function ensureSupabase() {
   if (!supabase) {
-    throw new Error("Supabase is not configured.");
+    throw new Error("Supabase is not configured. Check your environment variables.");
   }
 }
 
@@ -23,28 +24,84 @@ async function getCurrentUser() {
   return data.user;
 }
 
-function mapResource(resource) {
+function createUniqueId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Resolve an uploaded PDF URL.
+ * Signed URLs allow authenticated access to private buckets.
+ */
+export async function getScientificResourceFileUrl(resource) {
+  ensureSupabase();
+
+  if (!resource) {
+    throw new Error("Resource not found.");
+  }
+
+  if (resource.source_url) {
+    return resource.source_url;
+  }
+
+  const storagePath = resource.storage_path || resource.file_path;
+
+  if (!storagePath) {
+    return resource.url || null;
+  }
+
+  const { data: signedData, error: signedError } =
+    await supabase.storage
+      .from(BUCKET)
+      .createSignedUrl(storagePath, SIGNED_URL_DURATION);
+
+  if (!signedError && signedData?.signedUrl) {
+    return signedData.signedUrl;
+  }
+
+  const { data: publicData } = supabase.storage
+    .from(BUCKET)
+    .getPublicUrl(storagePath);
+
+  if (publicData?.publicUrl) {
+    return publicData.publicUrl;
+  }
+
+  throw new Error(
+    signedError?.message ||
+    "Unable to generate a PDF access link. Check the Storage bucket and its policies."
+  );
+}
+
+async function mapResource(resource) {
   if (!resource) return null;
 
-  let publicUrl = null;
+  let fileUrl = resource.source_url || null;
 
   if (resource.storage_path) {
-    const { data } = supabase.storage
-      .from(BUCKET)
-      .getPublicUrl(resource.storage_path);
-
-    publicUrl = data?.publicUrl || null;
+    try {
+      fileUrl = await getScientificResourceFileUrl(resource);
+    } catch (error) {
+      console.error("Scientific Library file URL error:", error);
+      fileUrl = null;
+    }
   }
 
   return {
     ...resource,
-    file_path: resource.storage_path,
-    public_url: publicUrl,
-    url: resource.source_url || publicUrl,
-    source_type: resource.storage_path
-      ? "uploaded"
-      : "external",
+    file_path: resource.storage_path || null,
+    public_url: fileUrl,
+    url: fileUrl,
+    source_type: resource.storage_path ? "uploaded" : "external",
+    file_available: Boolean(fileUrl),
   };
+}
+
+async function mapResources(resources) {
+  return Promise.all((resources || []).map(mapResource));
 }
 
 // --------------------------------------------------
@@ -74,6 +131,7 @@ export async function getScientificResources({
 
   if (searchQuery.trim()) {
     const term = searchQuery.trim().replace(/[%_,]/g, "");
+
     query = query.or(
       `title.ilike.%${term}%,authors.ilike.%${term}%,description.ilike.%${term}%`
     );
@@ -100,7 +158,7 @@ export async function getScientificResources({
 
   if (error) throw error;
 
-  return (data || []).map(mapResource);
+  return mapResources(data);
 }
 
 // --------------------------------------------------
@@ -123,10 +181,11 @@ export async function uploadScientificPDF({
     throw new Error("Select a PDF file first.");
   }
 
-  if (
-    file.type !== "application/pdf" &&
-    !file.name.toLowerCase().endsWith(".pdf")
-  ) {
+  const isPDF =
+    file.type === "application/pdf" ||
+    file.name?.toLowerCase().endsWith(".pdf");
+
+  if (!isPDF) {
     throw new Error("Only PDF documents are accepted.");
   }
 
@@ -139,17 +198,21 @@ export async function uploadScientificPDF({
   }
 
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
   const storagePath =
-    `${user.id}/${crypto.randomUUID()}-${safeName}`;
+    `${user.id}/${createUniqueId()}-${safeName}`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
     .upload(storagePath, file, {
       contentType: "application/pdf",
+      cacheControl: "3600",
       upsert: false,
     });
 
-  if (uploadError) throw uploadError;
+  if (uploadError) {
+    throw new Error(`PDF upload failed: ${uploadError.message}`);
+  }
 
   const resourceRecord = {
     uploader_id: user.id,
@@ -174,14 +237,53 @@ export async function uploadScientificPDF({
     .single();
 
   if (insertError) {
-    await supabase.storage
+    const { error: cleanupError } = await supabase.storage
       .from(BUCKET)
       .remove([storagePath]);
 
-    throw insertError;
+    if (cleanupError) {
+      console.error("PDF cleanup failed:", cleanupError);
+    }
+
+    throw new Error(
+      `PDF uploaded, but its library record could not be saved: ${insertError.message}`
+    );
   }
 
   return mapResource(data);
+}
+
+// --------------------------------------------------
+// DOWNLOAD SCIENTIFIC PDF
+// --------------------------------------------------
+
+export async function downloadScientificPDF(resource) {
+  const fileUrl = await getScientificResourceFileUrl(resource);
+
+  if (!fileUrl) {
+    throw new Error("This resource does not have an accessible PDF file.");
+  }
+
+  const response = await fetch(fileUrl);
+
+  if (!response.ok) {
+    throw new Error("Unable to download this PDF. Check its Storage permissions.");
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = resource.file_name || `${resource.title || "scientific-resource"}.pdf`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(objectUrl);
+
+  return true;
 }
 
 // --------------------------------------------------
@@ -203,15 +305,14 @@ export async function getScientificBookmarks() {
 
   if (!ids.length) return [];
 
-  const { data: resources, error: resourceError } =
-    await supabase
-      .from("scientific_resources")
-      .select("*")
-      .in("id", ids);
+  const { data: resources, error: resourceError } = await supabase
+    .from("scientific_resources")
+    .select("*")
+    .in("id", ids);
 
   if (resourceError) throw resourceError;
 
-  return (resources || []).map(mapResource);
+  return mapResources(resources);
 }
 
 // --------------------------------------------------
@@ -338,25 +439,25 @@ export async function getScientificReadingHistory() {
 
   if (!ids.length) return [];
 
-  const { data: resources, error: resourceError } =
-    await supabase
-      .from("scientific_resources")
-      .select("*")
-      .in("id", ids);
+  const { data: resources, error: resourceError } = await supabase
+    .from("scientific_resources")
+    .select("*")
+    .in("id", ids);
 
   if (resourceError) throw resourceError;
 
+  const mappedResources = await mapResources(resources);
+
   const resourceMap = new Map(
-    (resources || []).map(item => [
-      item.id,
-      mapResource(item),
-    ])
+    mappedResources.map(item => [item.id, item])
   );
 
-  return progress.map(item => ({
-    ...item,
-    resource: resourceMap.get(item.resource_id) || null,
-  })).filter(item => item.resource);
+  return progress
+    .map(item => ({
+      ...item,
+      resource: resourceMap.get(item.resource_id) || null,
+    }))
+    .filter(item => item.resource);
 }
 
 // --------------------------------------------------
