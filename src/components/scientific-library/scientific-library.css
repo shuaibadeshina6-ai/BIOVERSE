@@ -161,7 +161,38 @@
 .sv-library-tab.active svg {
   color: #176b45;
 }
+.sv-library-tab-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
 
+.sv-library-tab-text strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sv-library-tab-text small {
+  color: #788a7e;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.sv-library-tab.active .sv-library-tab-text small {
+  color: #527a62;
+}
+
+@media (max-width: 600px) {
+  .sv-library-tab-text {
+    gap: 3px;
+  }
+
+  .sv-library-tab-text small {
+    font-size: 10px;
+  }
+}
 /* Main sections */
 
 .sv-library-section {
