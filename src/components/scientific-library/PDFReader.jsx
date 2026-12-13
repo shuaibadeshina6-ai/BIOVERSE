@@ -16,10 +16,13 @@ export default function PDFReader({
   resource,
   fileUrl,
   onClose,
+  onDownload,
 }) {
   const [zoom, setZoom] = useState(100);
   const [page, setPage] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
 
   const pdfUrl =
     fileUrl ||
@@ -30,15 +33,14 @@ export default function PDFReader({
   useEffect(() => {
     setZoom(100);
     setPage(1);
+    setDownloadError("");
   }, [pdfUrl]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape" && isFullscreen) {
         setIsFullscreen(false);
-      }
-
-      if (event.key === "Escape" && !isFullscreen) {
+      } else if (event.key === "Escape") {
         onClose?.();
       }
     };
@@ -49,16 +51,38 @@ export default function PDFReader({
       window.removeEventListener("keydown", handleKeyDown);
   }, [isFullscreen, onClose]);
 
+  const handleDownload = async () => {
+    if (!onDownload || downloading) return;
+
+    setDownloading(true);
+    setDownloadError("");
+
+    try {
+      await onDownload(resource);
+    } catch (error) {
+      setDownloadError(
+        error.message || "PDF download failed."
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (!resource || !pdfUrl) {
     return (
       <div className="sv-pdf-reader-error">
         <FileText size={35} />
+
         <h3>Document unavailable</h3>
+
         <p>
           This PDF could not be opened. Check its file link
           or try again later.
         </p>
-        <button onClick={onClose}>Close</button>
+
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
       </div>
     );
   }
@@ -69,18 +93,17 @@ export default function PDFReader({
     );
   };
 
-  const readerStyle = {
-    "--sv-pdf-zoom": `${zoom}%`,
-  };
-
   return (
     <div
       className={`sv-pdf-reader ${
         isFullscreen ? "fullscreen" : ""
       }`}
-      style={readerStyle}
+      style={{
+        "--sv-pdf-zoom": `${zoom}%`,
+      }}
     >
       <header className="sv-pdf-reader-header">
+
         <div className="sv-pdf-reader-document">
           <FileText size={21} />
 
@@ -88,6 +111,7 @@ export default function PDFReader({
             <strong>
               {resource.title || "Scientific Document"}
             </strong>
+
             <span>
               {resource.authors || "BIOVERSE Library"}
             </span>
@@ -95,6 +119,7 @@ export default function PDFReader({
         </div>
 
         <div className="sv-pdf-reader-controls">
+
           <button
             type="button"
             onClick={() => changeZoom(-10)}
@@ -121,7 +146,9 @@ export default function PDFReader({
               setIsFullscreen((current) => !current)
             }
             aria-label={
-              isFullscreen ? "Exit fullscreen" : "Fullscreen"
+              isFullscreen
+                ? "Exit fullscreen"
+                : "Fullscreen"
             }
           >
             {isFullscreen ? (
@@ -141,14 +168,17 @@ export default function PDFReader({
             <ExternalLink size={18} />
           </a>
 
-          <a
-            href={pdfUrl}
-            download
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={!onDownload || downloading}
             aria-label="Download PDF"
             title="Download PDF"
           >
             <Download size={18} />
-          </a>
+
+            {downloading ? "Downloading..." : ""}
+          </button>
 
           <button
             type="button"
@@ -157,15 +187,29 @@ export default function PDFReader({
           >
             <X size={20} />
           </button>
+
         </div>
       </header>
 
+      {downloadError && (
+        <div
+          className="sv-library-alert sv-library-error"
+          role="alert"
+        >
+          {downloadError}
+        </div>
+      )}
+
       <div className="sv-pdf-reader-body">
+
         <div className="sv-pdf-reader-page-controls">
+
           <button
             type="button"
             onClick={() =>
-              setPage((current) => Math.max(1, current - 1))
+              setPage((current) =>
+                Math.max(1, current - 1)
+              )
             }
             disabled={page <= 1}
             aria-label="Previous page"
@@ -184,16 +228,20 @@ export default function PDFReader({
           >
             <ChevronRight size={18} />
           </button>
+
         </div>
 
         <div className="sv-pdf-reader-frame">
+
           <iframe
             key={`${pdfUrl}-${page}`}
             src={`${pdfUrl}#page=${page}&zoom=${zoom}`}
             title={resource.title || "Scientific PDF"}
             className="sv-pdf-iframe"
           />
+
         </div>
+
       </div>
     </div>
   );
