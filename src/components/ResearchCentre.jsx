@@ -2640,16 +2640,16 @@ For more focused guidance, include your research topic, academic level and the e
   const activeSectionDetails = RESEARCH_SECTIONS.find(
     (section) => section.id === activeSection
   );
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="relative w-full min-w-0 bg-slate-50 text-slate-900">
+
+      {/* NOTIFICATION */}
       {notification && (
         <div className="fixed right-4 top-4 z-[100] flex max-w-sm items-center gap-3 rounded-xl bg-emerald-950 px-5 py-4 text-sm font-medium text-white shadow-xl">
           <CheckCircle2 size={19} className="shrink-0 text-emerald-300" />
-          {notification}
+          <span className="flex-1">{notification}</span>
           <button
             onClick={() => setNotification("")}
-            className="text-white/70 hover:text-white"
             aria-label="Dismiss notification"
           >
             <X size={17} />
@@ -2657,181 +2657,149 @@ For more focused guidance, include your research topic, academic level and the e
         </div>
       )}
 
-      {sidebarOpen && (
-        <button
-          aria-label="Close navigation"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
-        />
-      )}
+      {/* RESEARCH CENTRE HEADER */}
+      <div className="relative z-30 border-b border-slate-200 bg-white p-4 sm:p-6">
 
-      <div className="flex min-h-screen">
-        <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div className="flex h-20 items-center justify-between border-b border-slate-100 px-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900 text-white">
-                <Microscope size={25} />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-white">
+                <Microscope size={24} />
               </div>
+
               <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-emerald-950">
-                  BIOVERSE
-                </h1>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                <h1 className="text-xl font-extrabold text-emerald-950">
                   Research Centre
+                </h1>
+                <p className="text-xs text-slate-500">
+                  BIOVERSE Scientific Workspace
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* CLICKABLE SECTION MENU */}
+          <div className="relative">
 
             <button
-              onClick={() => setSidebarOpen(false)}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
-              aria-label="Close menu"
+              onClick={() => setSidebarOpen((previous) => !previous)}
+              aria-expanded={sidebarOpen}
+              aria-label="Open research sections"
+              className="flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-950"
             >
-              <X size={20} />
+              <Menu size={19} />
+              Research Sections
+              <ChevronDown
+                size={17}
+                className={`transition-transform ${
+                  sidebarOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
-          </div>
 
-          <div className="border-b border-slate-100 p-5">
-            <div className="rounded-xl bg-emerald-50 p-4">
-              <div className="flex items-center gap-2 text-emerald-900">
-                <GraduationCap size={20} />
-                <span className="text-sm font-bold">
-                  Scientific Workspace
-                </span>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-emerald-800">
-                Explore. Investigate. Discover.
-              </p>
-            </div>
-          </div>
-
-          <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-            <p className="px-3 pb-3 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              Research Navigation
-            </p>
-
-            {RESEARCH_SECTIONS.map((section) => {
-              const Icon = section.icon;
-              const isActive = activeSection === section.id;
-
-              return (
+            {sidebarOpen && (
+              <>
                 <button
-                  key={section.id}
-                  onClick={() => {
-                    setActiveSection(section.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
-                    isActive
-                      ? "bg-emerald-900 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-900"
-                  }`}
-                >
-                  <Icon size={19} />
-                  <span className="flex-1">{section.label}</span>
-                  {isActive && <ChevronRight size={16} />}
-                </button>
-              );
-            })}
-          </nav>
+                  className="fixed inset-0 z-40 cursor-default"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Close research menu"
+                />
 
-          <div className="border-t border-slate-100 p-4">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <div className="flex items-center gap-2 text-slate-700">
-                <ShieldCheck size={17} />
-                <span className="text-xs font-bold">
-                  Research Integrity
-                </span>
-              </div>
-              <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                Knowledge grows through evidence, honesty and responsible
-                scientific practice.
-              </p>
-            </div>
-            <p className="mt-4 text-center text-[10px] text-slate-400">
-              BIOVERSE Research Centre
-            </p>
-          </div>
-        </aside>
+                <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,calc(100vw-40px))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
 
-        <main className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-                aria-label="Open navigation"
-              >
-                <Menu size={22} />
-              </button>
+                  <div className="border-b border-slate-100 bg-emerald-50 px-4 py-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                      Research Navigation
+                    </p>
+                    <p className="mt-1 text-[11px] text-emerald-700">
+                      Select a section to continue.
+                    </p>
+                  </div>
 
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">
-                  {activeSectionDetails?.label || "Research Centre"}
-                </p>
-                <p className="hidden text-[11px] text-slate-500 sm:block">
-                  BIOVERSE / Research Workspace
-                </p>
-              </div>
-            </div>
+                  <div className="max-h-[65vh] overflow-y-auto p-2">
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setActiveSection("overview")}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                <Activity size={15} className="mr-1 inline" />
-                <span className="hidden sm:inline">Overview</span>
-              </button>
+                    {RESEARCH_SECTIONS.map((section) => {
+                      const Icon = section.icon;
+                      const isActive = activeSection === section.id;
 
-              <button
-                onClick={() => {
-                  setProjectFormOpen(true);
-                  setEditingProject(null);
-                  setActiveSection("projects");
-                }}
-                className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
-              >
-                <Plus size={15} className="mr-1 inline" />
-                <span className="hidden sm:inline">New Project</span>
-              </button>
-            </div>
-          </header>
+                      return (
+                        <button
+                          key={section.id}
+                          onClick={() => {
+                            setActiveSection(section.id);
+                            setSidebarOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
+                            isActive
+                              ? "bg-emerald-900 text-white"
+                              : "text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"
+                          }`}
+                        >
+                          <Icon size={19} className="shrink-0" />
 
-          <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                  BIOVERSE / LIFE SCIENCES
-                </p>
-                <h2 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
-                  {activeSectionDetails?.label || "Research Centre"}
-                </h2>
-              </div>
+                          <span className="flex-1">
+                            {section.label}
+                          </span>
 
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
-                <Clock size={15} />
-                {formatDate()}
-              </div>
-            </div>
+                          {isActive && (
+                            <Check size={17} />
+                          )}
+                        </button>
+                      );
+                    })}
 
-            {renderActiveSection()}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
-          <footer className="border-t border-slate-200 bg-white px-5 py-5 text-center">
-            <p className="text-xs text-slate-500">
-              BIOVERSE Research Centre · Explore Life. Understand Science.
+        </div>
+
+        {/* CURRENT SECTION INFORMATION */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+              BIOVERSE / LIFE SCIENCES
             </p>
-            <p className="mt-1 text-[10px] text-slate-400">
-              Scientific learning, responsible investigation and academic development.
-            </p>
-          </footer>
-        </main>
+
+            <h2 className="mt-1 text-xl font-extrabold text-slate-950">
+              {activeSectionDetails?.label || "Research Centre"}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            <Clock size={15} />
+            {formatDate()}
+          </div>
+
+        </div>
       </div>
+
+      {/* MAIN CONTENT */}
+      <main className="w-full min-w-0">
+
+        <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+
+          {renderActiveSection()}
+
+        </div>
+
+      </main>
+
+      {/* FOOTER */}
+      <footer className="border-t border-slate-200 bg-white px-5 py-6 text-center">
+        <p className="text-xs text-slate-500">
+          BIOVERSE Research Centre · Explore Life. Understand Science.
+        </p>
+
+        <p className="mt-1 text-[10px] text-slate-400">
+          Scientific learning, responsible investigation and academic development.
+        </p>
+      </footer>
+
     </div>
   );
 }
