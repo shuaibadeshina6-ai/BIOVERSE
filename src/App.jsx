@@ -5,66 +5,212 @@ import {
   Route,
   Navigate,
   NavLink,
+  useNavigate,
+  useLocation,
 } from "react-router-dom";
 
-import { useAuth } from "./context/AuthContext";
-import ProtectedRoute from "./components/ProtectedRoute";
-import LoadingScreen from "./components/LoadingScreen";
-import FloatingAIDock from "./components/FloatingAIDock";
+import {
+  LayoutDashboard,
+  Atom,
+  BookOpen,
+  GraduationCap,
+  Microscope,
+  FlaskConical,
+  Dna,
+  ClipboardCheck,
+  Calculator,
+  Search,
+  Library,
+  Sparkles,
+  Menu,
+  X,
+  ChevronRight,
+  Home,
+} from "lucide-react";
 
-const AuthPage = lazy(() => import("./pages/Auth.jsx"));
+import FloatingAIDock from "./components/FloatingAIDock.jsx";
 
-const pageFiles = import.meta.glob("./pages/**/*.jsx");
+const Dashboard = lazy(() =>
+  import("./components/Dashboard.jsx")
+);
 
-const toSlug = (filename) =>
-  filename
-    .replace(/\.jsx$/i, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/_/g, "-")
-    .toLowerCase();
+const DisciplinesCentre = lazy(() =>
+  import("./components/DisciplinesCentre.jsx")
+);
 
-const pages = Object.entries(pageFiles)
-  .filter(([path]) => !path.endsWith("/Auth.jsx"))
-  .map(([path, loader]) => {
-    const filename = path.split("/").pop();
+const CoursesCentre = lazy(() =>
+  import("./components/CoursesCentre.jsx")
+);
 
-    return {
-      path: `/${toSlug(filename)}`,
-      name: filename
-        .replace(/\.jsx$/i, "")
-        .replace(/([a-z])([A-Z])/g, "$1 $2"),
-      Component: lazy(loader),
-    };
-  });
+const LearningCentre = lazy(() =>
+  import("./components/LearningCentre.jsx")
+);
+
+const LaboratoryCentre = lazy(() =>
+  import("./components/LaboratoryCentre.jsx")
+);
+
+const SampleIdentificationCentre = lazy(() =>
+  import("./components/SampleIdentificationCentre.jsx")
+);
+
+const AssessmentCentre = lazy(() =>
+  import("./components/AssessmentCentre.jsx")
+);
+
+const ScienceToolsCentre = lazy(() =>
+  import("./components/ScienceToolsCentre.jsx")
+);
+
+const ResearchCentre = lazy(() =>
+  import("./components/ResearchCentre.jsx")
+);
+
+const InteractiveScienceHub = lazy(() =>
+  import("./components/InteractiveScienceHub.jsx")
+);
+
+const VirtualLabHub = lazy(() =>
+  import("./components/VirtualLabHub.jsx")
+);
 
 const navigation = [
-  { label: "Dashboard", path: "/dashboard" },
-  { label: "Disciplines", path: "/disciplines" },
-  { label: "Courses", path: "/courses" },
-  { label: "Learning Pathways", path: "/pathways" },
-  { label: "Laboratory", path: "/laboratory" },
-  { label: "Sample Identification", path: "/identification" },
-  { label: "Scientific Calculators", path: "/calculators" },
-  { label: "Assessments", path: "/assessments" },
-  { label: "Research Workspace", path: "/research" },
-  { label: "Research Library", path: "/library" },
-  { label: "AI Science Tutor", path: "/ai-tutor" },
-  { label: "Achievements", path: "/achievements" },
-  { label: "Notifications", path: "/notifications" },
-  { label: "Settings", path: "/settings" },
+  {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "Disciplines",
+    path: "/disciplines",
+    icon: Atom,
+  },
+  {
+    label: "Courses",
+    path: "/courses",
+    icon: BookOpen,
+  },
+  {
+    label: "Learning Centre",
+    path: "/learning",
+    icon: GraduationCap,
+  },
+  {
+    label: "Laboratory",
+    path: "/laboratory",
+    icon: Microscope,
+  },
+  {
+    label: "Sample Identification",
+    path: "/identification",
+    icon: Search,
+  },
+  {
+    label: "Assessments",
+    path: "/assessments",
+    icon: ClipboardCheck,
+  },
+  {
+    label: "Science Tools",
+    path: "/science-tools",
+    icon: Calculator,
+  },
+  {
+    label: "Research Centre",
+    path: "/research",
+    icon: FlaskConical,
+  },
+  {
+    label: "Interactive Science",
+    path: "/science-hub",
+    icon: Dna,
+  },
+  {
+    label: "Virtual Laboratory",
+    path: "/virtual-lab",
+    icon: Microscope,
+  },
+];
+
+const routePages = [
+  {
+    path: "/dashboard",
+    Component: Dashboard,
+    title: "Dashboard",
+  },
+  {
+    path: "/disciplines",
+    Component: DisciplinesCentre,
+    title: "Scientific Disciplines",
+  },
+  {
+    path: "/courses",
+    Component: CoursesCentre,
+    title: "Courses Centre",
+  },
+  {
+    path: "/learning",
+    Component: LearningCentre,
+    title: "Learning Centre",
+  },
+  {
+    path: "/laboratory",
+    Component: LaboratoryCentre,
+    title: "Laboratory Centre",
+  },
+  {
+    path: "/identification",
+    Component: SampleIdentificationCentre,
+    title: "Sample Identification Centre",
+  },
+  {
+    path: "/assessments",
+    Component: AssessmentCentre,
+    title: "Assessment Centre",
+  },
+  {
+    path: "/science-tools",
+    Component: ScienceToolsCentre,
+    title: "Science Tools Centre",
+  },
+  {
+    path: "/research",
+    Component: ResearchCentre,
+    title: "Research Centre",
+  },
+  {
+    path: "/science-hub",
+    Component: InteractiveScienceHub,
+    title: "Interactive Science Hub",
+  },
+  {
+    path: "/virtual-lab",
+    Component: VirtualLabHub,
+    title: "Virtual Laboratory",
+  },
 ];
 
 function AppLoading() {
-  return <LoadingScreen />;
+  return (
+    <div className="bv-app-loading">
+      <div className="bv-loading-spinner" />
+      <p>Preparing your BIOVERSE workspace...</p>
+    </div>
+  );
 }
 
 function NotFound() {
   return (
-    <div style={styles.message}>
+    <div className="bv-not-found">
+      <div className="bv-not-found-icon">
+        <Search size={30} />
+      </div>
+
       <h2>Page not found</h2>
 
       <p>
-        The requested BIOVERSE page does not exist.
+        The requested page is not available in this
+        BIOVERSE workspace.
       </p>
 
       <NavLink to="/dashboard">
@@ -73,77 +219,174 @@ function NotFound() {
     </div>
   );
 }
-function DashboardLayout({ PageComponent }) {
-  const { user, signOut } = useAuth();
+function Sidebar({ mobileOpen, closeSidebar }) {
+  const location = useLocation();
 
-  const availablePages = navigation.filter((item) =>
-    pages.some((page) => page.path === item.path)
+  return (
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="bv-sidebar-overlay"
+          onClick={closeSidebar}
+          aria-label="Close navigation"
+        />
+      )}
+
+      <aside
+        className={`bv-sidebar ${
+          mobileOpen ? "bv-sidebar-open" : ""
+        }`}
+      >
+        <div className="bv-sidebar-brand">
+          <div className="bv-brand-symbol">
+            <Dna size={25} />
+          </div>
+
+          <div>
+            <h2>BIOVERSE</h2>
+            <span>Explore Life. Understand Science.</span>
+          </div>
+
+          <button
+            type="button"
+            className="bv-sidebar-close"
+            onClick={closeSidebar}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="bv-sidebar-caption">
+          YOUR SCIENCE WORKSPACE
+        </div>
+
+        <nav className="bv-navigation">
+          {navigation.map((item) => {
+            const Icon = item.icon;
+
+            const active =
+              location.pathname === item.path;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={closeSidebar}
+                className={({ isActive }) =>
+                  `bv-nav-link ${
+                    isActive ? "bv-nav-active" : ""
+                  }`
+                }
+              >
+                <Icon size={18} />
+
+                <span>{item.label}</span>
+
+                {active && (
+                  <ChevronRight
+                    size={16}
+                    className="bv-nav-indicator"
+                  />
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="bv-sidebar-bottom">
+          <div className="bv-sidebar-bottom-icon">
+            <Sparkles size={18} />
+          </div>
+
+          <div>
+            <strong>Discover Possibilities</strong>
+            <span>Learn something new every day.</span>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function Topbar({ openSidebar }) {
+  const location = useLocation();
+
+  const currentPage = navigation.find(
+    (item) => item.path === location.pathname
   );
 
   return (
-    <div style={styles.app}>
-      <aside style={styles.sidebar}>
-        <div style={styles.brand}>
-          <h2>BIOVERSE</h2>
-
-          <small>
-            Explore Life. Understand Science.
-          </small>
-        </div>
-
-        <nav style={styles.navigation}>
-          {availablePages.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              style={({ isActive }) => ({
-                ...styles.navLink,
-                ...(isActive ? styles.activeLink : {}),
-              })}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
+    <header className="bv-topbar">
+      <div className="bv-topbar-left">
         <button
           type="button"
-          onClick={signOut}
-          style={styles.logout}
+          className="bv-menu-button"
+          onClick={openSidebar}
+          aria-label="Open navigation"
         >
-          Sign Out
+          <Menu size={22} />
         </button>
-      </aside>
 
-      <main style={styles.main}>
-        <header style={styles.header}>
-          <div>
-            <strong>
-              BIOVERSE Learning Platform
-            </strong>
+        <div className="bv-breadcrumb">
+          <Home size={16} />
 
-            <p style={styles.email}>
-              {user?.email || "Welcome to BIOVERSE"}
-            </p>
-          </div>
-        </header>
+          <ChevronRight size={14} />
 
-        <section style={styles.content}>
-          {PageComponent ? (
-            <Suspense fallback={<AppLoading />}>
-              <PageComponent />
-            </Suspense>
-          ) : (
-            <NotFound />
-          )}
-        </section>
+          <span>
+            {currentPage?.label || "BIOVERSE"}
+          </span>
+        </div>
+      </div>
 
-        <footer style={styles.footer}>
-          BIOVERSE © {new Date().getFullYear()}.
-          Explore Life. Understand Science.
-          Discover Possibilities.
+      <div className="bv-topbar-right">
+        <div className="bv-platform-status">
+          <span className="bv-status-dot" />
+          <span>Science Workspace</span>
+        </div>
+
+        <div className="bv-topbar-brand">
+          <Dna size={19} />
+          <span>BIOVERSE</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function DashboardLayout({ children }) {
+  const [mobileOpen, setMobileOpen] =
+    React.useState(false);
+
+  return (
+    <div className="bv-app-shell">
+      <Sidebar
+        mobileOpen={mobileOpen}
+        closeSidebar={() => setMobileOpen(false)}
+      />
+
+      <div className="bv-main-area">
+        <Topbar
+          openSidebar={() => setMobileOpen(true)}
+        />
+
+        <main className="bv-page-content">
+          <Suspense fallback={<AppLoading />}>
+            {children}
+          </Suspense>
+        </main>
+
+        <footer className="bv-footer">
+          <span>
+            BIOVERSE © {new Date().getFullYear()}
+          </span>
+
+          <span>
+            Explore Life. Understand Science.
+          </span>
         </footer>
-      </main>
+      </div>
 
       <FloatingAIDock
         title="BIOVERSE AI"
@@ -152,147 +395,430 @@ function DashboardLayout({ PageComponent }) {
     </div>
   );
 }
+function DashboardPage() {
+  const navigate = useNavigate();
+
+  function handleNavigation(destination) {
+    const normalized = String(destination)
+      .toLowerCase()
+      .replace(/\s+/g, "-");
+
+    const destinationMap = {
+      disciplines: "/disciplines",
+      courses: "/courses",
+      learning: "/learning",
+      laboratory: "/laboratory",
+      research: "/research",
+      assessments: "/assessments",
+      "science-tools": "/science-tools",
+      identification: "/identification",
+    };
+
+    navigate(
+      destinationMap[normalized] || "/disciplines"
+    );
+  }
+
+  return (
+    <Dashboard navigate={handleNavigation} />
+  );
+}
 
 function AppRoutes() {
   return (
     <Routes>
       <Route
-        path="/auth"
-        element={
-          <Suspense fallback={<AppLoading />}>
-            <AuthPage />
-          </Suspense>
-        }
-      />
-
-      <Route
         path="/"
         element={
-          <Navigate to="/dashboard" replace />
+          <Navigate
+            to="/dashboard"
+            replace
+          />
         }
       />
 
-      {pages.map(({ path, Component }) => (
+      {routePages.map(({ path, Component }) => (
         <Route
           key={path}
           path={path}
           element={
-            <ProtectedRoute>
-              <DashboardLayout
-                PageComponent={Component}
-              />
-            </ProtectedRoute>
+            <DashboardLayout>
+              {path === "/dashboard" ? (
+                <DashboardPage />
+              ) : (
+                <Component />
+              )}
+            </DashboardLayout>
           }
         />
       ))}
 
       <Route
         path="*"
-        element={<NotFound />}
+        element={
+          <DashboardLayout>
+            <NotFound />
+          </DashboardLayout>
+        }
       />
     </Routes>
   );
 }
 
-const App = () => {
+function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
+      <AppStyles />
     </BrowserRouter>
   );
-};
-const styles = {
-  app: {
-    display: "flex",
-    minHeight: "100vh",
-    background: "#f7faf8",
-    color: "#25332e",
-    fontFamily: '"DM Sans", sans-serif',
-  },
+}
 
-  sidebar: {
-    width: "250px",
-    minWidth: "250px",
-    background: "#123d32",
-    color: "#ffffff",
-    padding: "24px 16px",
-    display: "flex",
-    flexDirection: "column",
-  },
+function AppStyles() {
+  return (
+    <style>{`
+      .bv-app-shell {
+        display: flex;
+        min-height: 100vh;
+        background: #f5f9f7;
+        color: #20352d;
+        font-family: "DM Sans", sans-serif;
+      }
 
-  brand: {
-    marginBottom: "30px",
-  },
+      .bv-sidebar {
+        width: 265px;
+        min-width: 265px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        background: #123d32;
+        color: white;
+        padding: 23px 15px;
+        z-index: 100;
+        overflow-y: auto;
+      }
 
-  navigation: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-  },
+      .bv-sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 5px 7px 25px;
+        border-bottom: 1px solid rgba(255,255,255,.13);
+      }
 
-  navLink: {
-    color: "#d9e9e1",
-    textDecoration: "none",
-    padding: "12px",
-    borderRadius: "7px",
-    fontSize: "13px",
-    transition: "background 0.2s",
-  },
+      .bv-brand-symbol {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: #287c60;
+        color: white;
+        flex-shrink: 0;
+      }
 
-  activeLink: {
-    background: "#247b60",
-    color: "#ffffff",
-    fontWeight: "bold",
-  },
+      .bv-sidebar-brand h2 {
+        font-size: 19px;
+        letter-spacing: 1.5px;
+        margin: 0;
+      }
 
-  logout: {
-    marginTop: "auto",
-    padding: "12px",
-    border: "none",
-    borderRadius: "7px",
-    background: "#e5f2eb",
-    color: "#123d32",
-    cursor: "pointer",
-    fontWeight: "bold",
-  },
+      .bv-sidebar-brand span {
+        display: block;
+        margin-top: 4px;
+        font-size: 9px;
+        color: #b7d4c6;
+      }
 
-  main: {
-    flex: 1,
-    minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-  },
+      .bv-sidebar-close {
+        display: none;
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: white;
+      }
 
-  header: {
-    padding: "20px 25px",
-    background: "#ffffff",
-    borderBottom: "1px solid #e2eae5",
-  },
+      .bv-sidebar-caption {
+        margin: 25px 9px 12px;
+        color: #a5c7b6;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
 
-  email: {
-    margin: "6px 0 0",
-    fontSize: "13px",
-    color: "#718078",
-  },
+      .bv-navigation {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
 
-  content: {
-    flex: 1,
-    padding: "25px",
-    overflowX: "auto",
-  },
+      .bv-nav-link {
+        min-height: 43px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        color: #d6e8df;
+        text-decoration: none;
+        font-size: 12px;
+        transition: .2s ease;
+      }
 
-  footer: {
-    padding: "18px",
-    textAlign: "center",
-    fontSize: "12px",
-    color: "#718078",
-  },
+      .bv-nav-link:hover {
+        background: rgba(255,255,255,.09);
+        color: white;
+      }
 
-  message: {
-    padding: "30px",
-    background: "#ffffff",
-    borderRadius: "10px",
-  },
-};
+      .bv-nav-active {
+        background: #267c5e;
+        color: white;
+        font-weight: 700;
+      }
+
+      .bv-nav-indicator {
+        margin-left: auto;
+      }
+
+      .bv-sidebar-bottom {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: auto;
+        padding: 15px 7px 5px;
+        border-top: 1px solid rgba(255,255,255,.13);
+      }
+
+      .bv-sidebar-bottom-icon {
+        width: 35px;
+        height: 35px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: rgba(255,255,255,.1);
+      }
+
+      .bv-sidebar-bottom strong {
+        display: block;
+        font-size: 11px;
+      }
+
+      .bv-sidebar-bottom span {
+        display: block;
+        margin-top: 4px;
+        color: #b7d4c6;
+        font-size: 9px;
+      }
+
+      .bv-main-area {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .bv-topbar {
+        min-height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 12px 25px;
+        background: white;
+        border-bottom: 1px solid #e5eee8;
+      }
+
+      .bv-topbar-left,
+      .bv-topbar-right,
+      .bv-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .bv-breadcrumb {
+        color: #647a6d;
+        font-size: 12px;
+      }
+
+      .bv-breadcrumb span {
+        color: #214a39;
+        font-weight: 700;
+      }
+
+      .bv-menu-button {
+        display: none;
+        border: 0;
+        background: transparent;
+        color: #214a39;
+      }
+
+      .bv-platform-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #63796d;
+        font-size: 11px;
+      }
+
+      .bv-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #27a36b;
+      }
+
+      .bv-topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #247451;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: .5px;
+      }
+
+      .bv-page-content {
+        flex: 1;
+        min-width: 0;
+        padding: 25px;
+        overflow-x: hidden;
+      }
+
+      .bv-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 17px 25px;
+        border-top: 1px solid #e5eee8;
+        background: white;
+        color: #7b8d83;
+        font-size: 10px;
+      }
+
+      .bv-app-loading {
+        min-height: 300px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        color: #527263;
+        font-size: 13px;
+      }
+
+      .bv-loading-spinner {
+        width: 35px;
+        height: 35px;
+        border: 3px solid #dcebe2;
+        border-top-color: #23845c;
+        border-radius: 50%;
+        animation: bv-spin .8s linear infinite;
+      }
+
+      @keyframes bv-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .bv-not-found {
+        max-width: 500px;
+        margin: 70px auto;
+        padding: 35px;
+        text-align: center;
+        background: white;
+        border: 1px solid #e5eee8;
+        border-radius: 16px;
+      }
+
+      .bv-not-found-icon {
+        color: #25815c;
+      }
+
+      .bv-not-found h2 {
+        color: #214a39;
+      }
+
+      .bv-not-found p {
+        color: #718078;
+        font-size: 13px;
+      }
+
+      .bv-not-found a {
+        display: inline-block;
+        margin-top: 15px;
+        padding: 11px 17px;
+        border-radius: 8px;
+        background: #247c59;
+        color: white;
+        text-decoration: none;
+        font-size: 12px;
+      }
+
+      .bv-sidebar-overlay {
+        display: none;
+      }
+
+      @media (max-width: 850px) {
+        .bv-sidebar {
+          position: fixed;
+          left: -280px;
+          top: 0;
+          height: 100dvh;
+          transition: left .25s ease;
+        }
+
+        .bv-sidebar-open {
+          left: 0;
+        }
+
+        .bv-sidebar-close,
+        .bv-menu-button {
+          display: block;
+        }
+
+        .bv-sidebar-overlay {
+          display: block;
+          position: fixed;
+          inset: 0;
+          z-index: 90;
+          border: 0;
+          background: rgba(0,0,0,.4);
+        }
+
+        .bv-page-content {
+          padding: 17px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .bv-topbar {
+          padding: 12px 15px;
+        }
+
+        .bv-platform-status {
+          display: none;
+        }
+
+        .bv-footer {
+          flex-direction: column;
+          text-align: center;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bv-loading-spinner {
+          animation: none;
+        }
+
+        .bv-sidebar,
+        .bv-nav-link {
+          transition: none;
+        }
+      }
+    `}</style>
+  );
+}
 
 export default App;
