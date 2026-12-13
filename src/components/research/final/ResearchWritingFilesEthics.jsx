@@ -23,8 +23,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import "./research-writing-files-ethics.css";
-
+import "../research-writing-files-ethics.css";
 const STORAGE = {
   writing: "bioverse_research_writing_v1",
   files: "bioverse_research_files_v1",
