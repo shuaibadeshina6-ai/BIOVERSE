@@ -103,6 +103,10 @@ const ScientificLibraryHome = lazy(() =>
   import("./components/scientific-library/ScientificLibraryHome.jsx")
 );
 
+const AchievementCentre = lazy(() =>
+  import("./components/AchievementCentre.jsx")
+);
+
 
 // ==========================================
 // COMPLETE SIDEBAR NAVIGATION
@@ -276,13 +280,15 @@ const routePages = [
     Component: BIOVERSEAIController,
   },
 
-  // FUTURE DEVELOPMENT PAGES
+  // ACHIEVEMENT CENTRE
 
   {
     path: "/achievements",
-    title: "Achievement Centre",
-    roadmap: true,
+    Component: AchievementCentre,
   },
+
+  // FUTURE DEVELOPMENT PAGES
+
   {
     path: "/notifications",
     title: "Notifications",
@@ -314,8 +320,6 @@ const routePages = [
     adminOnly: true,
   },
 ];
-
-
 // ==========================================
 // LOADING SCREEN
 // ==========================================
@@ -386,6 +390,7 @@ function RoadmapPage({ title }) {
 // ==========================================
 // SIDEBAR
 // ==========================================
+
 function Sidebar({
   mobileOpen,
   closeSidebar,
@@ -602,8 +607,6 @@ function DashboardLayout({
 function DashboardPage() {
   return <Dashboard />;
 }
-
-
 // ==========================================
 // ADMIN ROLE VERIFICATION
 // ==========================================
@@ -644,6 +647,7 @@ async function verifyAdminRole(userId) {
 // ==========================================
 // APPLICATION ROUTES
 // ==========================================
+
 function AppRoutes() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [roleChecking, setRoleChecking] = useState(true);
