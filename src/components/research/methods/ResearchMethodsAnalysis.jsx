@@ -654,3 +654,536 @@ function ResearchMethodsAnalysis() {
         </section>
       )}
 
+      {activeTab === "design" && (
+        <section className="rma-content">
+          <SectionHeading
+            eyebrow="INVESTIGATION PLANNING"
+            title="Research design library"
+            description="Explore common research designs and understand when they may be appropriate."
+          />
+
+          <label className="rma-search">
+            <Search size={18} />
+            <input
+              value={designSearch}
+              onChange={(event) => setDesignSearch(event.target.value)}
+              placeholder="Search research designs..."
+            />
+          </label>
+
+          <div className="rma-design-grid">
+            {filteredDesigns.map((item) => (
+              <article className="rma-design-card" key={item.name}>
+                <span className="rma-tag">{item.category}</span>
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+
+                <div>
+                  <strong>Example</strong>
+                  <span>{item.example}</span>
+                </div>
+
+                <div>
+                  <strong>Suitable for</strong>
+                  <span>{item.suitable}</span>
+                </div>
+              </article>
+            ))}
+
+            {!filteredDesigns.length && (
+              <p className="rma-empty">
+                No matching research designs found.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {activeTab === "sampling" && (
+        <section className="rma-content">
+          <SectionHeading
+            eyebrow="POPULATION & SAMPLE"
+            title="Sampling methods"
+            description="Understand how to select a sample that appropriately represents or serves your study population."
+          />
+
+          <div className="rma-sampling-grid">
+            {SAMPLING_METHODS.map((item) => (
+              <article className="rma-sampling-card" key={item.name}>
+                <span className="rma-tag">{item.category}</span>
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+
+                <div className="rma-example">
+                  <Lightbulb size={16} />
+                  <span>{item.example}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <section className="rma-calculator">
+            <div className="rma-calculator-heading">
+              <div className="rma-info-icon">
+                <Calculator size={22} />
+              </div>
+
+              <div>
+                <h3>Slovin's sample-size calculator</h3>
+                <p>
+                  An approximate sample-size formula sometimes used
+                  for simple survey planning.
+                </p>
+              </div>
+            </div>
+
+            <div className="rma-form-grid">
+              <label>
+                Population size (N)
+                <input
+                  type="number"
+                  min="1"
+                  value={population}
+                  onChange={(event) =>
+                    setPopulation(event.target.value)
+                  }
+                  placeholder="e.g. 1000"
+                />
+              </label>
+
+              <label>
+                Margin of error (%)
+                <select
+                  value={margin}
+                  onChange={(event) =>
+                    setMargin(event.target.value)
+                  }
+                >
+                  <option value="1">1%</option>
+                  <option value="3">3%</option>
+                  <option value="5">5%</option>
+                  <option value="7">7%</option>
+                  <option value="10">10%</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="rma-formula">
+              n = N / (1 + N × e²)
+            </div>
+
+            <button
+              className="rma-primary-button"
+              onClick={calculateSample}
+            >
+              <Calculator size={17} />
+              Calculate Sample Size
+            </button>
+
+            {sampleError && (
+              <p className="rma-error">{sampleError}</p>
+            )}
+
+            {sampleResult !== null && (
+              <div className="rma-result">
+                <span>Estimated sample size</span>
+                <strong>{sampleResult.toLocaleString()}</strong>
+                <p>
+                  This is a mathematical estimate, not a universal
+                  recommendation. Consider your study design,
+                  expected effect, statistical power, population
+                  characteristics and potential non-response.
+                </p>
+              </div>
+            )}
+
+            <p className="rma-disclaimer">
+              Slovin's formula has important limitations and should
+              not replace a design-specific sample-size calculation.
+              It is not appropriate for every scientific or
+              experimental study.
+            </p>
+          </section>
+        </section>
+      )}
+
+      {activeTab === "analysis" && (
+        <section className="rma-content">
+          <SectionHeading
+            eyebrow="MAKING SENSE OF EVIDENCE"
+            title="Data analysis guide"
+            description="Explore common techniques and the types of research questions they can help address."
+          />
+
+          <label className="rma-search">
+            <Search size={18} />
+            <input
+              value={analysisSearch}
+              onChange={(event) =>
+                setAnalysisSearch(event.target.value)
+              }
+              placeholder="Search analysis techniques..."
+            />
+          </label>
+
+          <div className="rma-analysis-grid">
+            {filteredAnalysis.map((item) => (
+              <article className="rma-analysis-card" key={item.name}>
+                <div className="rma-analysis-icon">
+                  <BarChart3 size={21} />
+                </div>
+
+                <span className="rma-tag">{item.type}</span>
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+
+                <div>
+                  <strong>When it may be useful</strong>
+                  <span>{item.use}</span>
+                </div>
+              </article>
+            ))}
+
+            {!filteredAnalysis.length && (
+              <p className="rma-empty">
+                No matching analysis techniques found.
+              </p>
+            )}
+          </div>
+
+          <div className="rma-guidance-banner">
+            <BookOpen size={24} />
+
+            <div>
+              <strong>Choosing an analysis technique</strong>
+              <p>
+                Consider the research question, variable types,
+                study design, distributional assumptions, sample
+                structure and statistical requirements. Consult a
+                qualified statistician where necessary.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeTab === "workspace" && (
+        <section className="rma-content">
+          <div className="rma-workspace-heading">
+            <SectionHeading
+              eyebrow="YOUR RESEARCH"
+              title="Research methods workspace"
+              description="Keep your research design decisions and analysis plans organised."
+            />
+
+            <div className="rma-workspace-actions">
+              <button
+                className="rma-secondary-button"
+                onClick={exportRecords}
+              >
+                <Download size={17} />
+                Export
+              </button>
+
+              <button
+                className="rma-primary-button"
+                onClick={() => setShowForm(true)}
+              >
+                <Plus size={17} />
+                New Record
+              </button>
+            </div>
+          </div>
+
+          <label className="rma-search">
+            <Search size={18} />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search your research records..."
+            />
+          </label>
+
+          {showForm && (
+            <form className="rma-record-form" onSubmit={saveRecord}>
+              <div className="rma-form-heading">
+                <div>
+                  <span>NEW ENTRY</span>
+                  <h3>Create research record</h3>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  aria-label="Close form"
+                >
+                  <X size={19} />
+                </button>
+              </div>
+
+              <label>
+                Research title *
+                <input
+                  required
+                  value={form.title}
+                  onChange={(event) =>
+                    updateForm("title", event.target.value)
+                  }
+                  placeholder="Enter your research title"
+                />
+              </label>
+
+              <div className="rma-form-grid">
+                <label>
+                  Discipline
+                  <select
+                    value={form.discipline}
+                    onChange={(event) =>
+                      updateForm("discipline", event.target.value)
+                    }
+                  >
+                    {RESEARCH_DISCIPLINES.map((discipline) => (
+                      <option key={discipline} value={discipline}>
+                        {discipline}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Research approach
+                  <select
+                    value={form.approach}
+                    onChange={(event) =>
+                      updateForm("approach", event.target.value)
+                    }
+                  >
+                    <option>Quantitative</option>
+                    <option>Qualitative</option>
+                    <option>Mixed Methods</option>
+                  </select>
+                </label>
+
+                <label>
+                  Research design
+                  <select
+                    value={form.design}
+                    onChange={(event) =>
+                      updateForm("design", event.target.value)
+                    }
+                  >
+                    <option value="">Select a design</option>
+                    {DESIGNS.map((design) => (
+                      <option key={design.name}>
+                        {design.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Population
+                  <input
+                    value={form.population}
+                    onChange={(event) =>
+                      updateForm("population", event.target.value)
+                    }
+                    placeholder="Define the study population"
+                  />
+                </label>
+
+                <label>
+                  Sampling method
+                  <select
+                    value={form.sampling}
+                    onChange={(event) =>
+                      updateForm("sampling", event.target.value)
+                    }
+                  >
+                    <option value="">Select sampling method</option>
+                    {SAMPLING_METHODS.map((method) => (
+                      <option key={method.name}>
+                        {method.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Sample size
+                  <input
+                    value={form.sampleSize}
+                    onChange={(event) =>
+                      updateForm("sampleSize", event.target.value)
+                    }
+                    placeholder="e.g. 120"
+                  />
+                </label>
+
+                <label>
+                  Data collection
+                  <input
+                    value={form.dataCollection}
+                    onChange={(event) =>
+                      updateForm("dataCollection", event.target.value)
+                    }
+                    placeholder="e.g. Laboratory tests"
+                  />
+                </label>
+
+                <label>
+                  Planned analysis
+                  <select
+                    value={form.analysis}
+                    onChange={(event) =>
+                      updateForm("analysis", event.target.value)
+                    }
+                  >
+                    <option value="">
+                      Select analysis technique
+                    </option>
+                    {ANALYSIS_GUIDES.map((method) => (
+                      <option key={method.name}>
+                        {method.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                Research notes
+                <textarea
+                  rows="4"
+                  value={form.notes}
+                  onChange={(event) =>
+                    updateForm("notes", event.target.value)
+                  }
+                  placeholder="Record your reasoning, decisions and additional notes..."
+                />
+              </label>
+
+              <div className="rma-form-actions">
+                <button
+                  type="button"
+                  className="rma-secondary-button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setForm(EMPTY_RECORD);
+                  }}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="rma-primary-button"
+                >
+                  <Save size={17} />
+                  Save Record
+                </button>
+              </div>
+            </form>
+          )}
+
+          {loading ? (
+            <div className="rma-empty">
+              Loading your research records...
+            </div>
+          ) : filteredRecords.length === 0 ? (
+            <div className="rma-empty-state">
+              <Database size={35} />
+              <h3>No research records found</h3>
+              <p>
+                Create your first record to document your research
+                methodology and analysis decisions.
+              </p>
+
+              <button
+                className="rma-primary-button"
+                onClick={() => setShowForm(true)}
+              >
+                <Plus size={17} />
+                Create First Record
+              </button>
+            </div>
+          ) : (
+            <div className="rma-record-grid">
+              {filteredRecords.map((record) => (
+                <article
+                  className="rma-record-card"
+                  key={record.id}
+                >
+                  <div className="rma-record-top">
+                    <span className="rma-tag">
+                      {record.approach}
+                    </span>
+
+                    <button
+                      onClick={() => removeRecord(record.id)}
+                      aria-label="Delete research record"
+                      className="rma-delete-button"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+
+                  <h3>{record.title}</h3>
+                  <p>{record.discipline}</p>
+
+                  <div className="rma-record-details">
+                    {record.design && (
+                      <span>
+                        <strong>Design:</strong> {record.design}
+                      </span>
+                    )}
+
+                    {record.sampling && (
+                      <span>
+                        <strong>Sampling:</strong> {record.sampling}
+                      </span>
+                    )}
+
+                    {record.sampleSize && (
+                      <span>
+                        <strong>Sample size:</strong>{" "}
+                        {record.sampleSize}
+                      </span>
+                    )}
+
+                    {record.analysis && (
+                      <span>
+                        <strong>Analysis:</strong> {record.analysis}
+                      </span>
+                    )}
+                  </div>
+
+                  {record.notes && (
+                    <p className="rma-record-notes">
+                      {record.notes}
+                    </p>
+                  )}
+
+                  <small>
+                    Saved{" "}
+                    {new Date(record.createdAt).toLocaleDateString()}
+                  </small>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <footer className="rma-footer">
+        <Microscope size={18} />
+        <span>
+          BIOVERSE Research Centre · Plan carefully. Investigate
+          ethically. Interpret responsibly.
+        </span>
+      </footer>
+    </main>
+  );
+}
+
+export default ResearchMethodsAnalysis;
