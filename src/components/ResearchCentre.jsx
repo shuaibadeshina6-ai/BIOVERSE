@@ -1526,6 +1526,206 @@ export default function ResearchCentre() {
       )}
     </div>
   );
+    const sendAssistantQuestion = async (event) => {
+    event.preventDefault();
+
+    const question = assistantQuestion.trim();
+
+    if (!question) {
+      notify("Enter a research question first.");
+      return;
+    }
+
+    if (assistantLoading) return;
+
+    setAssistantLoading(true);
+
+    try {
+      const result = await askResearchAssistant(question, {
+        platform: "BIOVERSE Research Centre",
+        projects: projects.map((project) => ({
+          title: project.title,
+          discipline: project.discipline,
+          researchQuestion: project.researchQuestion
+        }))
+      });
+
+      setAssistantHistory((previous) => [
+        {
+          id: createId(),
+          question,
+          answer: result.answer,
+          provider: result.provider || "Google Gemini",
+          createdAt: result.generatedAt || new Date().toISOString()
+        },
+        ...previous
+      ]);
+
+      setAssistantQuestion("");
+      notify("Research guidance generated successfully.");
+    } catch (error) {
+      console.error("Research Assistant error:", error);
+      notify(error.message || "Unable to contact BIOVERSE AI.");
+    } finally {
+      setAssistantLoading(false);
+    }
+  };
+
+  const renderAssistant = () => (
+    <div className="space-y-6">
+      <section className="rounded-2xl bg-gradient-to-br from-emerald-950 to-teal-800 p-6 text-white">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-white/10 p-3">
+            <Brain size={30} />
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">
+              BIOVERSE AI Research Assistant
+            </h2>
+            <p className="mt-1 text-sm text-emerald-100">
+              Powered by Google Gemini
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-4 max-w-3xl text-sm leading-7 text-emerald-100/90">
+          Explore scientific questions, develop research ideas, understand
+          methodologies, interpret findings and improve your academic writing
+          with an AI research companion.
+        </p>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {["Research planning", "Scientific explanations", "Methodology guidance", "Literature review"].map((item) => (
+            <span
+              key={item}
+              className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="mb-4">
+          <h3 className="text-lg font-bold text-slate-900">
+            Ask a Research Question
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Be specific and provide enough context for useful guidance.
+          </p>
+        </div>
+
+        <form onSubmit={sendAssistantQuestion} className="space-y-4">
+          <textarea
+            value={assistantQuestion}
+            onChange={(event) => setAssistantQuestion(event.target.value)}
+            rows={5}
+            maxLength={5000}
+            placeholder="Example: Explain how to investigate antibiotic resistance in bacterial isolates and suggest an appropriate research methodology."
+            className="w-full rounded-xl border border-slate-200 p-4 text-sm leading-6 outline-none focus:border-emerald-600"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-slate-400">
+              {assistantQuestion.length}/5000 characters
+            </span>
+
+            <button
+              type="submit"
+              disabled={assistantLoading || !assistantQuestion.trim()}
+              className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {assistantLoading ? (
+                <>
+                  <RefreshCw size={16} className="mr-2 inline animate-spin" />
+                  Gemini is thinking...
+                </>
+              ) : (
+                <>
+                  <Send size={16} className="mr-2 inline" />
+                  Generate Research Guidance
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-bold text-slate-900">
+            Research Conversation History
+          </h3>
+
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+            {assistantHistory.length} responses
+          </span>
+        </div>
+
+        {assistantHistory.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <MessageSquare size={34} className="mx-auto text-slate-300" />
+            <p className="mt-3 font-semibold text-slate-700">
+              Your research conversations will appear here.
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Ask your first question to get started.
+            </p>
+          </div>
+        ) : (
+          assistantHistory.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-emerald-700">
+                  YOUR QUESTION
+                </span>
+                <span className="text-xs text-slate-400">
+                  {formatDate(item.createdAt)}
+                </span>
+              </div>
+
+              <p className="mt-2 text-sm font-semibold leading-6 text-slate-900">
+                {item.question}
+              </p>
+
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+                  <Sparkles size={15} />
+                  BIOVERSE AI · {item.provider || "Google Gemini"}
+                </div>
+
+                <div className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                  {item.answer}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => copyText(item.answer)}
+                  className="mt-4 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  <Copy size={14} className="mr-2 inline" />
+                  Copy Response
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p className="text-sm leading-6 text-amber-900">
+          AI-generated research guidance should be checked against credible
+          scientific literature, institutional requirements and qualified
+          academic supervision. Always verify references and scientific claims.
+        </p>
+      </div>
+    </div>
+  );
+
   const renderCitations = () => (
     <div className="space-y-6">
       <div>
