@@ -1,0 +1,22 @@
+.rwfe-page button,
+.rwfe-page input,
+.rwfe-page textarea,
+.rwfe-page select {
+  font-family: inherit;
+}
+
+.rwfe-page button:focus-visible,
+.rwfe-page input:focus-visible,
+.rwfe-page textarea:focus-visible,
+.rwfe-page select:focus-visible {
+  outline: 2px solid #159879;
+  outline-offset: 2px;
+}
+
+.rwfe-page button {
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.rwfe-page button:active {
+  transform: scale(0.99);
+}
