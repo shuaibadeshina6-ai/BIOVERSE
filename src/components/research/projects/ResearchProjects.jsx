@@ -28,6 +28,10 @@ import {
   deleteResearchProject
 } from "../../../services/researchProjectService";
 
+import {
+  getWorkspaceRecords
+} from "../../../services/researchWorkspaceService";
+
 import "./research-projects.css";
 
 const EMPTY_FORM = {
@@ -58,8 +62,14 @@ function formatDate(date) {
 }
 
 function StatusIcon({ status }) {
-  if (status === "Completed") return <CircleCheck size={15} />;
-  if (status === "On Hold") return <PauseCircle size={15} />;
+  if (status === "Completed") {
+    return <CircleCheck size={15} />;
+  }
+
+  if (status === "On Hold") {
+    return <PauseCircle size={15} />;
+  }
+
   return <Clock3 size={15} />;
 }
 
@@ -74,19 +84,53 @@ export default function ResearchProjects() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
+  // Load projects from Supabase.
   useEffect(() => {
-    setProjects(getResearchProjects());
-    setLoaded(true);
+    let active = true;
+
+    async function loadProjects() {
+      try {
+        const saved = await getResearchProjects();
+
+        if (active) {
+          setProjects(saved);
+          setError("");
+        }
+      } catch (loadError) {
+        if (active) {
+          setError(
+            loadError.message ||
+            "Unable to load research projects."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoaded(true);
+        }
+      }
+    }
+
+    loadProjects();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Clear temporary success messages.
   useEffect(() => {
     if (!notice) return undefined;
 
-    const timer = window.setTimeout(() => setNotice(""), 3500);
+    const timer = window.setTimeout(() => {
+      setNotice("");
+    }, 3500);
+
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // Filter projects.
   const filteredProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -100,7 +144,9 @@ export default function ResearchProjects() {
           project.researchQuestion
         ]
           .filter(Boolean)
-          .some((value) => value.toLowerCase().includes(query));
+          .some((value) =>
+            String(value).toLowerCase().includes(query)
+          );
 
       const matchesStatus =
         statusFilter === "All" ||
@@ -110,18 +156,28 @@ export default function ResearchProjects() {
     });
   }, [projects, search, statusFilter]);
 
+  // Project statistics.
   const statistics = useMemo(() => ({
     total: projects.length,
+
     active: projects.filter(
       (item) => item.status === "In Progress"
     ).length,
+
     completed: projects.filter(
       (item) => item.status === "Completed"
     ).length,
+
     planning: projects.filter(
       (item) => item.status === "Planning"
     ).length
   }), [projects]);
+
+  async function refreshProjects() {
+    const savedProjects = await getWorkspaceRecords("project");
+    setProjects(savedProjects);
+    return savedProjects;
+  }
 
   function openCreateForm() {
     setEditingId(null);
@@ -132,16 +188,20 @@ export default function ResearchProjects() {
 
   function openEditForm(project) {
     setEditingId(project.id);
+
     setForm({
       ...EMPTY_FORM,
       ...project
     });
+
     setSelectedProject(null);
     setError("");
     setFormOpen(true);
   }
 
   function closeForm() {
+    if (saving) return;
+
     setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -157,8 +217,12 @@ export default function ResearchProjects() {
     }));
   }
 
-  function handleSubmit(event) {
+  // Create or update a project.
+  async function handleSubmit(event) {
     event.preventDefault();
+
+    if (saving) return;
+
     setError("");
 
     if (!form.title.trim()) {
@@ -166,63 +230,95 @@ export default function ResearchProjects() {
       return;
     }
 
+    setSaving(true);
+
     try {
       if (editingId) {
-        updateResearchProject(editingId, {
+        await updateResearchProject(editingId, {
           ...form,
           title: form.title.trim()
         });
 
-        setProjects(getResearchProjects());
-        setNotice("Research project updated successfully.");
+        setNotice(
+          "Research project updated successfully."
+        );
       } else {
-        createResearchProject({
+        await createResearchProject({
           ...form,
           title: form.title.trim()
         });
 
-        setProjects(getResearchProjects());
-        setNotice("New research project created successfully.");
+        setNotice(
+          "New research project created successfully."
+        );
       }
 
-      closeForm();
+      await refreshProjects();
+
+      setFormOpen(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
+      setError("");
     } catch (saveError) {
-      setError(saveError.message || "Unable to save this project.");
+      setError(
+        saveError.message ||
+        "Unable to save this project."
+      );
+    } finally {
+      setSaving(false);
     }
   }
 
-  function handleDelete(project) {
+  // Delete a project.
+  async function handleDelete(project) {
     const confirmed = window.confirm(
       `Delete "${project.title}"? This cannot be undone.`
     );
 
     if (!confirmed) return;
 
+    setError("");
+
     try {
-      deleteResearchProject(project.id);
-      setProjects(getResearchProjects());
+      await deleteResearchProject(project.id);
+
+      await refreshProjects();
+
       setSelectedProject(null);
       setNotice("Research project deleted.");
     } catch (deleteError) {
-      setError(deleteError.message);
+      setError(
+        deleteError.message ||
+        "Unable to delete this project."
+      );
     }
   }
 
-  function handleStatusChange(project, status) {
-    try {
-      updateResearchProject(project.id, { status });
-      setProjects(getResearchProjects());
+  // Update project status.
+  async function handleStatusChange(project, status) {
+    setError("");
 
-      if (selectedProject?.id === project.id) {
-        setSelectedProject({
-          ...project,
-          status
-        });
+    try {
+      await updateResearchProject(project.id, {
+        status
+      });
+
+      const savedProjects = await refreshProjects();
+
+      const updatedProject = savedProjects.find(
+        (item) => item.id === project.id
+      );
+
+      if (updatedProject) {
+        setSelectedProject(updatedProject);
       }
 
       setNotice("Project status updated.");
     } catch (statusError) {
-      setError(statusError.message);
+      setError(
+        statusError.message ||
+        "Unable to update project status."
+      );
     }
   }
 
@@ -241,7 +337,9 @@ export default function ResearchProjects() {
           <span className="rp-eyebrow">
             RESEARCH WORKSPACE
           </span>
+
           <h1>My Research Projects</h1>
+
           <p>
             Organise your scientific investigations,
             track progress and develop your research ideas.
@@ -299,21 +397,28 @@ export default function ResearchProjects() {
       <section className="rp-controls">
         <label className="rp-search">
           <Search size={18} />
+
           <input
             type="search"
             placeholder="Search your projects..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) =>
+              setSearch(event.target.value)
+            }
           />
         </label>
 
         <label className="rp-filter-label">
           <span>Project status</span>
+
           <select
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            onChange={(event) =>
+              setStatusFilter(event.target.value)
+            }
           >
             <option value="All">All statuses</option>
+
             {RESEARCH_PROJECT_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {status}
@@ -322,7 +427,6 @@ export default function ResearchProjects() {
           </select>
         </label>
       </section>
-
       {filteredProjects.length === 0 ? (
         <section className="rp-empty-state">
           <div className="rp-empty-icon">
@@ -354,15 +458,22 @@ export default function ResearchProjects() {
       ) : (
         <section className="rp-project-grid">
           {filteredProjects.map((project) => (
-            <article className="rp-project-card" key={project.id}>
+            <article
+              className="rp-project-card"
+              key={project.id}
+            >
               <div className="rp-card-top">
                 <span className="rp-discipline">
                   {project.discipline}
                 </span>
 
-                <span className={`rp-status status-${project.status
-                  .toLowerCase()
-                  .replace(/\s+/g, "-")}`}>
+                <span
+                  className={`rp-status status-${String(
+                    project.status || "planning"
+                  )
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")}`}
+                >
                   <StatusIcon status={project.status} />
                   {project.status}
                 </span>
@@ -387,6 +498,7 @@ export default function ResearchProjects() {
                   <Microscope size={15} />
                   {project.level}
                 </span>
+
                 <span>
                   <CalendarDays size={15} />
                   {formatDate(project.deadline)}
@@ -395,14 +507,18 @@ export default function ResearchProjects() {
 
               <div className="rp-card-actions">
                 <button
-                  onClick={() => setSelectedProject(project)}
+                  onClick={() =>
+                    setSelectedProject(project)
+                  }
                 >
                   <Eye size={16} />
                   View
                 </button>
 
                 <button
-                  onClick={() => openEditForm(project)}
+                  onClick={() =>
+                    openEditForm(project)
+                  }
                 >
                   <Pencil size={16} />
                   Edit
@@ -410,7 +526,9 @@ export default function ResearchProjects() {
 
                 <button
                   className="rp-delete-button"
-                  onClick={() => handleDelete(project)}
+                  onClick={() =>
+                    handleDelete(project)
+                  }
                   aria-label={`Delete ${project.title}`}
                 >
                   <Trash2 size={16} />
@@ -434,8 +552,11 @@ export default function ResearchProjects() {
                 <span className="rp-eyebrow">
                   PROJECT WORKSPACE
                 </span>
+
                 <h2 id="rp-form-title">
-                  {editingId ? "Edit Project" : "Create a Project"}
+                  {editingId
+                    ? "Edit Project"
+                    : "Create a Project"}
                 </h2>
               </div>
 
@@ -443,6 +564,7 @@ export default function ResearchProjects() {
                 className="rp-icon-button"
                 onClick={closeForm}
                 aria-label="Close form"
+                disabled={saving}
               >
                 <X size={21} />
               </button>
@@ -464,6 +586,7 @@ export default function ResearchProjects() {
               <div className="rp-form-grid">
                 <label className="rp-field">
                   Discipline
+
                   <select
                     name="discipline"
                     value={form.discipline}
@@ -479,6 +602,7 @@ export default function ResearchProjects() {
 
                 <label className="rp-field">
                   Academic level
+
                   <select
                     name="level"
                     value={form.level}
@@ -494,6 +618,7 @@ export default function ResearchProjects() {
 
                 <label className="rp-field">
                   Project status
+
                   <select
                     name="status"
                     value={form.status}
@@ -509,6 +634,7 @@ export default function ResearchProjects() {
 
                 <label className="rp-field">
                   Target deadline
+
                   <input
                     type="date"
                     name="deadline"
@@ -520,6 +646,7 @@ export default function ResearchProjects() {
 
               <label className="rp-field rp-full-field">
                 Project description
+
                 <textarea
                   name="description"
                   value={form.description}
@@ -531,6 +658,7 @@ export default function ResearchProjects() {
 
               <label className="rp-field rp-full-field">
                 Research question
+
                 <textarea
                   name="researchQuestion"
                   value={form.researchQuestion}
@@ -542,6 +670,7 @@ export default function ResearchProjects() {
 
               <label className="rp-field rp-full-field">
                 Research objectives
+
                 <textarea
                   name="objectives"
                   value={form.objectives}
@@ -562,6 +691,7 @@ export default function ResearchProjects() {
                   type="button"
                   className="rp-secondary-button"
                   onClick={closeForm}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
@@ -569,8 +699,14 @@ export default function ResearchProjects() {
                 <button
                   type="submit"
                   className="rp-primary-button"
+                  disabled={saving}
                 >
-                  {editingId ? "Save Changes" : "Create Project"}
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Create Project"}
+
                   <ArrowUpRight size={17} />
                 </button>
               </div>
@@ -592,6 +728,7 @@ export default function ResearchProjects() {
                 <span className="rp-eyebrow">
                   PROJECT DETAILS
                 </span>
+
                 <h2 id="rp-details-title">
                   {selectedProject.title}
                 </h2>
@@ -599,7 +736,9 @@ export default function ResearchProjects() {
 
               <button
                 className="rp-icon-button"
-                onClick={() => setSelectedProject(null)}
+                onClick={() =>
+                  setSelectedProject(null)
+                }
                 aria-label="Close details"
               >
                 <X size={21} />
@@ -609,16 +748,21 @@ export default function ResearchProjects() {
             <div className="rp-detail-content">
               <div className="rp-detail-row">
                 <span>Discipline</span>
-                <strong>{selectedProject.discipline}</strong>
+                <strong>
+                  {selectedProject.discipline}
+                </strong>
               </div>
 
               <div className="rp-detail-row">
                 <span>Academic level</span>
-                <strong>{selectedProject.level}</strong>
+                <strong>
+                  {selectedProject.level}
+                </strong>
               </div>
 
               <label className="rp-field">
                 Project status
+
                 <select
                   value={selectedProject.status}
                   onChange={(event) =>
@@ -628,57 +772,73 @@ export default function ResearchProjects() {
                     )
                   }
                 >
-                  {RESEARCH_PROJECT_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
+                  {RESEARCH_PROJECT_STATUSES.map(
+                    (status) => (
+                      <option
+                        key={status}
+                        value={status}
+                      >
+                        {status}
+                      </option>
+                    )
+                  )}
                 </select>
               </label>
 
               <div className="rp-detail-block">
                 <span>Description</span>
                 <p>
-                  {selectedProject.description || "Not provided."}
+                  {selectedProject.description ||
+                    "Not provided."}
                 </p>
               </div>
 
               <div className="rp-detail-block">
                 <span>Research question</span>
                 <p>
-                  {selectedProject.researchQuestion || "Not provided."}
+                  {selectedProject.researchQuestion ||
+                    "Not provided."}
                 </p>
               </div>
 
               <div className="rp-detail-block">
                 <span>Research objectives</span>
                 <p>
-                  {selectedProject.objectives || "Not provided."}
+                  {selectedProject.objectives ||
+                    "Not provided."}
                 </p>
               </div>
 
               <div className="rp-detail-row">
                 <span>Deadline</span>
-                <strong>{formatDate(selectedProject.deadline)}</strong>
+                <strong>
+                  {formatDate(selectedProject.deadline)}
+                </strong>
               </div>
 
               <div className="rp-detail-row">
                 <span>Created</span>
-                <strong>{formatDate(selectedProject.createdAt)}</strong>
+                <strong>
+                  {formatDate(selectedProject.createdAt)}
+                </strong>
               </div>
             </div>
 
             <div className="rp-form-actions">
               <button
                 className="rp-secondary-button"
-                onClick={() => setSelectedProject(null)}
+                onClick={() =>
+                  setSelectedProject(null)
+                }
               >
                 Close
               </button>
 
               <button
                 className="rp-primary-button"
-                onClick={() => openEditForm(selectedProject)}
+                onClick={() =>
+                  openEditForm(selectedProject)
+                }
               >
                 <Pencil size={16} />
                 Edit Project
