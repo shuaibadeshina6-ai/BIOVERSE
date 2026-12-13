@@ -10,7 +10,9 @@ import {
   Target,
   FlaskConical,
   Lightbulb,
-  FileCheck2
+  FileCheck2,
+  Cloud,
+  CloudCheck
 } from "lucide-react";
 
 import {
@@ -18,9 +20,17 @@ import {
   RESEARCH_LEVELS
 } from "../../../data/researchConfig";
 
+import {
+  getWorkspaceRecords,
+  saveWorkspaceRecord,
+  deleteWorkspaceRecord
+} from "../../../services/researchWorkspaceService";
+
 import "./research-proposal-builder.css";
 
 const STORAGE_KEY = "bioverse_research_proposal_draft_v1";
+const RECORD_TYPE = "proposal";
+const PROPOSAL_ID = "main-proposal-draft";
 
 const EMPTY_PROPOSAL = {
   title: "",
@@ -108,18 +118,18 @@ const SECTIONS = [
   }
 ];
 
-function loadDraft() {
+function loadLocalDraft() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
 
-    if (!saved) return EMPTY_PROPOSAL;
+    if (!saved) return null;
 
     return {
       ...EMPTY_PROPOSAL,
       ...JSON.parse(saved)
     };
   } catch {
-    return EMPTY_PROPOSAL;
+    return null;
   }
 }
 
@@ -170,10 +180,120 @@ export default function ResearchProposalBuilder({
   initialTopic = null,
   onClearTopic
 }) {
-  const [proposal, setProposal] = useState(loadDraft);
+  const [proposal, setProposal] = useState(EMPTY_PROPOSAL);
   const [notice, setNotice] = useState("");
   const [lastSaved, setLastSaved] = useState("");
   const [saving, setSaving] = useState(false);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState(
+    "Connecting to research storage..."
+  );
+
+  // Load the user's proposal from Supabase.
+  // If no cloud proposal exists, recover the local draft.
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProposal() {
+      try {
+        const records = await getWorkspaceRecords(RECORD_TYPE);
+
+        if (!active) return;
+
+        const cloudProposal = records.find(
+          (record) => record.id === PROPOSAL_ID
+        );
+
+        if (cloudProposal) {
+          setProposal({
+            ...EMPTY_PROPOSAL,
+            ...cloudProposal
+          });
+
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(cloudProposal)
+          );
+
+          setCloudStatus("Cloud proposal loaded");
+          setNotice("Your saved proposal was recovered from BIOVERSE.");
+        } else {
+          const localDraft = loadLocalDraft();
+
+          if (localDraft) {
+            setProposal(localDraft);
+
+            setCloudStatus("Local draft recovered");
+
+            // Preserve the recovered draft in the cloud.
+            const hasContent = Object.entries(localDraft).some(
+              ([key, value]) =>
+                key !== "discipline" &&
+                key !== "level" &&
+                String(value || "").trim()
+            );
+
+            if (hasContent) {
+              try {
+                await saveWorkspaceRecord(
+                  RECORD_TYPE,
+                  {
+                    ...localDraft,
+                    id: PROPOSAL_ID,
+                    updatedAt: new Date().toISOString()
+                  }
+                );
+
+                if (!active) return;
+
+                setCloudStatus("Local draft synchronised");
+                setNotice(
+                  "Your existing draft has been transferred to BIOVERSE cloud storage."
+                );
+              } catch {
+                if (!active) return;
+
+                setCloudStatus("Local draft only");
+                setNotice(
+                  "Your draft was recovered, but cloud synchronisation needs attention."
+                );
+              }
+            } else {
+              setCloudStatus("Cloud storage ready");
+            }
+          } else {
+            setProposal(EMPTY_PROPOSAL);
+            setCloudStatus("Cloud storage ready");
+          }
+        }
+      } catch (error) {
+        console.error("Research proposal loading error:", error);
+
+        if (!active) return;
+
+        const localDraft = loadLocalDraft();
+
+        setProposal(localDraft || EMPTY_PROPOSAL);
+        setCloudStatus("Offline or cloud connection unavailable");
+
+        setNotice(
+          "Unable to connect to cloud storage. Your local draft is still available."
+        );
+      } finally {
+        if (active) {
+          setCloudReady(true);
+        }
+      }
+    }
+
+    loadProposal();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialTopic) return;
@@ -210,16 +330,39 @@ export default function ResearchProposalBuilder({
     }));
   }
 
-  function saveDraft() {
+  function storeLocally(data) {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...data,
+        updatedAt: new Date().toISOString()
+      })
+    );
+  }
+
+  async function saveDraft() {
     setSaving(true);
 
+    const updatedProposal = {
+      ...proposal,
+      id: PROPOSAL_ID,
+      updatedAt: new Date().toISOString()
+    };
+
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          ...proposal,
-          updatedAt: new Date().toISOString()
-        })
+      storeLocally(updatedProposal);
+    } catch {
+      setNotice("Unable to save the local draft.");
+      setSaving(false);
+      return;
+    }
+
+    try {
+      setCloudSaving(true);
+
+      await saveWorkspaceRecord(
+        RECORD_TYPE,
+        updatedProposal
       );
 
       const time = new Date().toLocaleTimeString([], {
@@ -228,26 +371,51 @@ export default function ResearchProposalBuilder({
       });
 
       setLastSaved(time);
-      setNotice("Proposal draft saved on this device.");
-    } catch {
+      setCloudStatus("Saved to BIOVERSE cloud");
       setNotice(
-        "Unable to save the draft. Check your device storage."
+        "Your research proposal has been saved to your BIOVERSE account."
+      );
+    } catch (error) {
+      console.error("Proposal cloud save error:", error);
+
+      setCloudStatus("Local copy saved");
+      setNotice(
+        "Your draft is saved on this device, but cloud saving failed. Check your connection and sign-in."
       );
     } finally {
       setSaving(false);
+      setCloudSaving(false);
     }
   }
 
+  // Automatically save locally and synchronise to Supabase.
+
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    if (!cloudReady) return;
+
+    const timer = window.setTimeout(async () => {
+      const updatedProposal = {
+        ...proposal,
+        id: PROPOSAL_ID,
+        updatedAt: new Date().toISOString()
+      };
+
       try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            ...proposal,
-            updatedAt: new Date().toISOString()
-          })
+        storeLocally(updatedProposal);
+      } catch {
+        setNotice("Automatic local saving failed.");
+        return;
+      }
+
+      try {
+        setCloudSaving(true);
+
+        await saveWorkspaceRecord(
+          RECORD_TYPE,
+          updatedProposal
         );
+
+        setCloudStatus("Automatically saved to cloud");
 
         setLastSaved(
           new Date().toLocaleTimeString([], {
@@ -255,13 +423,17 @@ export default function ResearchProposalBuilder({
             minute: "2-digit"
           })
         );
-      } catch {
-        setNotice("Automatic saving failed. Try saving manually.");
+      } catch (error) {
+        console.error("Automatic proposal sync error:", error);
+
+        setCloudStatus("Local copy saved");
+      } finally {
+        setCloudSaving(false);
       }
-    }, 900);
+    }, 1500);
 
     return () => window.clearTimeout(timer);
-  }, [proposal]);
+  }, [proposal, cloudReady]);
 
   function exportProposal() {
     const content = [
@@ -289,6 +461,7 @@ export default function ResearchProposalBuilder({
 
     link.href = url;
     link.download = "BIOVERSE-Research-Proposal.txt";
+
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -298,21 +471,35 @@ export default function ResearchProposalBuilder({
     setNotice("Your proposal document has been exported.");
   }
 
-  function clearDraft() {
+  async function clearDraft() {
     const confirmed = window.confirm(
-      "Clear this proposal draft? This action cannot be undone."
+      "Clear this proposal draft from this device and your BIOVERSE cloud account? This action cannot be undone."
     );
 
     if (!confirmed) return;
 
-    setProposal(EMPTY_PROPOSAL);
+    setSaving(true);
 
     try {
+      await deleteWorkspaceRecord(
+        RECORD_TYPE,
+        PROPOSAL_ID
+      );
+
       localStorage.removeItem(STORAGE_KEY);
+
+      setProposal(EMPTY_PROPOSAL);
       setLastSaved("");
-      setNotice("Proposal draft cleared.");
-    } catch {
-      setNotice("Unable to clear the saved draft.");
+      setCloudStatus("Cloud storage ready");
+      setNotice("Your proposal draft has been cleared.");
+    } catch (error) {
+      console.error("Proposal deletion error:", error);
+
+      setNotice(
+        "Unable to clear the cloud proposal. Please try again."
+      );
+    } finally {
+      setSaving(false);
     }
 
     if (onClearTopic) onClearTopic();
@@ -338,7 +525,7 @@ export default function ResearchProposalBuilder({
             <button
               type="button"
               onClick={saveDraft}
-              disabled={saving}
+              disabled={saving || !cloudReady}
             >
               <Save size={17} />
               {saving ? "Saving..." : "Save Draft"}
@@ -406,6 +593,20 @@ export default function ResearchProposalBuilder({
           </span>
         </div>
       </section>
+
+      <div className="rpb-notice" role="status">
+        {cloudSaving ? (
+          <Cloud size={18} />
+        ) : (
+          <CloudCheck size={18} />
+        )}
+
+        <span>
+          {cloudSaving
+            ? "Synchronising your proposal..."
+            : cloudStatus}
+        </span>
+      </div>
 
       <section className="rpb-introduction">
         <div className="rpb-section-icon">
@@ -523,6 +724,7 @@ export default function ResearchProposalBuilder({
           type="button"
           className="rpb-clear-button"
           onClick={clearDraft}
+          disabled={saving}
         >
           <RotateCcw size={17} />
           Clear Draft
@@ -532,9 +734,10 @@ export default function ResearchProposalBuilder({
           type="button"
           className="rpb-save-button"
           onClick={saveDraft}
+          disabled={saving || !cloudReady}
         >
           <Save size={17} />
-          Save Proposal
+          {saving ? "Saving..." : "Save Proposal"}
         </button>
 
         <button
@@ -549,8 +752,8 @@ export default function ResearchProposalBuilder({
 
       <p className="rpb-storage-note">
         <FlaskConical size={14} />
-        Your draft is currently stored locally on this device.
-        It is not yet synchronised across devices or accounts.
+        Your proposal is stored locally and synchronised
+        with your BIOVERSE account when cloud saving is available.
       </p>
     </main>
   );
