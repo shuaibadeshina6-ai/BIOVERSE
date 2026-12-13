@@ -781,7 +781,7 @@ export default function LiteratureReferences() {
         </article>
 
         <article className="lr-stat-card">
-          <LightbulbIcon />
+          <GraduationCap />
           <div>
             <strong>{researchGaps}</strong>
             <span>Research Gaps Identified</span>
