@@ -1057,6 +1057,7 @@ export default function ResearchCentre() {
         )}
       </section>
     </div>
+       );
   const renderProjectForm = () => (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
       <div className="mb-6 flex items-center justify-between gap-3">
