@@ -463,12 +463,13 @@ export default function ScientificLibraryHome() {
 
       {/* UPLOAD MODAL */}
       {showUploadModal && (
-        <UploadPDFModal
-          onClose={() => setShowUploadModal(false)}
-          onUpload={handleUpload}
-          uploading={uploading}
-        />
-      )}
+  <UploadPDFModal
+    isOpen={showUploadModal}
+    onClose={() => setShowUploadModal(false)}
+    onUpload={handleUpload}
+    isUploading={uploading}
+  />
+)}
 
       {/* REPORT MODAL */}
       {reportingResource && (
