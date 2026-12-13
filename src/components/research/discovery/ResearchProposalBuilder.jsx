@@ -12,7 +12,7 @@ import {
   Lightbulb,
   FileCheck2,
   Cloud,
-  CloudCheck
+  CloudUpload
 } from "lucide-react";
 
 import {
@@ -390,8 +390,6 @@ export default function ResearchProposalBuilder({
     }
   }
 
-  // Automatically save only when actual proposal content exists.
-
   useEffect(() => {
     if (!cloudReady) return;
 
@@ -602,7 +600,7 @@ export default function ResearchProposalBuilder({
         {cloudSaving ? (
           <Cloud size={18} />
         ) : (
-          <CloudCheck size={18} />
+          <CloudUpload size={18} />
         )}
 
         <span>
