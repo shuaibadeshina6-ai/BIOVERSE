@@ -60,6 +60,24 @@ const ResearchCentre = lazy(() =>
   import("./components/ResearchCentre.jsx")
 );
 
+// INTERACTIVE SCIENCE HUB
+const InteractiveScienceHub = lazy(() =>
+  import("./components/InteractiveScienceHub.jsx")
+);
+
+const GeneticsSimulator = lazy(() =>
+  import("./components/GeneticsSimulator.jsx")
+);
+
+const EvolutionExplorer = lazy(() =>
+  import("./components/EvolutionExplorer.jsx")
+);
+
+const EcosystemSimulator = lazy(() =>
+  import("./components/EcosystemSimulator.jsx")
+);
+
+// MAIN NAVIGATION
 const navigation = [
   {
     title: "OVERVIEW",
@@ -85,6 +103,7 @@ const navigation = [
     items: [
       { name: "Science Tools", icon: Calculator },
       { name: "Research Centre", icon: FlaskConical },
+      { name: "Interactive Science Hub", icon: Dna },
       { name: "Scientific Library", icon: Library },
     ],
   },
@@ -97,6 +116,7 @@ const navigation = [
   },
 ];
 
+// DASHBOARD MODULES
 const modules = [
   {
     title: "Explore Disciplines",
@@ -152,6 +172,14 @@ const modules = [
     page: "Research Centre",
   },
   {
+    title: "Interactive Science Hub",
+    description:
+      "Experiment with genetics, evolution and ecosystem simulations.",
+    icon: Dna,
+    color: "green",
+    page: "Interactive Science Hub",
+  },
+  {
     title: "Scientific Library",
     description: "Access educational and scientific resources.",
     icon: Library,
@@ -174,6 +202,7 @@ const modules = [
   },
 ];
 
+// GLOBAL SEARCH INDEX
 const searchablePages = [
   ...navigation.flatMap((group) =>
     group.items.map((item) => ({
@@ -200,11 +229,24 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
+  // Tracks which simulator is currently open.
+  const [activeScienceModule, setActiveScienceModule] =
+    useState(null);
+
   const navigate = (page) => {
     setActivePage(page);
+    setActiveScienceModule(null);
     setSidebarOpen(false);
     setSearchOpen(false);
     setSearchQuery("");
+  };
+
+  const openScienceModule = (module) => {
+    setActiveScienceModule(module.route);
+  };
+
+  const returnToScienceHub = () => {
+    setActiveScienceModule(null);
   };
 
   const activeModule = modules.find(
@@ -373,6 +415,7 @@ function App() {
         }
       `}</style>
 
+      {/* SIDEBAR */}
       <aside
         className={`sidebar ${
           sidebarOpen ? "sidebar-open" : ""
@@ -453,6 +496,8 @@ function App() {
           </div>
         </div>
       </aside>
+
+      {/* MAIN APPLICATION */}
       <main className="main-content">
         <header className="topbar">
           <div className="topbar-left">
@@ -467,7 +512,15 @@ function App() {
             <div className="breadcrumb">
               <span>BIOVERSE</span>
               <ChevronRight size={14} />
-              <strong>{activePage}</strong>
+              <strong>
+                {activeScienceModule
+                  ? activeScienceModule === "genetics"
+                    ? "Genetics Simulator"
+                    : activeScienceModule === "evolution"
+                    ? "Evolution Explorer"
+                    : "Ecosystem Simulator"
+                  : activePage}
+              </strong>
             </div>
           </div>
 
@@ -579,7 +632,7 @@ function App() {
             </button>
           </div>
         </header>
-
+        {/* PAGE CONTENT */}
         <div
           className="page-content"
           onClick={() => {
@@ -652,6 +705,32 @@ function App() {
             >
               <ResearchCentre />
             </Suspense>
+          ) : activePage === "Interactive Science Hub" ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: 30, textAlign: "center" }}>
+                  Loading Interactive Science Hub...
+                </div>
+              }
+            >
+              {activeScienceModule === "genetics" ? (
+                <GeneticsSimulator
+                  onBack={returnToScienceHub}
+                />
+              ) : activeScienceModule === "evolution" ? (
+                <EvolutionExplorer
+                  onBack={returnToScienceHub}
+                />
+              ) : activeScienceModule === "ecosystem" ? (
+                <EcosystemSimulator
+                  onBack={returnToScienceHub}
+                />
+              ) : (
+                <InteractiveScienceHub
+                  onOpenModule={openScienceModule}
+                />
+              )}
+            </Suspense>
           ) : (
             <section className="module-placeholder">
               <div className="placeholder-icon">
@@ -687,6 +766,7 @@ function App() {
           )}
         </div>
 
+        {/* FOOTER */}
         <footer className="app-footer">
           <span>
             © {new Date().getFullYear()} BIOVERSE
