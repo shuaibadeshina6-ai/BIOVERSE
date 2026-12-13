@@ -1,4 +1,10 @@
-import React, { Suspense, lazy } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useEffect,
+  useState,
+} from "react";
+
 import {
   BrowserRouter,
   Routes,
@@ -26,9 +32,24 @@ import {
   X,
   ChevronRight,
   Home,
+  Trophy,
+  Bell,
+  UserRound,
+  Settings,
+  ShieldCheck,
+  BellRing,
 } from "lucide-react";
 
 import FloatingAIDock from "./components/FloatingAIDock.jsx";
+import BIOVERSEAIController from "./components/BIOVERSEAIController.jsx";
+import AppStyles from "./components/AppStyles.jsx";
+
+import { supabase } from "./lib/supabaseClient.js";
+
+
+// ==========================================
+// LAZY COMPONENT IMPORTS
+// ==========================================
 
 const Dashboard = lazy(() =>
   import("./components/Dashboard.jsx")
@@ -74,6 +95,15 @@ const VirtualLabHub = lazy(() =>
   import("./components/VirtualLabHub.jsx")
 );
 
+const ScientificLibraryHome = lazy(() =>
+  import("./components/scientific-library/ScientificLibraryHome.jsx")
+);
+
+
+// ==========================================
+// COMPLETE SIDEBAR NAVIGATION
+// ==========================================
+
 const navigation = [
   {
     label: "Dashboard",
@@ -106,7 +136,7 @@ const navigation = [
     icon: Search,
   },
   {
-    label: "Assessments",
+    label: "Assessment Centre",
     path: "/assessments",
     icon: ClipboardCheck,
   },
@@ -121,7 +151,7 @@ const navigation = [
     icon: FlaskConical,
   },
   {
-    label: "Interactive Science",
+    label: "Interactive Science Hub",
     path: "/science-hub",
     icon: Dna,
   },
@@ -130,65 +160,152 @@ const navigation = [
     path: "/virtual-lab",
     icon: Microscope,
   },
+  {
+    label: "Scientific Library",
+    path: "/library",
+    icon: Library,
+  },
+  {
+    label: "BIOVERSE AI",
+    path: "/bioverse-ai",
+    icon: Sparkles,
+  },
+  {
+    label: "Achievement Centre",
+    path: "/achievements",
+    icon: Trophy,
+  },
+  {
+    label: "Notifications",
+    path: "/notifications",
+    icon: Bell,
+  },
+  {
+    label: "My Profile",
+    path: "/profile",
+    icon: UserRound,
+  },
+  {
+    label: "Account Settings",
+    path: "/settings",
+    icon: Settings,
+  },
+  {
+    label: "Admin Dashboard",
+    path: "/admin",
+    icon: ShieldCheck,
+    adminOnly: true,
+  },
+  {
+    label: "Admin Notification Management",
+    path: "/admin/notifications",
+    icon: BellRing,
+    adminOnly: true,
+  },
 ];
+
+
+// ==========================================
+// PAGE ROUTES
+// ==========================================
 
 const routePages = [
   {
     path: "/dashboard",
     Component: Dashboard,
-    title: "Dashboard",
   },
   {
     path: "/disciplines",
     Component: DisciplinesCentre,
-    title: "Scientific Disciplines",
   },
   {
     path: "/courses",
     Component: CoursesCentre,
-    title: "Courses Centre",
   },
   {
     path: "/learning",
     Component: LearningCentre,
-    title: "Learning Centre",
   },
   {
     path: "/laboratory",
     Component: LaboratoryCentre,
-    title: "Laboratory Centre",
   },
   {
     path: "/identification",
     Component: SampleIdentificationCentre,
-    title: "Sample Identification Centre",
   },
   {
     path: "/assessments",
     Component: AssessmentCentre,
-    title: "Assessment Centre",
   },
   {
     path: "/science-tools",
     Component: ScienceToolsCentre,
-    title: "Science Tools Centre",
   },
   {
     path: "/research",
     Component: ResearchCentre,
-    title: "Research Centre",
   },
   {
     path: "/science-hub",
     Component: InteractiveScienceHub,
-    title: "Interactive Science Hub",
   },
   {
     path: "/virtual-lab",
     Component: VirtualLabHub,
-    title: "Virtual Laboratory",
+  },
+  {
+    path: "/library",
+    Component: ScientificLibraryHome,
+  },
+  {
+    path: "/bioverse-ai",
+    Component: BIOVERSEAIController,
+  },
+
+  // FUTURE DEVELOPMENT PAGES
+
+  {
+    path: "/achievements",
+    title: "Achievement Centre",
+    roadmap: true,
+  },
+  {
+    path: "/notifications",
+    title: "Notifications",
+    roadmap: true,
+  },
+  {
+    path: "/profile",
+    title: "My Profile",
+    roadmap: true,
+  },
+  {
+    path: "/settings",
+    title: "Account Settings",
+    roadmap: true,
+  },
+
+  // ADMIN-ONLY PAGES
+
+  {
+    path: "/admin",
+    title: "Admin Dashboard",
+    roadmap: true,
+    adminOnly: true,
+  },
+  {
+    path: "/admin/notifications",
+    title: "Admin Notification Management",
+    roadmap: true,
+    adminOnly: true,
   },
 ];
+
+
+// ==========================================
+// LOADING SCREEN
+// ==========================================
 
 function AppLoading() {
   return (
@@ -198,6 +315,11 @@ function AppLoading() {
     </div>
   );
 }
+
+
+// ==========================================
+// NOT FOUND PAGE
+// ==========================================
 
 function NotFound() {
   return (
@@ -219,17 +341,52 @@ function NotFound() {
     </div>
   );
 }
-function Sidebar({ mobileOpen, closeSidebar }) {
-  const location = useLocation();
+
+
+// ==========================================
+// ROADMAP PAGE PLACEHOLDER
+// ==========================================
+
+function RoadmapPage({ title }) {
+  return (
+    <section className="bv-not-found">
+      <div className="bv-not-found-icon">
+        <Sparkles size={30} />
+      </div>
+
+      <h2>{title}</h2>
+
+      <p>
+        This destination is reserved in the BIOVERSE
+        development roadmap. Its dedicated page will
+        be developed in a later phase.
+      </p>
+
+      <NavLink to="/dashboard">
+        Return to Dashboard
+      </NavLink>
+    </section>
+  );
+}
+// ==========================================
+// SIDEBAR
+// ==========================================
+
+function Sidebar({
+  mobileOpen,
+  closeSidebar,
+  isAdmin,
+}) {
+  const visibleNavigation = navigation.filter(
+    (item) => !item.adminOnly || isAdmin
+  );
 
   return (
     <>
       {mobileOpen && (
-        <button
-          type="button"
+        <div
           className="bv-sidebar-overlay"
           onClick={closeSidebar}
-          aria-label="Close navigation"
         />
       )}
 
@@ -238,84 +395,103 @@ function Sidebar({ mobileOpen, closeSidebar }) {
           mobileOpen ? "bv-sidebar-open" : ""
         }`}
       >
-        <div className="bv-sidebar-brand">
-          <div className="bv-brand-symbol">
-            <Dna size={25} />
-          </div>
+        <div className="bv-sidebar-header">
+          <NavLink
+            to="/dashboard"
+            className="bv-brand"
+            onClick={closeSidebar}
+          >
+            <div className="bv-brand-icon">
+              <Atom size={25} />
+            </div>
 
-          <div>
-            <h2>BIOVERSE</h2>
-            <span>Explore Life. Understand Science.</span>
-          </div>
+            <div>
+              <strong>BIOVERSE</strong>
+              <span>Explore Life. Understand Science.</span>
+            </div>
+          </NavLink>
 
           <button
             type="button"
             className="bv-sidebar-close"
             onClick={closeSidebar}
-            aria-label="Close menu"
+            aria-label="Close navigation"
           >
-            <X size={20} />
+            <X size={21} />
           </button>
         </div>
 
-        <div className="bv-sidebar-caption">
-          YOUR SCIENCE WORKSPACE
-        </div>
+        <nav className="bv-sidebar-nav">
+          <p className="bv-sidebar-section-title">
+            WORKSPACE
+          </p>
 
-        <nav className="bv-navigation">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const Icon = item.icon;
-
-            const active =
-              location.pathname === item.path;
 
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
+                end={item.path === "/dashboard"}
                 onClick={closeSidebar}
                 className={({ isActive }) =>
-                  `bv-nav-link ${
-                    isActive ? "bv-nav-active" : ""
+                  `bv-sidebar-link ${
+                    isActive ? "active" : ""
                   }`
                 }
               >
-                <Icon size={18} />
+                <Icon size={19} />
 
                 <span>{item.label}</span>
 
-                {active && (
-                  <ChevronRight
-                    size={16}
-                    className="bv-nav-indicator"
-                  />
-                )}
+                <ChevronRight
+                  size={15}
+                  className="bv-sidebar-chevron"
+                />
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="bv-sidebar-bottom">
-          <div className="bv-sidebar-bottom-icon">
-            <Sparkles size={18} />
-          </div>
-
-          <div>
-            <strong>Discover Possibilities</strong>
-            <span>Learn something new every day.</span>
-          </div>
+        <div className="bv-sidebar-footer">
+          <span>BIOVERSE</span>
+          <small>Life Sciences Learning Platform</small>
         </div>
       </aside>
     </>
   );
 }
 
-function Topbar({ openSidebar }) {
+
+// ==========================================
+// TOPBAR
+// ==========================================
+
+function Topbar({ openSidebar, isAdmin }) {
+  const navigate = useNavigate();
   const location = useLocation();
 
-  const currentPage = navigation.find(
-    (item) => item.path === location.pathname
-  );
+  const currentPage =
+    navigation.find(
+      (item) => item.path === location.pathname
+    );
+
+  const handleSignOut = async () => {
+    if (!supabase) {
+      navigate("/login");
+      return;
+    }
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Sign-out error:", error.message);
+      return;
+    }
+
+    navigate("/login");
+  };
 
   return (
     <header className="bv-topbar">
@@ -329,46 +505,62 @@ function Topbar({ openSidebar }) {
           <Menu size={22} />
         </button>
 
-        <div className="bv-breadcrumb">
-          <Home size={16} />
+        <div className="bv-topbar-heading">
+          <span>YOUR WORKSPACE</span>
 
-          <ChevronRight size={14} />
-
-          <span>
+          <h1>
             {currentPage?.label || "BIOVERSE"}
-          </span>
+          </h1>
         </div>
       </div>
 
-      <div className="bv-topbar-right">
-        <div className="bv-platform-status">
-          <span className="bv-status-dot" />
-          <span>Science Workspace</span>
-        </div>
+      <div className="bv-topbar-actions">
+        {isAdmin && (
+          <span className="bv-admin-badge">
+            <ShieldCheck size={14} />
+            Admin
+          </span>
+        )}
 
-        <div className="bv-topbar-brand">
-          <Dna size={19} />
-          <span>BIOVERSE</span>
-        </div>
+        <button
+          type="button"
+          className="bv-signout-button"
+          onClick={handleSignOut}
+        >
+          Sign out
+        </button>
       </div>
     </header>
   );
 }
 
-function DashboardLayout({ children }) {
-  const [mobileOpen, setMobileOpen] =
-    React.useState(false);
+
+// ==========================================
+// DASHBOARD LAYOUT
+// ==========================================
+
+function DashboardLayout({
+  children,
+  isAdmin,
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const closeSidebar = () => {
+    setMobileOpen(false);
+  };
 
   return (
     <div className="bv-app-shell">
       <Sidebar
         mobileOpen={mobileOpen}
-        closeSidebar={() => setMobileOpen(false)}
+        closeSidebar={closeSidebar}
+        isAdmin={isAdmin}
       />
 
       <div className="bv-main-area">
         <Topbar
           openSidebar={() => setMobileOpen(true)}
+          isAdmin={isAdmin}
         />
 
         <main className="bv-page-content">
@@ -376,87 +568,198 @@ function DashboardLayout({ children }) {
             {children}
           </Suspense>
         </main>
-
-        <footer className="bv-footer">
-          <span>
-            BIOVERSE © {new Date().getFullYear()}
-          </span>
-
-          <span>
-            Explore Life. Understand Science.
-          </span>
-        </footer>
       </div>
 
       <FloatingAIDock
         title="BIOVERSE AI"
         subtitle="Your Life Sciences companion"
-      />
+      >
+        <BIOVERSEAIController />
+      </FloatingAIDock>
     </div>
   );
 }
+
+
+// ==========================================
+// DASHBOARD PAGE
+// ==========================================
+
 function DashboardPage() {
-  const navigate = useNavigate();
-
-  function handleNavigation(destination) {
-    const normalized = String(destination)
-      .toLowerCase()
-      .replace(/\s+/g, "-");
-
-    const destinationMap = {
-      disciplines: "/disciplines",
-      courses: "/courses",
-      learning: "/learning",
-      laboratory: "/laboratory",
-      research: "/research",
-      assessments: "/assessments",
-      "science-tools": "/science-tools",
-      identification: "/identification",
-    };
-
-    navigate(
-      destinationMap[normalized] || "/disciplines"
-    );
-  }
-
-  return (
-    <Dashboard navigate={handleNavigation} />
-  );
+  return <Dashboard />;
 }
 
+
+// ==========================================
+// ADMIN ROLE VERIFICATION
+// ==========================================
+
+async function verifyAdminRole(userId) {
+  if (!supabase || !userId) {
+    return false;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error(
+        "Admin role verification failed:",
+        error.message
+      );
+
+      return false;
+    }
+
+    return data?.role === "admin";
+  } catch (error) {
+    console.error(
+      "Unexpected role verification error:",
+      error
+    );
+
+    return false;
+  }
+}
+
+
+// ==========================================
+// APPLICATION ROUTES
+// ==========================================
+
 function AppRoutes() {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [roleChecking, setRoleChecking] = useState(true);
+
+  useEffect(() => {
+    if (!supabase) {
+      setIsAdmin(false);
+      setRoleChecking(false);
+      return;
+    }
+
+    let mounted = true;
+
+    const checkUserRole = async (user) => {
+      if (!mounted) return;
+
+      if (!user) {
+        setIsAdmin(false);
+        setRoleChecking(false);
+        return;
+      }
+
+      setRoleChecking(true);
+
+      const adminStatus = await verifyAdminRole(user.id);
+
+      if (mounted) {
+        setIsAdmin(adminStatus);
+        setRoleChecking(false);
+      }
+    };
+
+    const initializeRole = async () => {
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (error) {
+        console.error(
+          "Authentication check failed:",
+          error.message
+        );
+
+        if (mounted) {
+          setIsAdmin(false);
+          setRoleChecking(false);
+        }
+
+        return;
+      }
+
+      await checkUserRole(user);
+    };
+
+    initializeRole();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        checkUserRole(session?.user || null);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  if (roleChecking) {
+    return <AppLoading />;
+  }
+
   return (
     <Routes>
       <Route
         path="/"
-        element={
-          <Navigate
-            to="/dashboard"
-            replace
-          />
-        }
+        element={<Navigate to="/dashboard" replace />}
       />
 
-      {routePages.map(({ path, Component }) => (
-        <Route
-          key={path}
-          path={path}
-          element={
-            <DashboardLayout>
-              {path === "/dashboard" ? (
-                <DashboardPage />
-              ) : (
-                <Component />
-              )}
-            </DashboardLayout>
-          }
-        />
-      ))}
+      {routePages.map((page) => {
+        const {
+          path,
+          Component,
+          title,
+          roadmap,
+          adminOnly,
+        } = page;
+
+        if (adminOnly && !isAdmin) {
+          return (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Navigate
+                  to="/dashboard"
+                  replace
+                />
+              }
+            />
+          );
+        }
+
+        return (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <DashboardLayout isAdmin={isAdmin}>
+                {roadmap ? (
+                  <RoadmapPage title={title} />
+                ) : path === "/dashboard" ? (
+                  <DashboardPage />
+                ) : (
+                  <Component />
+                )}
+              </DashboardLayout>
+            }
+          />
+        );
+      })}
 
       <Route
         path="*"
         element={
-          <DashboardLayout>
+          <DashboardLayout isAdmin={isAdmin}>
             <NotFound />
           </DashboardLayout>
         }
@@ -465,359 +768,17 @@ function AppRoutes() {
   );
 }
 
+
+// ==========================================
+// MAIN APP
+// ==========================================
+
 function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
       <AppStyles />
     </BrowserRouter>
-  );
-}
-
-function AppStyles() {
-  return (
-    <style>{`
-      .bv-app-shell {
-        display: flex;
-        min-height: 100vh;
-        background: #f5f9f7;
-        color: #20352d;
-        font-family: "DM Sans", sans-serif;
-      }
-
-      .bv-sidebar {
-        width: 265px;
-        min-width: 265px;
-        height: 100vh;
-        position: sticky;
-        top: 0;
-        display: flex;
-        flex-direction: column;
-        background: #123d32;
-        color: white;
-        padding: 23px 15px;
-        z-index: 100;
-        overflow-y: auto;
-      }
-
-      .bv-sidebar-brand {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        padding: 5px 7px 25px;
-        border-bottom: 1px solid rgba(255,255,255,.13);
-      }
-
-      .bv-brand-symbol {
-        width: 43px;
-        height: 43px;
-        display: grid;
-        place-items: center;
-        border-radius: 12px;
-        background: #287c60;
-        color: white;
-        flex-shrink: 0;
-      }
-
-      .bv-sidebar-brand h2 {
-        font-size: 19px;
-        letter-spacing: 1.5px;
-        margin: 0;
-      }
-
-      .bv-sidebar-brand span {
-        display: block;
-        margin-top: 4px;
-        font-size: 9px;
-        color: #b7d4c6;
-      }
-
-      .bv-sidebar-close {
-        display: none;
-        margin-left: auto;
-        border: 0;
-        background: transparent;
-        color: white;
-      }
-
-      .bv-sidebar-caption {
-        margin: 25px 9px 12px;
-        color: #a5c7b6;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1px;
-      }
-
-      .bv-navigation {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-
-      .bv-nav-link {
-        min-height: 43px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 12px;
-        border-radius: 8px;
-        color: #d6e8df;
-        text-decoration: none;
-        font-size: 12px;
-        transition: .2s ease;
-      }
-
-      .bv-nav-link:hover {
-        background: rgba(255,255,255,.09);
-        color: white;
-      }
-
-      .bv-nav-active {
-        background: #267c5e;
-        color: white;
-        font-weight: 700;
-      }
-
-      .bv-nav-indicator {
-        margin-left: auto;
-      }
-
-      .bv-sidebar-bottom {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: auto;
-        padding: 15px 7px 5px;
-        border-top: 1px solid rgba(255,255,255,.13);
-      }
-
-      .bv-sidebar-bottom-icon {
-        width: 35px;
-        height: 35px;
-        display: grid;
-        place-items: center;
-        border-radius: 10px;
-        background: rgba(255,255,255,.1);
-      }
-
-      .bv-sidebar-bottom strong {
-        display: block;
-        font-size: 11px;
-      }
-
-      .bv-sidebar-bottom span {
-        display: block;
-        margin-top: 4px;
-        color: #b7d4c6;
-        font-size: 9px;
-      }
-
-      .bv-main-area {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .bv-topbar {
-        min-height: 66px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 15px;
-        padding: 12px 25px;
-        background: white;
-        border-bottom: 1px solid #e5eee8;
-      }
-
-      .bv-topbar-left,
-      .bv-topbar-right,
-      .bv-breadcrumb {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .bv-breadcrumb {
-        color: #647a6d;
-        font-size: 12px;
-      }
-
-      .bv-breadcrumb span {
-        color: #214a39;
-        font-weight: 700;
-      }
-
-      .bv-menu-button {
-        display: none;
-        border: 0;
-        background: transparent;
-        color: #214a39;
-      }
-
-      .bv-platform-status {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        color: #63796d;
-        font-size: 11px;
-      }
-
-      .bv-status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #27a36b;
-      }
-
-      .bv-topbar-brand {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        color: #247451;
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: .5px;
-      }
-
-      .bv-page-content {
-        flex: 1;
-        min-width: 0;
-        padding: 25px;
-        overflow-x: hidden;
-      }
-
-      .bv-footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 17px 25px;
-        border-top: 1px solid #e5eee8;
-        background: white;
-        color: #7b8d83;
-        font-size: 10px;
-      }
-
-      .bv-app-loading {
-        min-height: 300px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 15px;
-        color: #527263;
-        font-size: 13px;
-      }
-
-      .bv-loading-spinner {
-        width: 35px;
-        height: 35px;
-        border: 3px solid #dcebe2;
-        border-top-color: #23845c;
-        border-radius: 50%;
-        animation: bv-spin .8s linear infinite;
-      }
-
-      @keyframes bv-spin {
-        to { transform: rotate(360deg); }
-      }
-
-      .bv-not-found {
-        max-width: 500px;
-        margin: 70px auto;
-        padding: 35px;
-        text-align: center;
-        background: white;
-        border: 1px solid #e5eee8;
-        border-radius: 16px;
-      }
-
-      .bv-not-found-icon {
-        color: #25815c;
-      }
-
-      .bv-not-found h2 {
-        color: #214a39;
-      }
-
-      .bv-not-found p {
-        color: #718078;
-        font-size: 13px;
-      }
-
-      .bv-not-found a {
-        display: inline-block;
-        margin-top: 15px;
-        padding: 11px 17px;
-        border-radius: 8px;
-        background: #247c59;
-        color: white;
-        text-decoration: none;
-        font-size: 12px;
-      }
-
-      .bv-sidebar-overlay {
-        display: none;
-      }
-
-      @media (max-width: 850px) {
-        .bv-sidebar {
-          position: fixed;
-          left: -280px;
-          top: 0;
-          height: 100dvh;
-          transition: left .25s ease;
-        }
-
-        .bv-sidebar-open {
-          left: 0;
-        }
-
-        .bv-sidebar-close,
-        .bv-menu-button {
-          display: block;
-        }
-
-        .bv-sidebar-overlay {
-          display: block;
-          position: fixed;
-          inset: 0;
-          z-index: 90;
-          border: 0;
-          background: rgba(0,0,0,.4);
-        }
-
-        .bv-page-content {
-          padding: 17px;
-        }
-      }
-
-      @media (max-width: 520px) {
-        .bv-topbar {
-          padding: 12px 15px;
-        }
-
-        .bv-platform-status {
-          display: none;
-        }
-
-        .bv-footer {
-          flex-direction: column;
-          text-align: center;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .bv-loading-spinner {
-          animation: none;
-        }
-
-        .bv-sidebar,
-        .bv-nav-link {
-          transition: none;
-        }
-      }
-    `}</style>
   );
 }
 
