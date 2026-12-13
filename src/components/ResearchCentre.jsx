@@ -289,27 +289,31 @@ const DEFAULT_ETHICS = [
 ];
 
 const STORAGE_KEY = "bioverse_research_centre_v1";
-
 export default function ResearchCentre() {
   const [activeSection, setActiveSection] = useState("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [notification, setNotification] = useState("");
+
   const [projects, setProjects] = useState(DEFAULT_PROJECTS);
   const [literature, setLiterature] = useState([]);
   const [citations, setCitations] = useState([]);
   const [savedTopics, setSavedTopics] = useState([]);
   const [notes, setNotes] = useState([]);
   const [writingDocuments, setWritingDocuments] = useState([]);
+
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
+
   const [projectFormOpen, setProjectFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+
   const [topicFilter, setTopicFilter] = useState("All");
   const [literatureSearch, setLiteratureSearch] = useState("");
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantHistory, setAssistantHistory] = useState([]);
+
   const [proposal, setProposal] = useState({
     title: "",
     background: "",
@@ -322,8 +326,10 @@ export default function ResearchCentre() {
     significance: "",
     references: ""
   });
+
   const [writingType, setWritingType] = useState("Abstract");
   const [writingContent, setWritingContent] = useState("");
+
   const [citationForm, setCitationForm] = useState({
     author: "",
     year: "",
@@ -334,6 +340,7 @@ export default function ResearchCentre() {
     pages: "",
     doi: ""
   });
+
   const [projectForm, setProjectForm] = useState({
     title: "",
     discipline: "Microbiology",
@@ -344,12 +351,14 @@ export default function ResearchCentre() {
     objectives: "",
     deadline: ""
   });
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
 
       if (saved) {
         const data = JSON.parse(saved);
+
         setProjects(data.projects || []);
         setLiterature(data.literature || []);
         setCitations(data.citations || []);
@@ -393,6 +402,7 @@ export default function ResearchCentre() {
     if (!notification) return;
 
     const timer = setTimeout(() => setNotification(""), 3000);
+
     return () => clearTimeout(timer);
   }, [notification]);
 
@@ -411,7 +421,6 @@ export default function ResearchCentre() {
   const createId = () => {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   };
-
   const updateProjectField = (field, value) => {
     setProjectForm((previous) => ({
       ...previous,
@@ -460,6 +469,7 @@ export default function ResearchCentre() {
       notify("Research project updated successfully.");
     } else {
       setProjects((previous) => [projectData, ...previous]);
+
       notify("Research project created successfully.");
     }
 
@@ -538,7 +548,6 @@ export default function ResearchCentre() {
   const isTopicSaved = (topic) => {
     return savedTopics.some((saved) => saved.title === topic.title);
   };
-
   const addLiterature = (event) => {
     event.preventDefault();
 
@@ -636,7 +645,6 @@ export default function ResearchCentre() {
 
     notify("Document deleted.");
   };
-
   const addCitation = (event) => {
     event.preventDefault();
 
@@ -781,183 +789,244 @@ export default function ResearchCentre() {
     downloadText("BIOVERSE-Research-Proposal.txt", content);
   };
   const renderOverview = () => (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-emerald-700 p-7 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-5">
+    <div className="space-y-7">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 to-teal-800 p-6 text-white sm:p-9">
+        <div className="flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
           <div className="max-w-2xl">
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wider">
-              BIOVERSE RESEARCH CENTRE
+            <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100">
+              Scientific Research Workspace
             </span>
-            <h2 className="mt-5 text-3xl font-bold md:text-4xl">
-              Transform Questions Into Discoveries.
+
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">
+              Transform questions into discoveries.
             </h2>
-            <p className="mt-3 text-sm leading-7 text-emerald-50/80">
-              Your scientific research workspace. Explore ideas, organise
-              evidence, develop proposals and build research projects across
-              the life sciences.
+
+            <p className="mt-4 max-w-xl text-sm leading-7 text-emerald-50/80">
+              Organise your research, explore scientific ideas, develop
+              proposals and build evidence-based projects across the life
+              sciences.
             </p>
+
             <button
               onClick={() => {
                 setProjectFormOpen(true);
+                setEditingProject(null);
                 setActiveSection("projects");
               }}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50"
+              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-950 transition hover:bg-emerald-50"
             >
-              <Plus size={17} />
+              <Plus size={18} />
               Start a Research Project
             </button>
           </div>
 
-          <div className="hidden h-36 w-36 items-center justify-center rounded-full border border-white/20 bg-white/10 md:flex">
+          <div className="hidden h-36 w-36 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 lg:flex">
             <Microscope size={76} strokeWidth={1.2} />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Total Projects",
-            value: projects.length,
-            icon: FolderOpen
-          },
-          {
-            label: "Active Projects",
-            value: activeProjects,
-            icon: Activity
-          },
-          {
-            label: "Completed Projects",
-            value: completedProjects,
-            icon: CheckCircle2
-          },
-          {
-            label: "Saved Topics",
-            value: savedTopics.length,
-            icon: Bookmark
-          }
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-500">{stat.label}</span>
-              <stat.icon size={20} className="text-emerald-700" />
-            </div>
-            <p className="mt-4 text-3xl font-bold text-slate-900">
-              {stat.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      <section>
+        <div className="mb-4">
+          <h3 className="text-lg font-bold text-slate-900">
+            Research at a glance
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            A summary of your research workspace.
+          </p>
+        </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 xl:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            {
+              label: "Total Projects",
+              value: projects.length,
+              icon: FolderOpen
+            },
+            {
+              label: "Active Projects",
+              value: activeProjects,
+              icon: Activity
+            },
+            {
+              label: "Completed",
+              value: completedProjects,
+              icon: CheckCircle2
+            },
+            {
+              label: "Saved Topics",
+              value: savedTopics.length,
+              icon: Bookmark
+            }
+          ].map((stat) => {
+            const Icon = stat.icon;
+
+            return (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 sm:text-sm">
+                    {stat.label}
+                  </span>
+
+                  <Icon
+                    size={19}
+                    className="shrink-0 text-emerald-700"
+                  />
+                </div>
+
+                <p className="mt-4 text-3xl font-extrabold text-slate-950">
+                  {stat.value}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Research Activity
+              <h3 className="font-bold text-slate-900">
+                Research progress
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Your current research progress.
+              <p className="mt-1 text-xs text-slate-500">
+                Your project completion overview.
               </p>
             </div>
-            <TrendingUp className="text-emerald-700" size={23} />
+
+            <TrendingUp size={21} className="text-emerald-700" />
           </div>
 
           <div className="mt-7">
-            <div className="mb-2 flex justify-between text-sm">
-              <span className="text-slate-600">Project completion</span>
-              <strong className="text-emerald-800">
+            <div className="mb-3 flex items-center justify-between text-sm">
+              <span className="text-slate-600">
+                Completed projects
+              </span>
+
+              <span className="font-bold text-emerald-800">
                 {projectProgress}%
-              </strong>
+              </span>
             </div>
+
             <div className="h-3 overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
+                className="h-full rounded-full bg-emerald-600 transition-all duration-500"
                 style={{ width: `${projectProgress}%` }}
               />
             </div>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-4">
+          <div className="mt-7 grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-emerald-50 p-4">
-              <p className="text-xs text-emerald-800">Literature Sources</p>
-              <p className="mt-2 text-2xl font-bold text-emerald-950">
+              <BookOpen size={19} className="text-emerald-700" />
+
+              <p className="mt-3 text-xs text-emerald-800">
+                Literature Sources
+              </p>
+
+              <p className="mt-1 text-2xl font-bold text-emerald-950">
                 {literature.length}
               </p>
             </div>
+
             <div className="rounded-xl bg-sky-50 p-4">
-              <p className="text-xs text-sky-800">References Saved</p>
-              <p className="mt-2 text-2xl font-bold text-sky-950">
+              <Quote size={19} className="text-sky-700" />
+
+              <p className="mt-3 text-xs text-sky-800">
+                References Saved
+              </p>
+
+              <p className="mt-1 text-2xl font-bold text-sky-950">
                 {citations.length}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h3 className="text-lg font-bold text-slate-900">
-            Research Shortcuts
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-2">
+          <h3 className="font-bold text-slate-900">
+            Quick access
           </h3>
 
-          <div className="mt-4 space-y-2">
+          <p className="mt-1 text-xs text-slate-500">
+            Jump directly into a research activity.
+          </p>
+
+          <div className="mt-5 space-y-2">
             {[
               ["Explore Topics", "topics", Lightbulb],
               ["Build a Proposal", "proposal", FileText],
               ["Review Literature", "literature", BookOpen],
-              ["Ask Research AI", "assistant", Brain]
+              ["Research Assistant", "assistant", Brain]
             ].map(([label, section, Icon]) => (
               <button
                 key={section}
                 onClick={() => setActiveSection(section)}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3 text-left transition hover:border-emerald-200 hover:bg-emerald-50"
+                className="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:border-emerald-200 hover:bg-emerald-50"
               >
-                <span className="flex items-center gap-3 text-sm font-medium text-slate-700">
+                <span className="flex items-center gap-3 text-sm font-semibold text-slate-700">
                   <Icon size={18} className="text-emerald-700" />
                   {label}
                 </span>
+
                 <ChevronRight size={17} className="text-slate-400" />
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">
-              Recent Research Projects
+            <h3 className="font-bold text-slate-900">
+              Recent research projects
             </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Continue where you left off.
+
+            <p className="mt-1 text-xs text-slate-500">
+              Your latest research activities.
             </p>
           </div>
+
           <button
             onClick={() => setActiveSection("projects")}
-            className="text-sm font-semibold text-emerald-700"
+            className="text-sm font-bold text-emerald-800 hover:text-emerald-950"
           >
-            View all
+            View all projects
           </button>
         </div>
 
         {projects.length === 0 ? (
-          <div className="py-10 text-center">
+          <div className="py-12 text-center">
             <FolderOpen
-              size={35}
+              size={38}
               className="mx-auto text-slate-300"
             />
-            <p className="mt-3 font-semibold text-slate-700">
-              No research projects yet
+
+            <p className="mt-4 font-semibold text-slate-700">
+              Your research journey starts here.
             </p>
-            <p className="mt-1 text-sm text-slate-500">
-              Create your first project to begin.
+
+            <p className="mt-2 text-sm text-slate-500">
+              Create a project to begin organising your scientific work.
             </p>
+
+            <button
+              onClick={() => {
+                setProjectFormOpen(true);
+                setActiveSection("projects");
+              }}
+              className="mt-5 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
+            >
+              Create your first project
+            </button>
           </div>
         ) : (
-          <div className="mt-5 space-y-3">
+          <div className="mt-5 divide-y divide-slate-100">
             {projects.slice(0, 5).map((project) => (
               <button
                 key={project.id}
@@ -965,27 +1034,28 @@ export default function ResearchCentre() {
                   setSelectedProject(project);
                   setActiveSection("projects");
                 }}
-                className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-4 text-left hover:bg-slate-50"
+                className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left"
               >
-                <div>
-                  <p className="font-semibold text-slate-800">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-800">
                     {project.title}
                   </p>
+
                   <p className="mt-1 text-xs text-slate-500">
                     {project.discipline} · {project.level}
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+
+                <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800">
                   {project.status}
                 </span>
               </button>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
-
   const renderProjectForm = () => (
     <form
       onSubmit={saveProject}
@@ -1520,7 +1590,6 @@ export default function ResearchCentre() {
       )}
     </div>
   );
-
   const renderMethodology = () => (
     <div className="space-y-6">
       <div>
@@ -1644,215 +1713,6 @@ export default function ResearchCentre() {
       </div>
     </div>
   );
-  const renderLiterature = () => (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">
-          Literature Review Workspace
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Organise scientific publications, extract findings and build your
-          evidence base.
-        </p>
-      </div>
-
-      <div className="rounded-2xl bg-emerald-950 p-6 text-white">
-        <BookOpen size={30} />
-        <h3 className="mt-4 text-xl font-bold">
-          Build Your Scientific Evidence Base
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-emerald-100/80">
-          Record publications, capture important findings and organise
-          literature relevant to your research questions.
-        </p>
-
-        <form
-          onSubmit={addLiterature}
-          className="mt-5 flex flex-col gap-3 sm:flex-row"
-        >
-          <input
-            value={literatureSearch}
-            onChange={(event) => setLiteratureSearch(event.target.value)}
-            placeholder="Enter publication title or source..."
-            className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3 text-sm text-slate-900 outline-none"
-          />
-          <button
-            type="submit"
-            className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-emerald-950"
-          >
-            <Plus size={17} className="mr-2 inline" />
-            Add Source
-          </button>
-        </form>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-bold text-slate-900">
-          My Literature Collection
-        </h3>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-          {literature.length} Sources
-        </span>
-      </div>
-
-      {literature.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <BookOpen size={38} className="mx-auto text-slate-300" />
-          <h3 className="mt-3 font-bold text-slate-800">
-            No literature sources yet
-          </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Add your first publication to begin organising your literature.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {literature.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
-                    <FileText size={21} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Added {formatDate(item.addedAt)}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => deleteLiterature(item.id)}
-                  className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                  aria-label="Delete literature source"
-                >
-                  <Trash2 size={17} />
-                </button>
-              </div>
-
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label>
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">
-                    Author
-                  </span>
-                  <input
-                    value={item.author}
-                    onChange={(event) =>
-                      updateLiterature(item.id, "author", event.target.value)
-                    }
-                    placeholder="Author or authors"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                  />
-                </label>
-
-                <label>
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">
-                    Publication Year
-                  </span>
-                  <input
-                    value={item.year}
-                    onChange={(event) =>
-                      updateLiterature(item.id, "year", event.target.value)
-                    }
-                    placeholder="e.g. 2025"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                  />
-                </label>
-
-                <label className="sm:col-span-2">
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">
-                    Journal / Publication Source
-                  </span>
-                  <input
-                    value={item.source}
-                    onChange={(event) =>
-                      updateLiterature(item.id, "source", event.target.value)
-                    }
-                    placeholder="Journal, publisher or database"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                  />
-                </label>
-
-                <label className="sm:col-span-2">
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">
-                    Important Findings and Personal Notes
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={item.notes}
-                    onChange={(event) =>
-                      updateLiterature(item.id, "notes", event.target.value)
-                    }
-                    placeholder="Record findings, methods, limitations and relevance..."
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                  />
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="rounded-2xl border border-sky-200 bg-sky-50 p-5">
-        <div className="flex items-start gap-3">
-          <Globe size={22} className="mt-1 text-sky-700" />
-          <div>
-            <h4 className="font-bold text-sky-950">
-              Finding Scientific Literature
-            </h4>
-            <p className="mt-2 text-sm leading-6 text-sky-900">
-              Search academic resources such as PubMed, Google Scholar,
-              PubMed Central and DOAJ. Verify publication details, methods,
-              authorship and source credibility before using any material.
-              Adding a title here does not automatically retrieve or verify
-              the publication.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h4 className="font-bold text-slate-900">Research Notes</h4>
-
-        {notes.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            Notes saved from methodology guides will appear here.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {notes.map((note) => (
-              <div
-                key={note.id}
-                className="rounded-xl bg-slate-50 p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <h5 className="font-semibold text-slate-800">
-                    {note.title}
-                  </h5>
-                  <button
-                    onClick={() => deleteNote(note.id)}
-                    className="text-red-500"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
-                  {note.content}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
   const updateProposalField = (field, value) => {
     setProposal((previous) => ({
       ...previous,
@@ -1862,66 +1722,16 @@ export default function ResearchCentre() {
 
   const renderProposal = () => {
     const proposalFields = [
-      {
-        key: "title",
-        label: "Research Title",
-        placeholder: "Enter your proposed research title...",
-        rows: 2
-      },
-      {
-        key: "background",
-        label: "Background of the Study",
-        placeholder: "Introduce the scientific context and existing knowledge...",
-        rows: 5
-      },
-      {
-        key: "problem",
-        label: "Statement of the Research Problem",
-        placeholder: "Explain the specific problem your study intends to address...",
-        rows: 4
-      },
-      {
-        key: "aim",
-        label: "Aim of the Study",
-        placeholder: "State the overall purpose of the research...",
-        rows: 2
-      },
-      {
-        key: "objectives",
-        label: "Research Objectives",
-        placeholder: "List the specific objectives of the study...",
-        rows: 4
-      },
-      {
-        key: "researchQuestions",
-        label: "Research Questions",
-        placeholder: "List the questions your study will investigate...",
-        rows: 4
-      },
-      {
-        key: "hypothesis",
-        label: "Research Hypothesis",
-        placeholder: "State your proposed testable hypothesis, where applicable...",
-        rows: 3
-      },
-      {
-        key: "methodology",
-        label: "Research Methodology",
-        placeholder: "Describe the research design, study population, sampling, materials, procedures and analysis...",
-        rows: 6
-      },
-      {
-        key: "significance",
-        label: "Significance of the Study",
-        placeholder: "Explain the potential contribution and beneficiaries of the research...",
-        rows: 4
-      },
-      {
-        key: "references",
-        label: "References",
-        placeholder: "List the sources used in preparing your proposal...",
-        rows: 5
-      }
+      { key: "title", label: "Research Title", placeholder: "Enter your proposed research title...", rows: 2 },
+      { key: "background", label: "Background of the Study", placeholder: "Introduce the scientific context and existing knowledge...", rows: 5 },
+      { key: "problem", label: "Statement of the Research Problem", placeholder: "Explain the specific problem your study intends to address...", rows: 4 },
+      { key: "aim", label: "Aim of the Study", placeholder: "State the overall purpose of the research...", rows: 2 },
+      { key: "objectives", label: "Research Objectives", placeholder: "List the specific objectives of the study...", rows: 4 },
+      { key: "researchQuestions", label: "Research Questions", placeholder: "List the questions your study will investigate...", rows: 4 },
+      { key: "hypothesis", label: "Research Hypothesis", placeholder: "State your proposed testable hypothesis, where applicable...", rows: 3 },
+      { key: "methodology", label: "Research Methodology", placeholder: "Describe the research design, study population, sampling, materials, procedures and analysis...", rows: 6 },
+      { key: "significance", label: "Significance of the Study", placeholder: "Explain the potential contribution and beneficiaries of the research...", rows: 4 },
+      { key: "references", label: "References", placeholder: "List the sources used in preparing your proposal...", rows: 5 }
     ];
 
     return (
@@ -1931,21 +1741,18 @@ export default function ResearchCentre() {
             Research Proposal Builder
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Develop and organise the major sections of a scientific research
-            proposal.
+            Develop and organise the major sections of a scientific research proposal.
           </p>
         </div>
 
         <div className="rounded-2xl bg-emerald-950 p-6 text-white">
-          <div className="flex items-center gap-3">
-            <FileText size={28} />
-            <h3 className="text-lg font-bold">
-              Your Research Proposal Workspace
-            </h3>
-          </div>
+          <FileText size={28} />
+          <h3 className="mt-4 text-lg font-bold">
+            Your Research Proposal Workspace
+          </h3>
           <p className="mt-2 text-sm leading-6 text-emerald-100/80">
-            Draft your research proposal section by section. Your work is
-            automatically saved locally on this device.
+            Draft your proposal section by section. Your work is automatically
+            saved locally on this device.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
@@ -1981,18 +1788,9 @@ export default function ResearchCentre() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
-          <div className="mb-6 flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Proposal Sections
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Complete the fields relevant to your institution's required
-                proposal format.
-              </p>
-            </div>
-            <FilePlus2 size={25} className="text-emerald-700" />
-          </div>
+          <h3 className="mb-6 text-lg font-bold text-slate-900">
+            Proposal Sections
+          </h3>
 
           <div className="space-y-5">
             {proposalFields.map((field, index) => (
@@ -2040,13 +1838,13 @@ export default function ResearchCentre() {
           <p className="mt-2 text-sm leading-6 text-amber-900">
             Proposal structures differ between departments and institutions.
             Confirm your supervisor's requirements, citation style, ethical
-            approval requirements and formatting guidelines before
-            submission.
+            approval requirements and formatting guidelines before submission.
           </p>
         </div>
       </div>
     );
   };
+
   const renderWriting = () => (
     <div className="space-y-6">
       <div>
@@ -2064,8 +1862,8 @@ export default function ResearchCentre() {
           Communicate Science With Clarity
         </h3>
         <p className="mt-2 text-sm leading-6 text-emerald-100/80">
-          Prepare scientific abstracts, laboratory reports, research
-          manuscripts, dissertations and academic summaries.
+          Prepare scientific abstracts, laboratory reports, research manuscripts,
+          dissertations and academic summaries.
         </p>
       </div>
 
@@ -2114,8 +1912,7 @@ export default function ResearchCentre() {
           <span className="text-xs text-slate-500">
             {writingContent.trim()
               ? writingContent.trim().split(/\s+/).length
-              : 0}{" "}
-            words
+              : 0} words
           </span>
 
           <div className="flex flex-wrap gap-2">
@@ -2224,23 +2021,20 @@ export default function ResearchCentre() {
           <li>• Distinguish your findings from interpretations.</li>
           <li>• Cite all borrowed ideas and scientific evidence.</li>
           <li>• Avoid fabrication, plagiarism and unsupported conclusions.</li>
-          <li>• Follow the formatting requirements of your institution or journal.</li>
+          <li>• Follow institutional or journal formatting requirements.</li>
         </ul>
       </div>
     </div>
   );
-
   const generateResearchGuidance = (question) => {
     const text = question.toLowerCase();
-
-    let response = "";
 
     if (
       text.includes("topic") ||
       text.includes("research idea") ||
       text.includes("title")
     ) {
-      response = `RESEARCH TOPIC DEVELOPMENT
+      return `RESEARCH TOPIC DEVELOPMENT
 
 1. Identify a broad area of interest.
 2. Narrow it to a specific biological problem.
@@ -2251,12 +2045,14 @@ export default function ResearchCentre() {
 A good research title should communicate the subject, focus and scope of the investigation.
 
 Suggested next step: Use the Topic Explorer to browse ideas and develop a focused research question.`;
-    } else if (
+    }
+
+    if (
       text.includes("hypothesis") ||
       text.includes("objective") ||
       text.includes("question")
     ) {
-      response = `RESEARCH QUESTION AND HYPOTHESIS DEVELOPMENT
+      return `RESEARCH QUESTION AND HYPOTHESIS DEVELOPMENT
 
 A strong research question should be:
 • Specific and clearly defined.
@@ -2267,14 +2063,14 @@ A strong research question should be:
 For a quantitative investigation, consider whether a testable hypothesis is appropriate.
 
 Suggested next step: Define your variables, study population and expected relationship before writing your hypothesis.`;
-    } else if (
+    }
+
+    if (
       text.includes("method") ||
       text.includes("experiment") ||
       text.includes("sampling")
     ) {
-      response = `METHODOLOGY PLANNING
-
-Consider these essential elements:
+      return `METHODOLOGY PLANNING
 
 1. Research design: Experimental, descriptive, comparative or another suitable design.
 2. Study population or materials: Define what will be investigated.
@@ -2284,12 +2080,14 @@ Consider these essential elements:
 6. Ethics and safety: Obtain relevant approvals and follow appropriate procedures.
 
 Your methodology must directly answer your research question. Consult your supervisor before conducting practical or human/animal research.`;
-    } else if (
+    }
+
+    if (
       text.includes("literature") ||
       text.includes("review") ||
       text.includes("journal")
     ) {
-      response = `LITERATURE REVIEW GUIDANCE
+      return `LITERATURE REVIEW GUIDANCE
 
 1. Translate your research topic into searchable keywords.
 2. Search credible scientific databases.
@@ -2300,12 +2098,14 @@ Your methodology must directly answer your research question. Consult your super
 7. Explain how the evidence relates to your research question.
 
 Avoid simply listing publications. A good literature review synthesises and evaluates evidence.`;
-    } else if (
+    }
+
+    if (
       text.includes("abstract") ||
       text.includes("writing") ||
       text.includes("proposal")
     ) {
-      response = `SCIENTIFIC WRITING GUIDANCE
+      return `SCIENTIFIC WRITING GUIDANCE
 
 A well-organised scientific document should have:
 
@@ -2318,10 +2118,9 @@ A well-organised scientific document should have:
 • Clear conclusions that do not exceed the evidence.
 
 For an abstract, follow the required word limit and include the background, aim, methods, major findings and conclusion where appropriate.`;
-    } else {
-      response = `RESEARCH PLANNING GUIDANCE
+    }
 
-To approach your question systematically:
+    return `RESEARCH PLANNING GUIDANCE
 
 1. Define the scientific problem.
 2. Identify the relevant life-science discipline.
@@ -2335,9 +2134,6 @@ To approach your question systematically:
 Try breaking your question into a specific research problem, an objective and a method of investigation.
 
 For more focused guidance, include your research topic, academic level and the exact challenge you are facing.`;
-    }
-
-    return response;
   };
 
   const sendAssistantQuestion = (event) => {
@@ -2510,9 +2306,9 @@ For more focused guidance, include your research topic, academic level and the e
             <p className="mt-2 text-sm leading-6 text-amber-900">
               This component currently provides built-in research planning
               guidance. It is not yet connected to a live AI model. Live
-              BIOVERSE AI responses require the existing secure AI service
-              integration. Always verify scientific claims against credible
-              primary sources and expert supervision.
+              BIOVERSE AI responses require the secure AI service integration.
+              Verify scientific claims against credible primary sources and
+              expert supervision.
             </p>
           </div>
         </div>
@@ -2616,7 +2412,7 @@ For more focused guidance, include your research topic, academic level and the e
                     </h4>
 
                     <p className="mt-1 text-sm text-slate-600">
-                      {citation.author} ({citation.year}).
+                      {citation.author} ({citation.year || "n.d."}).
                     </p>
 
                     <p className="mt-1 text-sm text-slate-500">
@@ -2635,7 +2431,7 @@ For more focused guidance, include your research topic, academic level and the e
 
                   <div className="flex shrink-0 gap-2">
                     <button
-                      onClick={() => copyText(formatCitation(citation))}
+                      onClick={() => copyText(getCitationText(citation))}
                       className="rounded-lg bg-white p-2 text-emerald-700 hover:bg-emerald-100"
                       aria-label="Copy citation"
                     >
@@ -2657,7 +2453,7 @@ For more focused guidance, include your research topic, academic level and the e
                     APA-style reference preview
                   </p>
                   <p className="mt-2 text-sm leading-6 text-slate-700">
-                    {formatCitation(citation)}
+                    {getCitationText(citation)}
                   </p>
                 </div>
               </div>
@@ -2687,8 +2483,7 @@ For more focused guidance, include your research topic, academic level and the e
           Research Ethics and Integrity
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Understand the ethical responsibilities behind credible scientific
-          research.
+          Understand the ethical responsibilities behind credible scientific research.
         </p>
       </div>
 
@@ -2711,17 +2506,11 @@ For more focused guidance, include your research topic, academic level and the e
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                {index === 0 ? (
-                  <Users size={21} />
-                ) : index === 1 ? (
-                  <ShieldCheck size={21} />
-                ) : index === 2 ? (
-                  <Heart size={21} />
-                ) : index === 3 ? (
-                  <Award size={21} />
-                ) : (
-                  <FlaskConical size={21} />
-                )}
+                {index === 0 ? <Users size={21} /> :
+                 index === 1 ? <ShieldCheck size={21} /> :
+                 index === 2 ? <Heart size={21} /> :
+                 index === 3 ? <Award size={21} /> :
+                 <FlaskConical size={21} />}
               </div>
               <h3 className="font-bold text-slate-900">
                 {item.title}
@@ -2753,34 +2542,26 @@ For more focused guidance, include your research topic, academic level and the e
           {[
             {
               title: "Honesty",
-              detail:
-                "Report observations, data and findings truthfully without fabrication or falsification."
+              detail: "Report observations, data and findings truthfully without fabrication or falsification."
             },
             {
               title: "Objectivity",
-              detail:
-                "Minimise bias and distinguish evidence from personal assumptions."
+              detail: "Minimise bias and distinguish evidence from personal assumptions."
             },
             {
               title: "Accountability",
-              detail:
-                "Accept responsibility for research decisions, methods and reported conclusions."
+              detail: "Accept responsibility for research decisions, methods and reported conclusions."
             },
             {
               title: "Transparency",
-              detail:
-                "Explain research procedures, limitations and sources clearly enough for proper evaluation."
+              detail: "Explain research procedures, limitations and sources clearly enough for proper evaluation."
             },
             {
               title: "Respect",
-              detail:
-                "Respect participants, collaborators, animals, communities and the environment."
+              detail: "Respect participants, collaborators, animals, communities and the environment."
             }
           ].map((principle, index) => (
-            <div
-              key={principle.title}
-              className="flex items-start gap-3"
-            >
+            <div key={principle.title} className="flex items-start gap-3">
               <CheckCircle2
                 size={20}
                 className="mt-0.5 shrink-0 text-emerald-600"
@@ -2805,22 +2586,10 @@ For more focused guidance, include your research topic, academic level and the e
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
-            [
-              "Fabrication",
-              "Inventing data, observations or research results."
-            ],
-            [
-              "Falsification",
-              "Manipulating research materials, methods or data to misrepresent findings."
-            ],
-            [
-              "Plagiarism",
-              "Presenting another person's ideas, words or work without proper acknowledgement."
-            ],
-            [
-              "Misrepresentation",
-              "Deliberately presenting evidence or research findings in a misleading way."
-            ]
+            ["Fabrication", "Inventing data, observations or research results."],
+            ["Falsification", "Manipulating research materials, methods or data to misrepresent findings."],
+            ["Plagiarism", "Presenting another person's ideas, words or work without proper acknowledgement."],
+            ["Misrepresentation", "Deliberately presenting evidence or research findings in a misleading way."]
           ].map(([title, detail]) => (
             <div key={title} className="rounded-xl bg-white p-4">
               <h4 className="font-bold text-red-900">{title}</h4>
@@ -2840,12 +2609,11 @@ For more focused guidance, include your research topic, academic level and the e
               Institutional Approval and Safety
             </h4>
             <p className="mt-2 text-sm leading-6 text-amber-900">
-              Human-participant studies, animal research, clinical
-              investigations and work involving potentially hazardous
-              biological materials may require formal ethical approval,
-              supervision, risk assessment and biosafety authorisation.
-              Never begin such work without the required institutional
-              permissions and appropriate safety arrangements.
+              Human-participant studies, animal research, clinical investigations
+              and work involving potentially hazardous biological materials may
+              require formal ethical approval, supervision, risk assessment and
+              biosafety authorisation. Never begin such work without required
+              institutional permissions and appropriate safety arrangements.
             </p>
           </div>
         </div>
@@ -2855,28 +2623,17 @@ For more focused guidance, include your research topic, academic level and the e
 
   const renderActiveSection = () => {
     switch (activeSection) {
-      case "overview":
-        return renderOverview();
-      case "projects":
-        return renderProjects();
-      case "topics":
-        return renderTopics();
-      case "methodology":
-        return renderMethodology();
-      case "literature":
-        return renderLiterature();
-      case "proposal":
-        return renderProposal();
-      case "writing":
-        return renderWriting();
-      case "assistant":
-        return renderAssistant();
-      case "citations":
-        return renderCitations();
-      case "ethics":
-        return renderEthics();
-      default:
-        return renderOverview();
+      case "overview": return renderOverview();
+      case "projects": return renderProjects();
+      case "topics": return renderTopics();
+      case "methodology": return renderMethodology();
+      case "literature": return renderLiterature();
+      case "proposal": return renderProposal();
+      case "writing": return renderWriting();
+      case "assistant": return renderAssistant();
+      case "citations": return renderCitations();
+      case "ethics": return renderEthics();
+      default: return renderOverview();
     }
   };
 
@@ -2892,7 +2649,8 @@ For more focused guidance, include your research topic, academic level and the e
           {notification}
           <button
             onClick={() => setNotification("")}
-            className="ml-2 text-white/70 hover:text-white"
+            className="text-white/70 hover:text-white"
+            aria-label="Dismiss notification"
           >
             <X size={17} />
           </button>
@@ -2931,6 +2689,7 @@ For more focused guidance, include your research topic, academic level and the e
             <button
               onClick={() => setSidebarOpen(false)}
               className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+              aria-label="Close menu"
             >
               <X size={20} />
             </button>
@@ -3005,6 +2764,7 @@ For more focused guidance, include your research topic, academic level and the e
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+                aria-label="Open navigation"
               >
                 <Menu size={22} />
               </button>
@@ -3025,7 +2785,7 @@ For more focused guidance, include your research topic, academic level and the e
                 className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 <Activity size={15} className="mr-1 inline" />
-                Overview
+                <span className="hidden sm:inline">Overview</span>
               </button>
 
               <button
@@ -3037,7 +2797,7 @@ For more focused guidance, include your research topic, academic level and the e
                 className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
               >
                 <Plus size={15} className="mr-1 inline" />
-                New Project
+                <span className="hidden sm:inline">New Project</span>
               </button>
             </div>
           </header>
@@ -3067,8 +2827,7 @@ For more focused guidance, include your research topic, academic level and the e
               BIOVERSE Research Centre · Explore Life. Understand Science.
             </p>
             <p className="mt-1 text-[10px] text-slate-400">
-              Scientific learning, responsible investigation and academic
-              development.
+              Scientific learning, responsible investigation and academic development.
             </p>
           </footer>
         </main>
