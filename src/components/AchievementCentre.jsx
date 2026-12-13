@@ -29,6 +29,7 @@ import {
 
 import {
   getCertificateOverview,
+  getCertificateUser,
 } from "../services/certificateService";
 
 import CertificateGenerator from "./achievements/CertificateGenerator";
@@ -77,8 +78,7 @@ function getCategory(achievement) {
 
 function getIcon(achievement) {
   const key = String(achievement.icon || "award").toLowerCase();
-  const Icon = iconMap[key] || Award;
-  return Icon;
+  return iconMap[key] || Award;
 }
 
 function StatCard({ icon: Icon, label, value, detail }) {
@@ -160,7 +160,8 @@ function AchievementCard({ achievement }) {
 
       {achievement.earned && achievement.awardedAt && (
         <p className="mt-3 text-xs text-emerald-700">
-          Earned {new Date(achievement.awardedAt).toLocaleDateString("en-GB")}
+          Earned{" "}
+          {new Date(achievement.awardedAt).toLocaleDateString("en-GB")}
         </p>
       )}
     </article>
@@ -201,19 +202,18 @@ export default function AchievementCentre() {
     setError("");
 
     try {
-      const [achievementData, certificateData] = await Promise.all([
+      const [
+        achievementData,
+        certificateData,
+        user,
+      ] = await Promise.all([
         getAchievementOverview(),
         getCertificateOverview(),
+        getCertificateUser(),
       ]);
 
       setOverview(achievementData);
       setCertificateOverview(certificateData);
-
-      const { getCertificateUser } = await import(
-        "../services/certificateService"
-      );
-
-      const user = await getCertificateUser();
 
       setLearnerName(
         user.user_metadata?.full_name ||
@@ -258,6 +258,7 @@ export default function AchievementCentre() {
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center">
         <RefreshCw className="animate-spin text-emerald-700" size={32} />
+
         <p className="mt-4 text-sm text-slate-500">
           Opening your Hall of Excellence...
         </p>
@@ -390,6 +391,7 @@ export default function AchievementCentre() {
             <h2 className="text-lg font-bold text-slate-900">
               Your Recognition Journey
             </h2>
+
             <p className="mt-1 text-sm text-slate-500">
               Every achievement brings you closer to excellence.
             </p>
@@ -486,7 +488,6 @@ export default function AchievementCentre() {
           </div>
         )}
       </section>
-
       {/* CERTIFICATE GALLERY */}
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -607,11 +608,7 @@ export default function AchievementCentre() {
 
                     <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
                       <CalendarDays size={13} />
-                      {achievement.awardedAt
-                        ? new Date(achievement.awardedAt).toLocaleDateString("en-GB")
-                        : "Award date unavailable"}
-                    </p>
-                                  <CalendarDays size={13} />
+
                       {achievement.awardedAt
                         ? new Date(
                             achievement.awardedAt
