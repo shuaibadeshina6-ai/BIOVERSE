@@ -7,8 +7,9 @@ import {
   RefreshCw,
   AlertCircle,
   FileText,
-  ExternalLink,
 } from "lucide-react";
+
+import "./scientific-library.css";
 
 import ResourceCard from "./ResourceCard";
 import LibraryFilters from "./LibraryFilters";
@@ -37,6 +38,7 @@ export default function ScientificLibraryHome() {
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -50,6 +52,30 @@ export default function ScientificLibraryHome() {
   const [reportingResource, setReportingResource] = useState(null);
 
   const referenceStats = getLibraryReferenceStats();
+
+  const tabs = [
+    {
+      id: "explore",
+      label: "Explore Library",
+      description:
+        "Discover scientific books, papers and learning materials.",
+      icon: BookOpen,
+    },
+    {
+      id: "collections",
+      label: "Textbook Collections",
+      description:
+        "Explore organised textbook and academic collections.",
+      icon: Library,
+    },
+    {
+      id: "my-library",
+      label: "My Library",
+      description:
+        "Access your saved resources and reading progress.",
+      icon: Bookmark,
+    },
+  ];
 
   const loadResources = useCallback(async () => {
     setLoading(true);
@@ -65,11 +91,18 @@ export default function ScientificLibraryHome() {
 
       setResources(Array.isArray(result) ? result : []);
     } catch (err) {
-      setError(err.message || "Unable to load scientific resources.");
+      setError(
+        err.message || "Unable to load scientific resources."
+      );
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedDiscipline, selectedType, sortBy]);
+  }, [
+    searchQuery,
+    selectedDiscipline,
+    selectedType,
+    sortBy,
+  ]);
 
   const loadBookmarks = useCallback(async () => {
     try {
@@ -116,12 +149,17 @@ export default function ScientificLibraryHome() {
       });
 
       setShowUploadModal(false);
-      setNotice("Your scientific PDF has been added to the library.");
+      setNotice(
+        "Your scientific PDF has been added to the library."
+      );
+
       setActiveTab("explore");
 
       await loadResources();
     } catch (err) {
-      setError(err.message || "The PDF could not be uploaded.");
+      setError(
+        err.message || "The PDF could not be uploaded."
+      );
     } finally {
       setUploading(false);
     }
@@ -132,7 +170,8 @@ export default function ScientificLibraryHome() {
 
     if (!resourceId) return;
 
-    const alreadyBookmarked = bookmarkedIds.includes(resourceId);
+    const alreadyBookmarked =
+      bookmarkedIds.includes(resourceId);
 
     try {
       if (alreadyBookmarked) {
@@ -146,16 +185,25 @@ export default function ScientificLibraryHome() {
       } else {
         await addScientificBookmark(resourceId);
 
-        setBookmarkedIds((previous) => [...previous, resourceId]);
+        setBookmarkedIds((previous) => [
+          ...previous,
+          resourceId,
+        ]);
 
         setNotice("Added to your bookmarks.");
       }
     } catch (err) {
-      setError(err.message || "Unable to update bookmark.");
+      setError(
+        err.message || "Unable to update bookmark."
+      );
     }
   };
 
-  const handleRead = async (resource, currentPage = 1, totalPages = null) => {
+  const handleRead = async (
+    resource,
+    currentPage = 1,
+    totalPages = null
+  ) => {
     if (!resource) return;
 
     const isExternal =
@@ -163,10 +211,15 @@ export default function ScientificLibraryHome() {
       Boolean(resource.url && !resource.file_path);
 
     if (isExternal) {
-      const externalUrl = resource.url || resource.source_url;
+      const externalUrl =
+        resource.url || resource.source_url;
 
       if (externalUrl) {
-        window.open(externalUrl, "_blank", "noopener,noreferrer");
+        window.open(
+          externalUrl,
+          "_blank",
+          "noopener,noreferrer"
+        );
       }
 
       return;
@@ -178,14 +231,17 @@ export default function ScientificLibraryHome() {
       resource.file_path;
 
     if (!fileUrl) {
-      setError("This resource does not have an accessible PDF file.");
+      setError(
+        "This resource does not have an accessible PDF file."
+      );
       return;
     }
 
     setActiveReader({
       ...resource,
       current_page: currentPage || 1,
-      total_pages: totalPages || resource.total_pages || null,
+      total_pages:
+        totalPages || resource.total_pages || null,
     });
 
     try {
@@ -196,7 +252,10 @@ export default function ScientificLibraryHome() {
         completed: false,
       });
     } catch (err) {
-      console.error("Reading progress could not be saved:", err);
+      console.error(
+        "Reading progress could not be saved:",
+        err
+      );
     }
   };
 
@@ -206,7 +265,9 @@ export default function ScientificLibraryHome() {
 
   const handleReportSubmitted = () => {
     setReportingResource(null);
-    setNotice("Your report has been submitted for review.");
+    setNotice(
+      "Your report has been submitted for review."
+    );
   };
 
   const clearFilters = () => {
@@ -215,24 +276,6 @@ export default function ScientificLibraryHome() {
     setSelectedType("all");
     setSortBy("newest");
   };
-
-  const tabs = [
-    {
-      id: "explore",
-      label: "Explore Library",
-      icon: BookOpen,
-    },
-    {
-      id: "collections",
-      label: "Textbook Collections",
-      icon: Library,
-    },
-    {
-      id: "my-library",
-      label: "My Library",
-      icon: Bookmark,
-    },
-  ];
 
   if (activeReader) {
     return (
@@ -246,9 +289,9 @@ export default function ScientificLibraryHome() {
   return (
     <main className="sv-library-page">
 
-      {/* HERO SECTION */}
       <section className="sv-library-hero">
         <div className="sv-library-hero-content">
+
           <div className="sv-library-eyebrow">
             <Library size={16} />
             BIOVERSE SCIENTIFIC KNOWLEDGE
@@ -257,9 +300,9 @@ export default function ScientificLibraryHome() {
           <h1>Scientific Library</h1>
 
           <p>
-            Discover scientific knowledge, explore academic resources,
-            share research materials and build your personal learning
-            collection.
+            Discover scientific knowledge, explore academic
+            resources, share research materials and build your
+            personal learning collection.
           </p>
 
           <button
@@ -270,9 +313,11 @@ export default function ScientificLibraryHome() {
             <Upload size={18} />
             Contribute a PDF
           </button>
+
         </div>
 
         <div className="sv-library-statistics">
+
           <div className="sv-library-stat">
             <BookOpen size={20} />
             <strong>{resources.length}</strong>
@@ -281,9 +326,13 @@ export default function ScientificLibraryHome() {
 
           <div className="sv-library-stat">
             <FileText size={20} />
-            <strong>{resources.filter(
-              (item) => item.source_type !== "external"
-            ).length}</strong>
+            <strong>
+              {
+                resources.filter(
+                  (item) => item.source_type !== "external"
+                ).length
+              }
+            </strong>
             <span>Community PDFs</span>
           </div>
 
@@ -294,58 +343,87 @@ export default function ScientificLibraryHome() {
             </strong>
             <span>Resource collections</span>
           </div>
+
         </div>
       </section>
 
-      {/* NOTIFICATIONS */}
       {error && (
-        <div className="sv-library-alert sv-library-error">
+        <div
+          className="sv-library-alert sv-library-error"
+          role="alert"
+        >
           <AlertCircle size={18} />
+
           <span>{error}</span>
-          <button onClick={() => setError("")}>×</button>
+
+          <button
+            type="button"
+            onClick={() => setError("")}
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
         </div>
       )}
 
       {notice && (
-        <div className="sv-library-alert sv-library-success">
+        <div
+          className="sv-library-alert sv-library-success"
+          role="status"
+        >
           <span>{notice}</span>
-          <button onClick={() => setNotice("")}>×</button>
+
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
         </div>
       )}
 
-      {/* NAVIGATION TABS */}
-      <nav className="sv-library-tabs">
+      <nav
+        className="sv-library-tabs"
+        aria-label="Scientific Library sections"
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
 
           return (
             <button
               key={tab.id}
               type="button"
               className={
-                activeTab === tab.id
+                isActive
                   ? "sv-library-tab active"
                   : "sv-library-tab"
               }
               onClick={() => setActiveTab(tab.id)}
+              aria-pressed={isActive}
             >
-              <Icon size={17} />
-              {tab.label}
+              <Icon size={21} />
+
+              <span className="sv-library-tab-text">
+                <strong>{tab.label}</strong>
+                <small>{tab.description}</small>
+              </span>
             </button>
           );
         })}
       </nav>
-
-      {/* EXPLORE LIBRARY */}
       {activeTab === "explore" && (
         <section className="sv-library-section">
 
           <div className="sv-library-section-heading">
+
             <div>
               <h2>Explore Scientific Resources</h2>
+
               <p>
-                Browse academic materials shared by the scientific
-                community.
+                Browse academic materials shared by the
+                scientific community.
               </p>
             </div>
 
@@ -355,12 +433,16 @@ export default function ScientificLibraryHome() {
               onClick={loadResources}
               disabled={loading}
               aria-label="Refresh resources"
+              title="Refresh resources"
             >
               <RefreshCw
                 size={17}
-                className={loading ? "sv-spinning" : ""}
+                className={
+                  loading ? "sv-spinning" : ""
+                }
               />
             </button>
+
           </div>
 
           <LibraryFilters
@@ -378,16 +460,23 @@ export default function ScientificLibraryHome() {
 
           {loading ? (
             <div className="sv-library-loading">
-              <RefreshCw size={28} className="sv-spinning" />
+              <RefreshCw
+                size={28}
+                className="sv-spinning"
+              />
+
               <p>Loading scientific resources...</p>
             </div>
           ) : resources.length === 0 ? (
             <div className="sv-library-empty">
+
               <Library size={42} />
+
               <h3>No resources found</h3>
+
               <p>
-                Try changing your search or filters, or contribute
-                the first resource in this category.
+                Try changing your search or filters, or
+                contribute the first resource in this category.
               </p>
 
               <button
@@ -396,9 +485,11 @@ export default function ScientificLibraryHome() {
               >
                 Clear filters
               </button>
+
             </div>
           ) : (
             <div className="sv-library-resource-grid">
+
               {resources.map((resource) => (
                 <div
                   className="sv-resource-card-wrap"
@@ -408,31 +499,38 @@ export default function ScientificLibraryHome() {
                     resource={resource}
                     onRead={handleRead}
                     onBookmark={handleBookmark}
-                    isBookmarked={bookmarkedIds.includes(resource.id)}
+                    isBookmarked={bookmarkedIds.includes(
+                      resource.id
+                    )}
                   />
 
                   {resource.source_type !== "external" && (
                     <button
                       type="button"
                       className="sv-report-resource-button"
-                      onClick={() => setReportingResource(resource)}
+                      onClick={() =>
+                        setReportingResource(resource)
+                      }
                     >
                       Report resource
                     </button>
                   )}
                 </div>
               ))}
+
             </div>
           )}
+
         </section>
       )}
 
-      {/* TEXTBOOK COLLECTIONS */}
       {activeTab === "collections" && (
         <section className="sv-library-section">
+
           <div className="sv-library-section-heading">
             <div>
               <h2>Textbook & Scientific Collections</h2>
+
               <p>
                 Explore trusted external scientific libraries,
                 textbook repositories and academic collections.
@@ -441,37 +539,38 @@ export default function ScientificLibraryHome() {
           </div>
 
           <TextbookCollections />
+
         </section>
       )}
 
-      {/* PERSONAL LIBRARY */}
       {activeTab === "my-library" && (
         <section className="sv-library-section">
+
           <div className="sv-library-section-heading">
             <div>
               <h2>My Scientific Library</h2>
+
               <p>
-                Revisit bookmarked resources and continue your
-                scientific reading.
+                Revisit bookmarked resources and continue
+                your scientific reading.
               </p>
             </div>
           </div>
 
           <MyLibrary onRead={handleRead} />
+
         </section>
       )}
 
-      {/* UPLOAD MODAL */}
       {showUploadModal && (
-  <UploadPDFModal
-    isOpen={showUploadModal}
-    onClose={() => setShowUploadModal(false)}
-    onUpload={handleUpload}
-    isUploading={uploading}
-  />
-)}
+        <UploadPDFModal
+          isOpen={showUploadModal}
+          onClose={() => setShowUploadModal(false)}
+          onUpload={handleUpload}
+          isUploading={uploading}
+        />
+      )}
 
-      {/* REPORT MODAL */}
       {reportingResource && (
         <ReportResourceModal
           resource={reportingResource}
@@ -479,6 +578,7 @@ export default function ScientificLibraryHome() {
           onSubmitted={handleReportSubmitted}
         />
       )}
+
     </main>
   );
 }
