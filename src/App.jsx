@@ -10,12 +10,9 @@ import {
 import { useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoadingScreen from "./components/LoadingScreen";
+import FloatingAIDock from "./components/FloatingAIDock";
 
 const AuthPage = lazy(() => import("./pages/Auth.jsx"));
-
-const ScientificLibraryHome = lazy(() =>
-  import("./components/scientific-library/ScientificLibraryHome.jsx")
-);
 
 const pageFiles = import.meta.glob("./pages/**/*.jsx");
 
@@ -26,7 +23,7 @@ const toSlug = (filename) =>
     .replace(/_/g, "-")
     .toLowerCase();
 
-const discoveredPages = Object.entries(pageFiles)
+const pages = Object.entries(pageFiles)
   .filter(([path]) => !path.endsWith("/Auth.jsx"))
   .map(([path, loader]) => {
     const filename = path.split("/").pop();
@@ -40,18 +37,6 @@ const discoveredPages = Object.entries(pageFiles)
     };
   });
 
-// Avoid duplicate routes if a matching page already exists.
-const pages = [
-  ...discoveredPages.filter(
-    (page) => page.path !== "/scientific-library"
-  ),
-  {
-    path: "/scientific-library",
-    name: "Scientific Library",
-    Component: ScientificLibraryHome,
-  },
-];
-
 const navigation = [
   { label: "Dashboard", path: "/dashboard" },
   { label: "Disciplines", path: "/disciplines" },
@@ -63,7 +48,6 @@ const navigation = [
   { label: "Assessments", path: "/assessments" },
   { label: "Research Workspace", path: "/research" },
   { label: "Research Library", path: "/library" },
-  { label: "Scientific Library", path: "/scientific-library" },
   { label: "AI Science Tutor", path: "/ai-tutor" },
   { label: "Achievements", path: "/achievements" },
   { label: "Notifications", path: "/notifications" },
@@ -160,9 +144,15 @@ function DashboardLayout({ PageComponent }) {
           Discover Possibilities.
         </footer>
       </main>
+
+      <FloatingAIDock
+        title="BIOVERSE AI"
+        subtitle="Your Life Sciences companion"
+      />
     </div>
   );
 }
+
 function AppRoutes() {
   return (
     <Routes>
@@ -211,7 +201,6 @@ const App = () => {
     </BrowserRouter>
   );
 };
-
 const styles = {
   app: {
     display: "flex",
