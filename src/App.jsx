@@ -31,7 +31,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  Home,
   Trophy,
   Bell,
   UserRound,
@@ -105,6 +104,12 @@ const ScientificLibraryHome = lazy(() =>
 
 const AchievementCentre = lazy(() =>
   import("./components/AchievementCentre.jsx")
+);
+
+// CERTIFICATE VERIFICATION
+
+const CertificateVerificationPage = lazy(() =>
+  import("./components/CertificateVerificationPage.jsx")
 );
 
 
@@ -287,6 +292,13 @@ const routePages = [
     Component: AchievementCentre,
   },
 
+  // PUBLIC CERTIFICATE VERIFICATION
+
+  {
+    path: "/verify-certificate",
+    Component: CertificateVerificationPage,
+  },
+
   // FUTURE DEVELOPMENT PAGES
 
   {
@@ -320,6 +332,8 @@ const routePages = [
     adminOnly: true,
   },
 ];
+
+
 // ==========================================
 // LOADING SCREEN
 // ==========================================
@@ -385,8 +399,6 @@ function RoadmapPage({ title }) {
     </section>
   );
 }
-
-
 // ==========================================
 // SIDEBAR
 // ==========================================
@@ -426,7 +438,9 @@ function Sidebar({
 
             <div>
               <strong>BIOVERSE</strong>
-              <span>Explore Life. Understand Science.</span>
+              <span>
+                Explore Life. Understand Science.
+              </span>
             </div>
           </NavLink>
 
@@ -475,7 +489,9 @@ function Sidebar({
 
         <div className="bv-sidebar-footer">
           <span>BIOVERSE</span>
-          <small>Life Sciences Learning Platform</small>
+          <small>
+            Life Sciences Learning Platform
+          </small>
         </div>
       </aside>
     </>
@@ -491,10 +507,9 @@ function Topbar({ openSidebar, isAdmin }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const currentPage =
-    navigation.find(
-      (item) => item.path === location.pathname
-    );
+  const currentPage = navigation.find(
+    (item) => item.path === location.pathname
+  );
 
   const handleSignOut = async () => {
     if (!supabase) {
@@ -505,7 +520,10 @@ function Topbar({ openSidebar, isAdmin }) {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      console.error("Sign-out error:", error.message);
+      console.error(
+        "Sign-out error:",
+        error.message
+      );
       return;
     }
 
@@ -607,6 +625,8 @@ function DashboardLayout({
 function DashboardPage() {
   return <Dashboard />;
 }
+
+
 // ==========================================
 // ADMIN ROLE VERIFICATION
 // ==========================================
@@ -642,8 +662,6 @@ async function verifyAdminRole(userId) {
     return false;
   }
 }
-
-
 // ==========================================
 // APPLICATION ROUTES
 // ==========================================
@@ -727,7 +745,12 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/"
-        element={<Navigate to="/dashboard" replace />}
+        element={
+          <Navigate
+            to="/dashboard"
+            replace
+          />
+        }
       />
 
       {routePages.map((page) => {
