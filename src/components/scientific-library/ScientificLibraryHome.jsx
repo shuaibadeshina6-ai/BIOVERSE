@@ -26,6 +26,8 @@ import {
   addScientificBookmark,
   removeScientificBookmark,
   saveReadingProgress,
+  getScientificResourceFileUrl,
+  downloadScientificPDF,
 } from "../../services/scientificLibraryService";
 
 import { getLibraryReferenceStats } from "../../data/scientificLibraryCatalogue";
@@ -149,6 +151,7 @@ export default function ScientificLibraryHome() {
       });
 
       setShowUploadModal(false);
+
       setNotice(
         "Your scientific PDF has been added to the library."
       );
@@ -199,6 +202,7 @@ export default function ScientificLibraryHome() {
     }
   };
 
+  // Open a PDF using a fresh signed storage URL.
   const handleRead = async (
     resource,
     currentPage = 1,
@@ -206,13 +210,19 @@ export default function ScientificLibraryHome() {
   ) => {
     if (!resource) return;
 
+    setError("");
+
     const isExternal =
       resource.source_type === "external" ||
-      Boolean(resource.url && !resource.file_path);
+      Boolean(
+        (resource.url || resource.source_url) &&
+        !resource.storage_path &&
+        !resource.file_path
+      );
 
     if (isExternal) {
       const externalUrl =
-        resource.url || resource.source_url;
+        resource.source_url || resource.url;
 
       if (externalUrl) {
         window.open(
@@ -220,41 +230,50 @@ export default function ScientificLibraryHome() {
           "_blank",
           "noopener,noreferrer"
         );
+      } else {
+        setError("This external resource has no valid link.");
       }
 
       return;
     }
 
-    const fileUrl =
-      resource.public_url ||
-      resource.url ||
-      resource.file_path;
-
-    if (!fileUrl) {
-      setError(
-        "This resource does not have an accessible PDF file."
-      );
-      return;
-    }
-
-    setActiveReader({
-      ...resource,
-      current_page: currentPage || 1,
-      total_pages:
-        totalPages || resource.total_pages || null,
-    });
-
     try {
-      await saveReadingProgress({
-        resourceId: resource.id,
-        currentPage: currentPage || 1,
-        totalPages: totalPages || null,
-        completed: false,
-      });
+      const fileUrl =
+        await getScientificResourceFileUrl(resource);
+
+      if (!fileUrl) {
+        throw new Error(
+          "This resource does not have an accessible PDF file."
+        );
+      }
+
+      const readerResource = {
+        ...resource,
+        public_url: fileUrl,
+        url: fileUrl,
+        current_page: currentPage || 1,
+        total_pages:
+          totalPages || resource.total_pages || null,
+      };
+
+      setActiveReader(readerResource);
+
+      try {
+        await saveReadingProgress({
+          resourceId: resource.id,
+          currentPage: currentPage || 1,
+          totalPages: totalPages || null,
+          completed: false,
+        });
+      } catch (progressError) {
+        console.error(
+          "Reading progress could not be saved:",
+          progressError
+        );
+      }
     } catch (err) {
-      console.error(
-        "Reading progress could not be saved:",
-        err
+      setError(
+        err.message || "Unable to open this scientific PDF."
       );
     }
   };
@@ -265,6 +284,7 @@ export default function ScientificLibraryHome() {
 
   const handleReportSubmitted = () => {
     setReportingResource(null);
+
     setNotice(
       "Your report has been submitted for review."
     );
@@ -277,10 +297,13 @@ export default function ScientificLibraryHome() {
     setSortBy("newest");
   };
 
+  // PDF reader view
   if (activeReader) {
     return (
       <PDFReader
         resource={activeReader}
+        fileUrl={activeReader.public_url}
+        onDownload={downloadScientificPDF}
         onClose={handleCloseReader}
       />
     );
@@ -290,6 +313,7 @@ export default function ScientificLibraryHome() {
     <main className="sv-library-page">
 
       <section className="sv-library-hero">
+
         <div className="sv-library-hero-content">
 
           <div className="sv-library-eyebrow">
@@ -345,6 +369,7 @@ export default function ScientificLibraryHome() {
           </div>
 
         </div>
+
       </section>
 
       {error && (
@@ -413,6 +438,7 @@ export default function ScientificLibraryHome() {
           );
         })}
       </nav>
+
       {activeTab === "explore" && (
         <section className="sv-library-section">
 
