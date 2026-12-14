@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import {
   LayoutDashboard,
   FolderOpen,
@@ -73,25 +74,32 @@ function ResearchCentre() {
   const [projects, setProjects] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
 
-  function refreshProjects() {
+  // Load research projects safely.
+  async function refreshProjects() {
     try {
-      setProjects(getResearchProjects());
+      const records = await getResearchProjects();
+
+      setProjects(
+        Array.isArray(records) ? records : []
+      );
     } catch (error) {
-      console.error("Unable to load research projects:", error);
+      console.error(
+        "Unable to load research projects:",
+        error
+      );
+
       setProjects([]);
     }
   }
 
-  useEffect(() => {
-    refreshProjects();
-  }, []);
-
+  // Load projects when the Overview section is active.
   useEffect(() => {
     if (activeSection === "overview") {
       refreshProjects();
     }
   }, [activeSection]);
 
+  // Navigate between Research Centre sections.
   function handleNavigation(section) {
     const destinations = {
       topics: "discovery",
@@ -109,18 +117,23 @@ function ResearchCentre() {
       return;
     }
 
-    setActiveSection(destinations[section] || section);
+    setActiveSection(
+      destinations[section] || section
+    );
   }
 
-  function handleRefresh() {
+  // Manually refresh research projects.
+  async function handleRefresh() {
     setRefreshing(true);
-    refreshProjects();
 
-    window.setTimeout(() => {
+    try {
+      await refreshProjects();
+    } finally {
       setRefreshing(false);
-    }, 500);
+    }
   }
 
+  // Render the selected research module.
   function renderActiveSection() {
     switch (activeSection) {
       case "projects":
@@ -145,17 +158,26 @@ function ResearchCentre() {
             projects={projects}
             statistics={{
               total: projects.length,
+
               active: projects.filter(
-                (project) => project.status === "In Progress"
+                (project) =>
+                  project.status === "In Progress"
               ).length,
+
               completed: projects.filter(
-                (project) => project.status === "Completed"
+                (project) =>
+                  project.status === "Completed"
               ).length,
+
               saved: 0
             }}
             onNavigate={handleNavigation}
-            onCreateProject={() => setActiveSection("projects")}
-            onOpenProject={() => setActiveSection("projects")}
+            onCreateProject={() =>
+              setActiveSection("projects")
+            }
+            onOpenProject={() =>
+              setActiveSection("projects")
+            }
           />
         );
     }
@@ -163,13 +185,19 @@ function ResearchCentre() {
 
   return (
     <main className="research-centre-shell">
+
+      {/* HEADER */}
+
       <header className="rc-shell-header">
+
         <div className="rc-shell-heading">
+
           <div className="rc-shell-icon">
             <Microscope size={25} />
           </div>
 
           <div>
+
             <span className="rc-shell-eyebrow">
               BIOVERSE / ACADEMIC WORKSPACE
             </span>
@@ -177,12 +205,16 @@ function ResearchCentre() {
             <h1>Research Centre</h1>
 
             <p>
-              Discover ideas, develop projects and advance scientific research.
+              Discover ideas, develop projects and
+              advance scientific research.
             </p>
+
           </div>
+
         </div>
 
         <div className="rc-shell-actions">
+
           <button
             type="button"
             className="rc-ai-button"
@@ -198,52 +230,92 @@ function ResearchCentre() {
             onClick={handleRefresh}
             aria-label="Refresh research projects"
             title="Refresh"
+            disabled={refreshing}
           >
             <RefreshCw
               size={17}
-              className={refreshing ? "rc-spinning" : ""}
+              className={
+                refreshing ? "rc-spinning" : ""
+              }
             />
           </button>
+
         </div>
+
       </header>
+
+      {/* SECTION NAVIGATION */}
 
       <nav
         className="rc-section-navigation"
         aria-label="Research Centre sections"
       >
+
         {SECTIONS.map((section) => {
+
           const Icon = section.icon;
-          const active = activeSection === section.id;
+
+          const active =
+            activeSection === section.id;
 
           return (
             <button
               type="button"
               key={section.id}
-              className={`rc-section-link ${active ? "active" : ""}`}
-              onClick={() => setActiveSection(section.id)}
-              aria-current={active ? "page" : undefined}
+              className={`rc-section-link ${
+                active ? "active" : ""
+              }`}
+              onClick={() =>
+                setActiveSection(section.id)
+              }
+              aria-current={
+                active ? "page" : undefined
+              }
             >
+
               <Icon size={18} />
+
               <span>{section.label}</span>
-              {active && <ChevronRight size={15} />}
+
+              {active && (
+                <ChevronRight size={15} />
+              )}
+
             </button>
           );
         })}
+
       </nav>
 
+      {/* CURRENT SECTION */}
+
       <div className="rc-current-section">
-        <span>{SECTION_TITLES[activeSection]}</span>
-        <span className="rc-section-indicator">
-          {SECTIONS.findIndex(
-            (section) => section.id === activeSection
-          ) + 1}{" "}
-          / {SECTIONS.length}
+
+        <span>
+          {SECTION_TITLES[activeSection]}
         </span>
+
+        <span className="rc-section-indicator">
+
+          {SECTIONS.findIndex(
+            (section) =>
+              section.id === activeSection
+          ) + 1}
+
+          {" / "}
+
+          {SECTIONS.length}
+
+        </span>
+
       </div>
+
+      {/* MODULE CONTENT */}
 
       <section className="rc-module-content">
         {renderActiveSection()}
       </section>
+
     </main>
   );
 }
