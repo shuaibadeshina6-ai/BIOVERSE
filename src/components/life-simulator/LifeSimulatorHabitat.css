@@ -1,0 +1,128 @@
+/* =========================================
+   BIOVERSE LIFE SIMULATOR
+   HABITAT VISUAL EFFECTS & ANIMATIONS
+========================================= */
+
+/* SUNLIGHT */
+.life-sun {
+  animation: life-sun-pulse 4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes life-sun-pulse {
+  0%, 100% {
+    box-shadow: 0 0 25px #fff3a6;
+    scale: 1;
+  }
+
+  50% {
+    box-shadow: 0 0 48px #fff3a6;
+    scale: 1.06;
+  }
+}
+
+/* MOVING CLOUDS */
+.life-cloud {
+  animation: life-cloud-drift 12s ease-in-out infinite;
+  will-change: translate;
+}
+
+.life-cloud:nth-of-type(even) {
+  animation-duration: 17s;
+  animation-direction: reverse;
+}
+
+@keyframes life-cloud-drift {
+  0%, 100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 22px 0;
+  }
+}
+
+/* SWAYING TREES */
+.life-tree {
+  animation: life-tree-sway 6s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.life-tree:nth-child(even) {
+  animation-delay: -2s;
+}
+
+@keyframes life-tree-sway {
+  0%, 100% {
+    rotate: -1deg;
+  }
+
+  50% {
+    rotate: 1.5deg;
+  }
+}
+
+/* SWAYING VEGETATION */
+.life-plant {
+  animation: life-plant-sway 3s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.life-plant:nth-child(even) {
+  animation-delay: -1.5s;
+}
+
+@keyframes life-plant-sway {
+  0%, 100% {
+    rotate: -3deg;
+  }
+
+  50% {
+    rotate: 4deg;
+  }
+}
+
+/* ORGANISM MOVEMENT */
+.life-organism {
+  animation: life-organism-float 3s ease-in-out infinite;
+  transition:
+    left 0.8s ease,
+    top 0.8s ease,
+    scale 0.2s ease,
+    filter 0.2s ease;
+  will-change: translate;
+}
+
+.life-organism:hover {
+  scale: 1.15;
+  filter: brightness(1.15);
+  z-index: 20;
+}
+
+@keyframes life-organism-float {
+  0%, 100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+/* SELECTED ORGANISM */
+.life-organism[aria-pressed="true"] {
+  filter: drop-shadow(0 0 8px #facc15);
+  z-index: 25;
+}
+
+/* ACCESSIBILITY: REDUCE MOTION */
+@media (prefers-reduced-motion: reduce) {
+  .life-cloud,
+  .life-sun,
+  .life-plant,
+  .life-tree,
+  .life-organism {
+    animation: none !important;
+    transition: none !important;
+  }
+}
