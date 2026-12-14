@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import ContactAdmin from "./ContactAdmin.jsx";
 import {
   UserRound,
   GraduationCap,
@@ -1503,7 +1504,7 @@ export default function SettingsCentre() {
             </div>
           )}
 
-          {activeSection === "support" && (
+          {activeSection === "support" && <ContactAdmin />}
             <div className="sc-panel">
               <div className="sc-panel-heading">
                 <HelpCircle size={21} />
