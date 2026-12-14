@@ -16,36 +16,19 @@ import {
 } from "react-router-dom";
 
 import {
-  LayoutDashboard,
-  Atom,
-  BookOpen,
-  GraduationCap,
-  Microscope,
-  FlaskConical,
-  Dna,
-  ClipboardCheck,
-  Calculator,
   Search,
-  Library,
   Sparkles,
   Menu,
-  X,
-  ChevronRight,
-  Trophy,
-  Bell,
-  UserRound,
-  Settings,
   ShieldCheck,
-  Globe,
-  BellRing,
 } from "lucide-react";
 
 import FloatingAIDock from "./components/FloatingAIDock.jsx";
 import BIOVERSEAIController from "./components/BIOVERSEAIController.jsx";
 import AppStyles from "./components/AppStyles.jsx";
-
+import GlobalSidebar from "./components/GlobalSidebar.jsx";
 import NotificationBell from "./components/NotificationBell.jsx";
 
+import { navigationSections } from "./data/navigation.js";
 import { supabase } from "./lib/supabaseClient.js";
 
 
@@ -129,120 +112,18 @@ const CertificateVerificationPage = lazy(() =>
   import("./components/CertificateVerificationPage.jsx")
 );
 
+const AdminCentre = lazy(() =>
+  import("./components/AdminCentre.jsx")
+);
+
 
 // ==========================================
-// COMPLETE SIDEBAR NAVIGATION
+// GLOBAL NAVIGATION DATA
 // ==========================================
 
-const navigation = [
-  {
-    label: "Dashboard",
-    path: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    label: "Disciplines",
-    path: "/disciplines",
-    icon: Atom,
-  },
-  {
-    label: "Courses",
-    path: "/courses",
-    icon: BookOpen,
-  },
-  {
-    label: "Learning Centre",
-    path: "/learning",
-    icon: GraduationCap,
-  },
-  {
-    label: "Laboratory",
-    path: "/laboratory",
-    icon: Microscope,
-  },
-  {
-    label: "Sample Identification",
-    path: "/identification",
-    icon: Search,
-  },
-  {
-    label: "Assessment Centre",
-    path: "/assessments",
-    icon: ClipboardCheck,
-  },
-  {
-    label: "Science Tools",
-    path: "/science-tools",
-    icon: Calculator,
-  },
-  {
-    label: "Research Centre",
-    path: "/research",
-    icon: FlaskConical,
-  },
-  {
-    label: "Research AI",
-    path: "/research-ai",
-    icon: Sparkles,
-  },
-  {
-    label: "Interactive Science Hub",
-    path: "/science-hub",
-    icon: Dna,
-  },
-  {
-    label: "Life Simulator",
-    path: "/life-simulator",
-    icon: Globe,
-  },
-  {
-    label: "Virtual Laboratory",
-    path: "/virtual-lab",
-    icon: Microscope,
-  },
-  {
-    label: "Scientific Library",
-    path: "/library",
-    icon: Library,
-  },
-  {
-    label: "BIOVERSE AI",
-    path: "/bioverse-ai",
-    icon: Sparkles,
-  },
-  {
-    label: "Achievement Centre",
-    path: "/achievements",
-    icon: Trophy,
-  },
-  {
-    label: "Notifications",
-    path: "/notifications",
-    icon: Bell,
-  },
-  {
-    label: "My Profile",
-    path: "/profile",
-    icon: UserRound,
-  },
-  {
-    label: "Account Settings",
-    path: "/settings",
-    icon: Settings,
-  },
-  {
-    label: "Admin Dashboard",
-    path: "/admin",
-    icon: ShieldCheck,
-    adminOnly: true,
-  },
-  {
-    label: "Admin Notification Management",
-    path: "/admin/notifications",
-    icon: BellRing,
-    adminOnly: true,
-  },
-];
+const navigation = navigationSections.flatMap(
+  (section) => section.items
+);
 
 
 // ==========================================
@@ -331,21 +212,21 @@ const routePages = [
     Component: CertificateVerificationPage,
   },
 
-  // ADMIN-ONLY PAGES
+  // ADMINISTRATION
 
   {
     path: "/admin",
-    title: "Admin Dashboard",
-    roadmap: true,
+    Component: AdminCentre,
     adminOnly: true,
   },
   {
     path: "/admin/notifications",
-    title: "Admin Notification Management",
-    roadmap: true,
+    Component: AdminCentre,
     adminOnly: true,
   },
 ];
+
+
 // ==========================================
 // LOADING SCREEN
 // ==========================================
@@ -387,132 +268,12 @@ function NotFound() {
 
 
 // ==========================================
-// ROADMAP PAGE PLACEHOLDER
+// DASHBOARD PAGE
 // ==========================================
 
-function RoadmapPage({ title }) {
-  return (
-    <section className="bv-not-found">
-      <div className="bv-not-found-icon">
-        <Sparkles size={30} />
-      </div>
-
-      <h2>{title}</h2>
-
-      <p>
-        This destination is reserved in the BIOVERSE
-        development roadmap. Its dedicated page will
-        be developed in a later phase.
-      </p>
-
-      <NavLink to="/dashboard">
-        Return to Dashboard
-      </NavLink>
-    </section>
-  );
+function DashboardPage() {
+  return <Dashboard />;
 }
-
-
-// ==========================================
-// SIDEBAR
-// ==========================================
-
-function Sidebar({
-  mobileOpen,
-  closeSidebar,
-  isAdmin,
-}) {
-  const visibleNavigation = navigation.filter(
-    (item) => !item.adminOnly || isAdmin
-  );
-
-  return (
-    <>
-      {mobileOpen && (
-        <div
-          className="bv-sidebar-overlay"
-          onClick={closeSidebar}
-        />
-      )}
-
-      <aside
-        className={`bv-sidebar ${
-          mobileOpen ? "bv-sidebar-open" : ""
-        }`}
-      >
-        <div className="bv-sidebar-header">
-          <NavLink
-            to="/dashboard"
-            className="bv-brand"
-            onClick={closeSidebar}
-          >
-            <div className="bv-brand-icon">
-              <Atom size={25} />
-            </div>
-
-            <div>
-              <strong>BIOVERSE</strong>
-              <span>
-                Explore Life. Understand Science.
-              </span>
-            </div>
-          </NavLink>
-
-          <button
-            type="button"
-            className="bv-sidebar-close"
-            onClick={closeSidebar}
-            aria-label="Close navigation"
-          >
-            <X size={21} />
-          </button>
-        </div>
-
-        <nav className="bv-sidebar-nav">
-          <p className="bv-sidebar-section-title">
-            WORKSPACE
-          </p>
-
-          {visibleNavigation.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === "/dashboard"}
-                onClick={closeSidebar}
-                className={({ isActive }) =>
-                  `bv-sidebar-link ${
-                    isActive ? "active" : ""
-                  }`
-                }
-              >
-                <Icon size={19} />
-
-                <span>{item.label}</span>
-
-                <ChevronRight
-                  size={15}
-                  className="bv-sidebar-chevron"
-                />
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="bv-sidebar-footer">
-          <span>BIOVERSE</span>
-          <small>
-            Life Sciences Learning Platform
-          </small>
-        </div>
-      </aside>
-    </>
-  );
-}
-
-
 // ==========================================
 // TOPBAR
 // ==========================================
@@ -541,6 +302,7 @@ function Topbar({
         "Sign-out error:",
         error.message
       );
+
       return;
     }
 
@@ -549,12 +311,15 @@ function Topbar({
 
   return (
     <header className="bv-topbar">
+
       <div className="bv-topbar-left">
+
         <button
           type="button"
           className="bv-menu-button"
           onClick={openSidebar}
           aria-label="Open navigation"
+          aria-haspopup="true"
         >
           <Menu size={22} />
         </button>
@@ -566,9 +331,12 @@ function Topbar({
             {currentPage?.label || "BIOVERSE"}
           </h1>
         </div>
+
       </div>
 
+
       <div className="bv-topbar-actions">
+
         {isAdmin && (
           <span className="bv-admin-badge">
             <ShieldCheck size={14} />
@@ -576,11 +344,7 @@ function Topbar({
           </span>
         )}
 
-        {/* NOTIFICATION ACCESS */}
-
         <NotificationBell />
-
-        {/* PROFILE ACCESS */}
 
         <button
           type="button"
@@ -589,7 +353,9 @@ function Topbar({
           aria-label="Open my profile"
           title="My Profile"
         >
-          <UserRound size={20} />
+          <span>
+            Profile
+          </span>
         </button>
 
         <button
@@ -599,7 +365,9 @@ function Topbar({
         >
           Sign out
         </button>
+
       </div>
+
     </header>
   );
 }
@@ -619,26 +387,56 @@ function DashboardLayout({
     setMobileOpen(false);
   };
 
+  const openSidebar = () => {
+    setMobileOpen(true);
+  };
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        closeSidebar();
+      }
+    };
+
+    window.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleEscape
+      );
+    };
+  }, []);
+
   return (
     <div className="bv-app-shell">
-      <Sidebar
+
+      <GlobalSidebar
         mobileOpen={mobileOpen}
         closeSidebar={closeSidebar}
         isAdmin={isAdmin}
       />
 
       <div className="bv-main-area">
+
         <Topbar
-          openSidebar={() => setMobileOpen(true)}
+          openSidebar={openSidebar}
           isAdmin={isAdmin}
         />
 
         <main className="bv-page-content">
+
           <Suspense fallback={<AppLoading />}>
             {children}
           </Suspense>
+
         </main>
+
       </div>
+
 
       <FloatingAIDock
         title="BIOVERSE AI"
@@ -646,17 +444,9 @@ function DashboardLayout({
       >
         <BIOVERSEAIController />
       </FloatingAIDock>
+
     </div>
   );
-}
-
-
-// ==========================================
-// DASHBOARD PAGE
-// ==========================================
-
-function DashboardPage() {
-  return <Dashboard />;
 }
 
 
@@ -686,6 +476,7 @@ async function verifyAdminRole(userId) {
     }
 
     return data?.role === "admin";
+
   } catch (error) {
     console.error(
       "Unexpected role verification error:",
@@ -701,12 +492,14 @@ async function verifyAdminRole(userId) {
 
 function AppRoutes() {
   const [isAdmin, setIsAdmin] = useState(false);
+
   const [roleChecking, setRoleChecking] = useState(true);
 
   useEffect(() => {
     if (!supabase) {
       setIsAdmin(false);
       setRoleChecking(false);
+
       return;
     }
 
@@ -718,18 +511,22 @@ function AppRoutes() {
       if (!user) {
         setIsAdmin(false);
         setRoleChecking(false);
+
         return;
       }
 
       setRoleChecking(true);
 
-      const adminStatus = await verifyAdminRole(user.id);
+      const adminStatus = await verifyAdminRole(
+        user.id
+      );
 
       if (mounted) {
         setIsAdmin(adminStatus);
         setRoleChecking(false);
       }
     };
+
 
     const initializeRole = async () => {
       const {
@@ -754,28 +551,37 @@ function AppRoutes() {
       await checkUserRole(user);
     };
 
+
     initializeRole();
+
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        checkUserRole(session?.user || null);
+        checkUserRole(
+          session?.user || null
+        );
       }
     );
+
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
+
   }, []);
+
 
   if (roleChecking) {
     return <AppLoading />;
   }
 
+
   return (
     <Routes>
+
       <Route
         path="/"
         element={
@@ -786,14 +592,14 @@ function AppRoutes() {
         }
       />
 
+
       {routePages.map((page) => {
         const {
           path,
           Component,
-          title,
-          roadmap,
           adminOnly,
         } = page;
+
 
         if (adminOnly && !isAdmin) {
           return (
@@ -810,47 +616,57 @@ function AppRoutes() {
           );
         }
 
+
         return (
           <Route
             key={path}
             path={path}
             element={
-              <DashboardLayout isAdmin={isAdmin}>
-                {roadmap ? (
-                  <RoadmapPage title={title} />
-                ) : path === "/dashboard" ? (
+              <DashboardLayout
+                isAdmin={isAdmin}
+              >
+
+                {path === "/dashboard" ? (
                   <DashboardPage />
                 ) : (
                   <Component />
                 )}
+
               </DashboardLayout>
             }
           />
         );
       })}
 
+
       <Route
         path="*"
         element={
-          <DashboardLayout isAdmin={isAdmin}>
+          <DashboardLayout
+            isAdmin={isAdmin}
+          >
             <NotFound />
           </DashboardLayout>
         }
       />
+
     </Routes>
   );
 }
 
 
 // ==========================================
-// MAIN APP
+// MAIN APPLICATION
 // ==========================================
 
 function App() {
   return (
     <BrowserRouter>
+
       <AppRoutes />
+
       <AppStyles />
+
     </BrowserRouter>
   );
 }
