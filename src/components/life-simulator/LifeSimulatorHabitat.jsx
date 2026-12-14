@@ -1,5 +1,6 @@
 import React from "react";
 import { getLifeSimulatorOrganism } from "../../data/lifeSimulatorCatalogue";
+import "./LifeSimulatorHabitat.css";
 
 const scenery = {
   forest: {
