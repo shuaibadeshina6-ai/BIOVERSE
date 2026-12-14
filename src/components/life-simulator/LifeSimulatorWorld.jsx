@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-
+import LifeSimulatorHabitat from "./LifeSimulatorHabitat";
 import {
   LIFE_SIMULATOR_HABITATS,
   LIFE_SIMULATOR_GROUPS,
