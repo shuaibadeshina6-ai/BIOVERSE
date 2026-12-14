@@ -7,7 +7,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import { navigationSections } from "../data/navigation.js";
 
 export default function GlobalSidebar({
   mobileOpen,
