@@ -2,6 +2,10 @@ import React from "react";
 import { getLifeSimulatorOrganism } from "../../data/lifeSimulatorCatalogue";
 import "./LifeSimulatorHabitat.css";
 
+// ============================================
+// HABITAT SCENERY
+// ============================================
+
 const scenery = {
   forest: {
     sky: "linear-gradient(180deg, #91c9df 0%, #c4e3d1 55%, #78a96b 100%)",
@@ -10,6 +14,7 @@ const scenery = {
     ground: "linear-gradient(180deg, #719c55, #365f36)",
     title: "Forest Ecosystem",
   },
+
   grassland: {
     sky: "linear-gradient(180deg, #8ccce8 0%, #d7edc1 58%, #a4ca75 100%)",
     trees: ["🌳", "🌳"],
@@ -19,6 +24,10 @@ const scenery = {
   },
 };
 
+// ============================================
+// LIFE SIMULATOR HABITAT
+// ============================================
+
 export default function LifeSimulatorHabitat({
   habitatId,
   world,
@@ -27,6 +36,10 @@ export default function LifeSimulatorHabitat({
   onPlaceOrganism,
 }) {
   const habitat = scenery[habitatId] || scenery.forest;
+
+  // ==========================================
+  // ORGANISM PLACEMENT
+  // ==========================================
 
   const handleStageClick = (event) => {
     if (!onPlaceOrganism) return;
@@ -45,57 +58,11 @@ export default function LifeSimulatorHabitat({
     });
   };
 
-  return (    <>
-      <style>{`
-        @keyframes life-cloud-drift {
-          0%, 100% { translate: 0 0; }
-          50% { translate: 22px 0; }
-        }
+  // ==========================================
+  // RENDER HABITAT
+  // ==========================================
 
-        @keyframes life-sun-pulse {
-          0%, 100% { box-shadow: 0 0 25px #fff3a6; }
-          50% { box-shadow: 0 0 48px #fff3a6; }
-        }
-
-        @keyframes life-plant-sway {
-          0%, 100% { rotate: -3deg; }
-          50% { rotate: 4deg; }
-        }
-
-        @keyframes life-organism-float {
-          0%, 100% { translate: 0 0; }
-          50% { translate: 0 -4px; }
-        }
-
-        .life-cloud {
-          animation: life-cloud-drift 12s ease-in-out infinite;
-        }
-
-        .life-sun {
-          animation: life-sun-pulse 4s ease-in-out infinite;
-        }
-
-        .life-plant {
-          animation: life-plant-sway 3s ease-in-out infinite;
-          transform-origin: bottom center;
-        }
-
-        .life-tree {
-          animation: life-plant-sway 5s ease-in-out infinite;
-          transform-origin: bottom center;
-        }
-
-        .life-organism {
-          animation: life-organism-float 3s ease-in-out infinite;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .life-cloud, .life-sun, .life-plant,
-          .life-tree, .life-organism {
-            animation: none;
-          }
-        }
-      `}</style>
+  return (
     <div
       style={{
         width: "100%",
@@ -105,6 +72,10 @@ export default function LifeSimulatorHabitat({
         background: "#d5e9d3",
       }}
     >
+      {/* =====================================
+          HABITAT HEADER
+      ===================================== */}
+
       <div
         style={{
           padding: "12px 15px",
@@ -144,6 +115,10 @@ export default function LifeSimulatorHabitat({
         </span>
       </div>
 
+      {/* =====================================
+          ECOSYSTEM STAGE
+      ===================================== */}
+
       <div
         onClick={handleStageClick}
         style={{
@@ -159,6 +134,7 @@ export default function LifeSimulatorHabitat({
         {/* SUN */}
 
         <div
+          className="life-sun"
           style={{
             position: "absolute",
             top: "22px",
@@ -174,6 +150,7 @@ export default function LifeSimulatorHabitat({
         {/* DISTANT CLOUDS */}
 
         <div
+          className="life-cloud"
           style={{
             position: "absolute",
             top: "55px",
@@ -186,22 +163,25 @@ export default function LifeSimulatorHabitat({
         </div>
 
         <div
+          className="life-cloud"
           style={{
             position: "absolute",
             top: "90px",
             right: "28%",
             fontSize: "25px",
             opacity: 0.4,
+            animationDelay: "-5s",
           }}
         >
           ☁️
         </div>
 
-        {/* DISTANT VEGETATION */}
+        {/* DISTANT TREES */}
 
         {habitat.trees.map((tree, index) => (
           <div
             key={`tree-${index}`}
+            className="life-tree"
             style={{
               position: "absolute",
               bottom: "105px",
@@ -209,6 +189,7 @@ export default function LifeSimulatorHabitat({
               fontSize: index % 2 === 0 ? "65px" : "48px",
               opacity: 0.55,
               pointerEvents: "none",
+              animationDelay: `${index * -1.2}s`,
             }}
           >
             {tree}
@@ -233,6 +214,7 @@ export default function LifeSimulatorHabitat({
         {Array.from({ length: 15 }).map((_, index) => (
           <div
             key={`plant-${index}`}
+            className="life-plant"
             style={{
               position: "absolute",
               bottom: `${12 + (index % 4) * 5}%`,
@@ -240,6 +222,7 @@ export default function LifeSimulatorHabitat({
               fontSize: index % 3 === 0 ? "29px" : "21px",
               opacity: 0.75,
               pointerEvents: "none",
+              animationDelay: `${index * -0.3}s`,
             }}
           >
             {habitat.plants[index % habitat.plants.length]}
@@ -262,7 +245,9 @@ export default function LifeSimulatorHabitat({
           }}
         />
 
-        {/* ORGANISMS */}
+        {/* =================================
+            LIVING ORGANISMS
+        ================================= */}
 
         {world.organisms.map((instance) => {
           const organism = getLifeSimulatorOrganism(
@@ -278,8 +263,10 @@ export default function LifeSimulatorHabitat({
             <button
               key={instance.instanceId}
               type="button"
+              className="life-organism"
               title={organism.name}
               aria-label={`Select ${organism.name}`}
+              aria-pressed={selected}
               onClick={(event) => {
                 event.stopPropagation();
                 onSelectOrganism(instance.instanceId);
@@ -317,7 +304,7 @@ export default function LifeSimulatorHabitat({
           );
         })}
 
-        {/* EMPTY WORLD MESSAGE */}
+        {/* EMPTY ECOSYSTEM MESSAGE */}
 
         {world.organisms.length === 0 && (
           <div
@@ -341,6 +328,10 @@ export default function LifeSimulatorHabitat({
         )}
       </div>
 
+      {/* =====================================
+          HABITAT INSTRUCTIONS
+      ===================================== */}
+
       <div
         style={{
           padding: "10px 13px",
@@ -353,7 +344,6 @@ export default function LifeSimulatorHabitat({
         🌱 Select an organism to inspect it. Tap an open
         area to introduce the currently selected species.
       </div>
-        </div>
-    </>
+    </div>
   );
 }
