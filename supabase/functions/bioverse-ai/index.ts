@@ -318,13 +318,6 @@ Always answer the researcher's actual question.
   );
 }
 
-  return await generateWithGemini(
-    instructions,
-    message,
-    context
-  );
-}
-
 /* =========================================
    MAIN EDGE FUNCTION
 ========================================= */
