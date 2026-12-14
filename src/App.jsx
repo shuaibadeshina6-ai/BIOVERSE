@@ -179,6 +179,11 @@ const navigation = [
     icon: Dna,
   },
 {
+  path: "/life-simulator",
+  Component: LifeSimulatorWorld,
+},
+
+{
   label: "Life Simulator",
   path: "/life-simulator",
   icon: Globe,
