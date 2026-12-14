@@ -928,7 +928,8 @@ export default function ProfileCentre() {
               <div>
 
                 <span className="pc-eyebrow">
-                  YOUR SCIENTIFIC FOOTPRINT
+  YOUR SCIENTIFIC FOOTPRINT
+</span>
                 <h2>
                   {TABS.find(
                     (tab) => tab.id === activeTab
