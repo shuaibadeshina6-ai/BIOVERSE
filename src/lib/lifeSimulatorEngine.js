@@ -5,7 +5,7 @@ import {
 } from "../data/lifeSimulatorCatalogue";
 
 // ============================================
-// DEFAULT SIMULATION SETTINGS
+// DEFAULT SETTINGS
 // ============================================
 
 export const DEFAULT_LIFE_SIMULATOR_SETTINGS = {
@@ -17,24 +17,36 @@ export const DEFAULT_LIFE_SIMULATOR_SETTINGS = {
   maxOrganisms: 100,
 };
 
-// ============================================
-// WORLD CREATION
-// ============================================
-
 let organismCounter = 0;
+
+const clamp = (value, min, max) =>
+  Math.max(min, Math.min(max, value));
 
 const createInstanceId = () => {
   organismCounter += 1;
   return `life-${Date.now()}-${organismCounter}`;
 };
 
-const clamp = (value, min, max) =>
-  Math.max(min, Math.min(max, value));
-
 const randomPosition = () => ({
   x: Math.round(8 + Math.random() * 84),
   y: Math.round(12 + Math.random() * 76),
 });
+
+const createEvent = (tick, type, message) => ({
+  id: createInstanceId(),
+  tick,
+  type,
+  message,
+});
+
+const addEvents = (world, events) => ({
+  ...world,
+  events: [...events, ...world.events].slice(0, 100),
+});
+
+// ============================================
+// WORLD CREATION
+// ============================================
 
 export function createInitialLifeWorld(
   habitatId = "forest"
@@ -85,19 +97,21 @@ export function createInitialLifeWorld(
   const organisms = [];
 
   initialOrganisms.forEach(([organismId, count]) => {
-    for (let i = 0; i < count; i += 1) {
-      const organism = getLifeSimulatorOrganism(organismId);
+    const species = getLifeSimulatorOrganism(organismId);
 
-      if (!organism) continue;
+    if (!species) return;
+
+    for (let i = 0; i < count; i += 1) {
+      const position = randomPosition();
 
       organisms.push({
         instanceId: createInstanceId(),
         organismId,
-        name: organism.name,
-        x: randomPosition().x,
-        y: randomPosition().y,
-        energy: organism.stats.energy,
-        health: organism.stats.health,
+        name: species.name,
+        x: position.x,
+        y: position.y,
+        energy: species.stats.energy,
+        health: species.stats.health,
         age: 0,
         alive: true,
         lastFed: 0,
@@ -118,12 +132,11 @@ export function createInitialLifeWorld(
     running: false,
     history: [],
     events: [
-      {
-        id: createInstanceId(),
-        tick: 0,
-        type: "system",
-        message: `${habitat.name} ecosystem created.`,
-      },
+      createEvent(
+        0,
+        "system",
+        `${habitat.name} ecosystem created.`
+      ),
     ],
     createdAt: new Date().toISOString(),
   };
@@ -138,15 +151,15 @@ export function addLifeOrganism(
   organismId,
   position = null
 ) {
-  const organism = getLifeSimulatorOrganism(organismId);
+  const species = getLifeSimulatorOrganism(organismId);
 
-  if (!organism) {
+  if (!species) {
     throw new Error("Organism not found in catalogue.");
   }
 
-  if (!organism.habitats.includes(world.habitat)) {
+  if (!species.habitats.includes(world.habitat)) {
     throw new Error(
-      `${organism.name} is not compatible with this habitat.`
+      `${species.name} is not compatible with this habitat.`
     );
   }
 
@@ -154,7 +167,9 @@ export function addLifeOrganism(
     world.organisms.length >=
     DEFAULT_LIFE_SIMULATOR_SETTINGS.maxOrganisms
   ) {
-    throw new Error("The ecosystem has reached its organism limit.");
+    throw new Error(
+      "The ecosystem has reached its organism limit."
+    );
   }
 
   const coordinates = position || randomPosition();
@@ -162,29 +177,29 @@ export function addLifeOrganism(
   const newOrganism = {
     instanceId: createInstanceId(),
     organismId,
-    name: organism.name,
-    x: clamp(coordinates.x, 0, 100),
-    y: clamp(coordinates.y, 0, 100),
-    energy: organism.stats.energy,
-    health: organism.stats.health,
+    name: species.name,
+    x: clamp(Number(coordinates.x) || 0, 0, 100),
+    y: clamp(Number(coordinates.y) || 0, 0, 100),
+    energy: species.stats.energy,
+    health: species.stats.health,
     age: 0,
     alive: true,
-    lastFed: 0,
+    lastFed: world.tick,
   };
 
-  return {
-    ...world,
-    organisms: [...world.organisms, newOrganism],
-    events: [
-      {
-        id: createInstanceId(),
-        tick: world.tick,
-        type: "introduced",
-        message: `${organism.name} introduced into the ecosystem.`,
-      },
-      ...world.events,
-    ].slice(0, 100),
-  };
+  return addEvents(
+    {
+      ...world,
+      organisms: [...world.organisms, newOrganism],
+    },
+    [
+      createEvent(
+        world.tick,
+        "introduced",
+        `${species.name} introduced into the ecosystem.`
+      ),
+    ]
+  );
 }
 
 export function removeLifeOrganism(world, instanceId) {
@@ -194,22 +209,62 @@ export function removeLifeOrganism(world, instanceId) {
 
   if (!target) return world;
 
-  return {
-    ...world,
-    organisms: world.organisms.filter(
-      (item) => item.instanceId !== instanceId
-    ),
-    events: [
-      {
-        id: createInstanceId(),
-        tick: world.tick,
-        type: "removed",
-        message: `${target.name} removed from the ecosystem.`,
-      },
-      ...world.events,
-    ].slice(0, 100),
-  };
+  return addEvents(
+    {
+      ...world,
+      organisms: world.organisms.filter(
+        (item) => item.instanceId !== instanceId
+      ),
+    },
+    [
+      createEvent(
+        world.tick,
+        "removed",
+        `${target.name} removed from the ecosystem.`
+      ),
+    ]
+  );
 }
+
+// ============================================
+// REAL FOOD AVAILABILITY
+// ============================================
+
+function findAvailableFood(
+  organisms,
+  consumer,
+  foodId
+) {
+  return organisms.find((food) => {
+    if (food.instanceId === consumer.instanceId) {
+      return false;
+    }
+
+    if (!food.alive) return false;
+
+    if (food.organismId !== foodId) {
+      return false;
+    }
+
+    const foodSpecies = getLifeSimulatorOrganism(
+      food.organismId
+    );
+
+    if (!foodSpecies) return false;
+
+    // Plants can be grazed but are not immediately removed.
+    if (foodSpecies.role === "Producer") {
+      return food.energy > 0;
+    }
+
+    // Animals and other consumers are removed when eaten.
+    return true;
+  });
+}
+
+// ============================================
+// MANUAL FEEDING
+// ============================================
 
 export function feedLifeOrganism(
   world,
@@ -224,30 +279,62 @@ export function feedLifeOrganism(
     throw new Error("Organism not found.");
   }
 
-  const organism = getLifeSimulatorOrganism(
+  const species = getLifeSimulatorOrganism(
     target.organismId
   );
 
-  if (!organism || organism.diet.length === 0) {
-    throw new Error("This organism cannot be fed this way.");
-  }
-
-  const foodId = foodOrganismId || organism.diet[0];
-
-  if (!organism.diet.includes(foodId)) {
+  if (!species || species.diet.length === 0) {
     throw new Error(
-      `${organism.name} does not normally eat this food.`
+      "This organism cannot be fed directly."
     );
   }
 
-  const food = getLifeSimulatorOrganism(foodId);
+  const foodId = foodOrganismId || species.diet[0];
 
-  if (!food) {
-    throw new Error("Food source not found.");
+  if (!canOrganismEat(target.organismId, foodId)) {
+    throw new Error(
+      `${species.name} does not normally eat this food.`
+    );
   }
 
-  const updatedOrganisms = world.organisms.map((item) => {
-    if (item.instanceId !== instanceId) return item;
+  const food = findAvailableFood(
+    world.organisms,
+    target,
+    foodId
+  );
+
+  if (!food) {
+    throw new Error(
+      "This food is not currently available in the ecosystem."
+    );
+  }
+
+  const foodSpecies = getLifeSimulatorOrganism(foodId);
+
+  let organisms = [...world.organisms];
+
+  if (foodSpecies.role === "Producer") {
+    organisms = organisms.map((item) => {
+      if (item.instanceId !== food.instanceId) {
+        return item;
+      }
+
+      return {
+        ...item,
+        energy: Math.max(0, item.energy - 12),
+        health: Math.max(0, item.health - 3),
+      };
+    });
+  } else {
+    organisms = organisms.filter(
+      (item) => item.instanceId !== food.instanceId
+    );
+  }
+
+  organisms = organisms.map((item) => {
+    if (item.instanceId !== instanceId) {
+      return item;
+    }
 
     return {
       ...item,
@@ -257,89 +344,152 @@ export function feedLifeOrganism(
     };
   });
 
-  return {
-    ...world,
-    organisms: updatedOrganisms,
-    events: [
-      {
-        id: createInstanceId(),
-        tick: world.tick,
-        type: "feeding",
-        message: `${organism.name} was provided with ${food.name}.`,
-      },
-      ...world.events,
-    ].slice(0, 100),
-  };
+  return addEvents(
+    {
+      ...world,
+      organisms,
+    },
+    [
+      createEvent(
+        world.tick,
+        "feeding",
+        `${species.name} fed on ${foodSpecies.name}.`
+      ),
+    ]
+  );
 }
 
 // ============================================
 // ENVIRONMENT CONTROL
 // ============================================
 
-export function updateLifeEnvironment(world, changes) {
+export function updateLifeEnvironment(world, changes = {}) {
   const environment = {
     sunlight: clamp(
-      changes.sunlight ?? world.environment.sunlight,
+      Number(changes.sunlight ?? world.environment.sunlight),
       0,
       100
     ),
     water: clamp(
-      changes.water ?? world.environment.water,
+      Number(changes.water ?? world.environment.water),
       0,
       100
     ),
     temperature: clamp(
-      changes.temperature ?? world.environment.temperature,
+      Number(
+        changes.temperature ?? world.environment.temperature
+      ),
       -10,
       50
     ),
   };
 
-  return {
-    ...world,
-    environment,
-    events: [
-      {
-        id: createInstanceId(),
-        tick: world.tick,
-        type: "environment",
-        message: "Environmental conditions were changed.",
-      },
-      ...world.events,
-    ].slice(0, 100),
-  };
+  return addEvents(
+    {
+      ...world,
+      environment,
+    },
+    [
+      createEvent(
+        world.tick,
+        "environment",
+        "Environmental conditions were changed."
+      ),
+    ]
+  );
 }
 
 // ============================================
-// ECOSYSTEM CONDITIONS
+// ENVIRONMENTAL FITNESS
 // ============================================
 
-function getEnvironmentalFitness(world) {
+function getEnvironmentalFitness(world, species) {
   const { sunlight, water, temperature } =
     world.environment;
 
-  const lightFitness = 1 - Math.abs(sunlight - 65) / 100;
-  const waterFitness = 1 - Math.abs(water - 65) / 100;
+  const idealConditions = {
+    Plants: {
+      sunlight: 70,
+      water: 65,
+      temperature: 22,
+    },
+    Herbivores: {
+      sunlight: 60,
+      water: 60,
+      temperature: 22,
+    },
+    Omnivores: {
+      sunlight: 60,
+      water: 60,
+      temperature: 22,
+    },
+    Pollinators: {
+      sunlight: 70,
+      water: 55,
+      temperature: 23,
+    },
+    Carnivores: {
+      sunlight: 60,
+      water: 60,
+      temperature: 22,
+    },
+    Decomposers: {
+      sunlight: 40,
+      water: 75,
+      temperature: 22,
+    },
+    Microorganisms: {
+      sunlight: 40,
+      water: 70,
+      temperature: 25,
+    },
+  };
+
+  const ideal =
+    idealConditions[species.group] ||
+    idealConditions.Omnivores;
+
+  const lightFitness =
+    1 - Math.abs(sunlight - ideal.sunlight) / 100;
+
+  const waterFitness =
+    1 - Math.abs(water - ideal.water) / 100;
+
   const temperatureFitness =
-    1 - Math.abs(temperature - 22) / 45;
+    1 - Math.abs(temperature - ideal.temperature) / 45;
 
   return clamp(
-    (lightFitness + waterFitness + temperatureFitness) / 3,
+    (
+      lightFitness +
+      waterFitness +
+      temperatureFitness
+    ) / 3,
     0.1,
     1
   );
 }
 
 // ============================================
-// SIMULATION EVENTS
+// SIMULATION MOVEMENT
 // ============================================
 
-function createEvent(tick, type, message) {
+function moveOrganism(item, species) {
+  if (species.stats.mobility <= 0) return item;
+
+  const movement = species.stats.mobility * 0.35;
+
   return {
-    id: createInstanceId(),
-    tick,
-    type,
-    message,
+    ...item,
+    x: clamp(
+      item.x + (Math.random() * 2 - 1) * movement,
+      3,
+      97
+    ),
+    y: clamp(
+      item.y + (Math.random() * 2 - 1) * movement,
+      5,
+      95
+    ),
   };
 }
 
@@ -349,111 +499,125 @@ function createEvent(tick, type, message) {
 
 export function simulateLifeTick(world) {
   const nextTick = world.tick + 1;
-  const fitness = getEnvironmentalFitness(world);
+  const events = [];
 
   let organisms = world.organisms.map((item) => ({
     ...item,
   }));
 
-  const events = [];
-
   // ------------------------------------------
-  // 1. PLANT REGENERATION
+  // 1. MOVEMENT AND ENVIRONMENTAL EFFECTS
   // ------------------------------------------
 
   organisms = organisms.map((item) => {
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
-    if (organism?.role !== "Producer") return item;
+    if (!species) return item;
 
-    const growth = Math.max(0, fitness * 3);
+    const fitness = getEnvironmentalFitness(
+      world,
+      species
+    );
+
+    let updated = moveOrganism(item, species);
+
+    if (species.role === "Producer") {
+      return {
+        ...updated,
+        energy: clamp(
+          updated.energy + fitness * 3,
+          0,
+          200
+        ),
+        health: clamp(
+          updated.health + (fitness - 0.5),
+          0,
+          100
+        ),
+      };
+    }
+
+    if (
+      species.role === "Decomposer" ||
+      species.role === "Detritivore"
+    ) {
+      return {
+        ...updated,
+        energy: clamp(
+          updated.energy + fitness * 1.5 - 1,
+          0,
+          200
+        ),
+        age: updated.age + 1,
+      };
+    }
+
+    const energyCost = fitness < 0.45 ? 6 : 4;
 
     return {
-      ...item,
-      energy: clamp(item.energy + growth, 0, 200),
+      ...updated,
+      energy: Math.max(
+        0,
+        updated.energy - energyCost
+      ),
       health: clamp(
-        item.health + (fitness - 0.5),
+        updated.health + (fitness - 0.6) * 2,
         0,
         100
       ),
+      age: updated.age + 1,
     };
   });
 
   // ------------------------------------------
-  // 2. ANIMAL ENERGY CONSUMPTION
+  // 2. FEEDING AND PREDATION
   // ------------------------------------------
 
-  organisms = organisms.map((item) => {
-    const organism = getLifeSimulatorOrganism(
-      item.organismId
+  const feedingOrder = [...organisms].sort(
+    (a, b) => a.energy - b.energy
+  );
+
+  feedingOrder.forEach((consumer) => {
+    const currentConsumer = organisms.find(
+      (item) =>
+        item.instanceId === consumer.instanceId
     );
 
-    if (
-      !organism ||
-      organism.role === "Producer" ||
-      organism.role === "Decomposer"
-    ) {
-      return item;
+    if (!currentConsumer || currentConsumer.energy >= 160) {
+      return;
     }
 
-    return {
-      ...item,
-      energy: Math.max(0, item.energy - 4),
-      age: item.age + 1,
-    };
-  });
-
-  // ------------------------------------------
-  // 3. FEEDING INTERACTIONS
-  // ------------------------------------------
-
-  const feedingPredators = organisms.filter((item) => {
-    const organism = getLifeSimulatorOrganism(
-      item.organismId
+    const species = getLifeSimulatorOrganism(
+      currentConsumer.organismId
     );
 
-    return (
-      organism &&
-      organism.diet.length > 0 &&
-      organism.role !== "Producer" &&
-      organism.role !== "Decomposer" &&
-      item.energy < 160
-    );
-  });
+    if (!species || species.diet.length === 0) {
+      return;
+    }
 
-  feedingPredators.forEach((predator) => {
-    const predatorInfo = getLifeSimulatorOrganism(
-      predator.organismId
-    );
+    let availableFood = null;
 
-    if (!predatorInfo) return;
-
-    const availableFood = organisms.find((prey) => {
-      if (prey.instanceId === predator.instanceId) {
-        return false;
-      }
-
-      if (!prey.alive) return false;
-
-      return canOrganismEat(
-        predator.organismId,
-        prey.organismId
+    for (const foodId of species.diet) {
+      availableFood = findAvailableFood(
+        organisms,
+        currentConsumer,
+        foodId
       );
-    });
+
+      if (availableFood) break;
+    }
 
     if (!availableFood) return;
 
-    const foodInfo = getLifeSimulatorOrganism(
+    const foodSpecies = getLifeSimulatorOrganism(
       availableFood.organismId
     );
 
-    if (!foodInfo) return;
+    if (!foodSpecies) return;
 
-    // Plant feeding reduces plant energy rather
-    // than removing the entire plant organism.
-    if (foodInfo.role === "Producer") {
+    if (foodSpecies.role === "Producer") {
       organisms = organisms.map((item) => {
         if (
           item.instanceId !== availableFood.instanceId
@@ -475,7 +639,9 @@ export function simulateLifeTick(world) {
     }
 
     organisms = organisms.map((item) => {
-      if (item.instanceId !== predator.instanceId) {
+      if (
+        item.instanceId !== currentConsumer.instanceId
+      ) {
         return item;
       }
 
@@ -491,46 +657,29 @@ export function simulateLifeTick(world) {
       createEvent(
         nextTick,
         "feeding",
-        `${predatorInfo.name} fed on ${foodInfo.name}.`
+        `${species.name} fed on ${foodSpecies.name}.`
       )
     );
   });
 
   // ------------------------------------------
-  // 4. DECOMPOSER ACTIVITY
-  // ------------------------------------------
-
-  organisms = organisms.map((item) => {
-    const organism = getLifeSimulatorOrganism(
-      item.organismId
-    );
-
-    if (
-      organism?.role !== "Decomposer" &&
-      organism?.role !== "Detritivore"
-    ) {
-      return item;
-    }
-
-    return {
-      ...item,
-      energy: clamp(item.energy + 2, 0, 200),
-      health: clamp(item.health + 0.5, 0, 100),
-    };
-  });
-
-  // ------------------------------------------
-  // 5. STARVATION
+  // 3. STARVATION
   // ------------------------------------------
 
   organisms = organisms.filter((item) => {
-    if (item.energy > 0) return true;
-
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
-    if (!organism || organism.role === "Producer") {
+    if (!species) return false;
+
+    if (item.energy > 0 && item.health > 0) {
+      return true;
+    }
+
+    // Producers can become damaged but do not
+    // disappear simply because their energy is low.
+    if (species.role === "Producer") {
       return true;
     }
 
@@ -538,7 +687,7 @@ export function simulateLifeTick(world) {
       createEvent(
         nextTick,
         "death",
-        `${item.name} died because of insufficient energy.`
+        `${item.name} died because of insufficient energy or health.`
       )
     );
 
@@ -546,24 +695,12 @@ export function simulateLifeTick(world) {
   });
 
   // ------------------------------------------
-  // 6. REPRODUCTION
+  // 4. REPRODUCTION
   // ------------------------------------------
 
   const reproductionCandidates = [...organisms];
 
   reproductionCandidates.forEach((parent) => {
-    const organism = getLifeSimulatorOrganism(
-      parent.organismId
-    );
-
-    if (!organism) return;
-
-    if (parent.energy < 110 || parent.health < 60) {
-      return;
-    }
-
-    if (organism.stats.reproduction < 3) return;
-
     if (
       organisms.length >=
       DEFAULT_LIFE_SIMULATOR_SETTINGS.maxOrganisms
@@ -571,18 +708,43 @@ export function simulateLifeTick(world) {
       return;
     }
 
-    // Reproduction is simplified and controlled
-    // by simulation ticks for predictable teaching.
-    const reproductionInterval = Math.max(
-      4,
-      12 - organism.stats.reproduction * 2
+    const species = getLifeSimulatorOrganism(
+      parent.organismId
     );
 
-    if (nextTick % reproductionInterval !== 0) {
+    if (!species) return;
+
+    if (
+      parent.energy < 110 ||
+      parent.health < 70 ||
+      species.stats.reproduction < 3
+    ) {
       return;
     }
 
-    const childPosition = {
+    const interval = Math.max(
+      4,
+      12 - species.stats.reproduction * 2
+    );
+
+    if (nextTick % interval !== 0) return;
+
+    // Parent contributes energy to offspring.
+    const parentIndex = organisms.findIndex(
+      (item) => item.instanceId === parent.instanceId
+    );
+
+    if (parentIndex === -1) return;
+
+    organisms[parentIndex] = {
+      ...organisms[parentIndex],
+      energy: Math.max(
+        0,
+        organisms[parentIndex].energy - 15
+      ),
+    };
+
+    const position = {
       x: clamp(parent.x + (Math.random() * 12 - 6), 0, 100),
       y: clamp(parent.y + (Math.random() * 12 - 6), 0, 100),
     };
@@ -591,9 +753,9 @@ export function simulateLifeTick(world) {
       instanceId: createInstanceId(),
       organismId: parent.organismId,
       name: parent.name,
-      x: childPosition.x,
-      y: childPosition.y,
-      energy: Math.round(organism.stats.energy * 0.7),
+      x: position.x,
+      y: position.y,
+      energy: Math.round(species.stats.energy * 0.7),
       health: 100,
       age: 0,
       alive: true,
@@ -610,7 +772,7 @@ export function simulateLifeTick(world) {
   });
 
   // ------------------------------------------
-  // 7. POPULATION RECORD
+  // 5. POPULATION RECORD
   // ------------------------------------------
 
   const populations = {};
@@ -625,7 +787,20 @@ export function simulateLifeTick(world) {
     totalPopulation: organisms.length,
     populations,
     environmentalFitness: Number(
-      fitness.toFixed(2)
+      (
+        organisms.length > 0
+          ? organisms.reduce((sum, item) => {
+              const species = getLifeSimulatorOrganism(
+                item.organismId
+              );
+
+              return (
+                sum +
+                getEnvironmentalFitness(world, species)
+              );
+            }, 0) / organisms.length
+          : 0
+      ).toFixed(2)
     ),
   };
 
@@ -650,59 +825,53 @@ export function simulateLifeTick(world) {
 
 export function getLifePopulationStats(world) {
   const populations = {};
+  const groups = {};
 
   world.organisms.forEach((item) => {
     populations[item.organismId] =
       (populations[item.organismId] || 0) + 1;
-  });
 
-  const groups = {};
-
-  world.organisms.forEach((item) => {
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
-    if (!organism) return;
+    if (!species) return;
 
-    groups[organism.group] =
-      (groups[organism.group] || 0) + 1;
+    groups[species.group] =
+      (groups[species.group] || 0) + 1;
   });
-
-  const total = world.organisms.length;
 
   const producers = world.organisms.filter((item) => {
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
-    return organism?.role === "Producer";
+    return species?.role === "Producer";
   }).length;
 
   const consumers = world.organisms.filter((item) => {
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
-    return (
-      organism &&
-      organism.trophicLevel > 1
+    return Boolean(
+      species && species.trophicLevel > 1
     );
   }).length;
 
   const decomposers = world.organisms.filter((item) => {
-    const organism = getLifeSimulatorOrganism(
+    const species = getLifeSimulatorOrganism(
       item.organismId
     );
 
     return (
-      organism?.role === "Decomposer" ||
-      organism?.role === "Detritivore"
+      species?.role === "Decomposer" ||
+      species?.role === "Detritivore"
     );
   }).length;
 
   return {
-    total,
+    total: world.organisms.length,
     speciesCount: Object.keys(populations).length,
     populations,
     groups,
@@ -779,9 +948,8 @@ export function analyseLifeEcosystem(world) {
 }
 
 // ============================================
-// SIMULATION RESET
+// RESET
 // ============================================
-
 export function resetLifeWorld(world) {
   return createInitialLifeWorld(world.habitat);
 }
