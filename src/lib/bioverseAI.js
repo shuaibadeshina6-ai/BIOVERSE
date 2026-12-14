@@ -4,15 +4,13 @@ import {
 } from "./supabaseClient.js";
 
 /**
- * Shared BIOVERSE Gemini AI service.
- * Handles communication with the bioverse-ai Edge Function.
+ * Dedicated BIOVERSE Research AI service.
+ * Communicates with the research-ai Supabase Edge Function.
  */
 
 export async function askResearchAssistant(message, context = {}) {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error(
-      "BIOVERSE Supabase is not configured."
-    );
+    throw new Error("BIOVERSE Supabase is not configured.");
   }
 
   const question = String(message || "").trim();
@@ -22,10 +20,9 @@ export async function askResearchAssistant(message, context = {}) {
   }
 
   const { data, error } = await supabase.functions.invoke(
-    "bioverse-ai",
+    "research-ai",
     {
       body: {
-        action: "research_assistant",
         message: question,
         context: {
           platform: "BIOVERSE Research Centre",
@@ -37,21 +34,22 @@ export async function askResearchAssistant(message, context = {}) {
   );
 
   if (error) {
+    console.error("Research AI invocation error:", error);
     throw new Error(
-      error.message || "Unable to contact BIOVERSE AI."
+      error.message || "Unable to contact BIOVERSE Research AI."
     );
   }
 
   if (!data?.success || !data?.answer) {
     throw new Error(
-      data?.error || "BIOVERSE AI returned no response."
+      data?.error || "BIOVERSE Research AI returned no response."
     );
   }
 
   return {
     answer: data.answer,
     provider: data.provider || "Google Gemini",
-    assistant: data.assistant || "BIOVERSE Research Assistant",
+    assistant: data.assistant || "BIOVERSE Research AI",
     generatedAt: data.generatedAt || new Date().toISOString()
   };
 }
