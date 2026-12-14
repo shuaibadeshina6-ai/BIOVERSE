@@ -1,4 +1,4 @@
-/* =========================================
+to/* =========================================
    BIOVERSE — CONTACT ADMIN
    Premium Student Support Interface
 ========================================= */
@@ -362,5 +362,259 @@
 
   .ca-message {
     max-width: 96%;
+  }
+}
+/* =========================================
+   BIOVERSE EXECUTIVE BROADCAST CENTRE
+========================================= */
+
+.exec-broadcast {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.exec-broadcast-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #101a2b, #263a56);
+  color: white;
+  box-shadow: 0 10px 25px rgba(16, 26, 43, 0.12);
+}
+
+.exec-broadcast-banner-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(201, 169, 110, 0.16);
+  color: #d9bd88;
+}
+
+.exec-broadcast-banner > div:nth-child(2) {
+  flex: 1;
+}
+
+.exec-broadcast-banner strong,
+.exec-broadcast-banner span {
+  display: block;
+}
+
+.exec-broadcast-banner strong {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.exec-broadcast-banner span {
+  color: #d1d7df;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.exec-broadcast-banner > svg {
+  color: #d9bd88;
+  flex-shrink: 0;
+}
+
+.exec-broadcast-message {
+  min-height: 170px;
+}
+
+.exec-broadcast-counter {
+  margin-top: 7px;
+  color: var(--exec-muted);
+  text-align: right;
+  font-size: 9px;
+}
+
+.exec-broadcast-audience {
+  margin-top: 18px;
+}
+
+.exec-audience-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.exec-audience-card {
+  min-height: 125px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 17px;
+  border: 1px solid var(--exec-border);
+  border-radius: 10px;
+  background: #fffefa;
+  color: var(--exec-navy);
+  text-align: left;
+  transition: 0.2s ease;
+}
+
+.exec-audience-card > svg {
+  color: #a58a5b;
+}
+
+.exec-audience-card strong {
+  font-size: 12px;
+}
+
+.exec-audience-card span {
+  color: var(--exec-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.exec-audience-card:hover,
+.exec-audience-card.active {
+  border-color: var(--exec-gold);
+  background: #f8f5ee;
+  box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.09);
+}
+
+.exec-recipient-picker {
+  margin-top: 20px;
+}
+
+.exec-recipient-list {
+  max-height: 280px;
+  overflow-y: auto;
+  margin-top: 12px;
+  border: 1px solid var(--exec-border);
+  border-radius: 9px;
+  background: white;
+}
+
+.exec-recipient-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-bottom: 1px solid #f0eee9;
+  cursor: pointer;
+}
+
+.exec-recipient-item:last-child {
+  border-bottom: none;
+}
+
+.exec-recipient-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: #a58a5b;
+}
+
+.exec-recipient-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.exec-recipient-item strong {
+  color: var(--exec-navy);
+  font-size: 11px;
+}
+
+.exec-recipient-item small {
+  color: var(--exec-muted);
+  font-size: 9px;
+}
+
+.exec-broadcast-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--exec-border);
+  border-radius: 11px;
+  background: white;
+}
+
+.exec-broadcast-submit > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exec-broadcast-submit strong {
+  color: var(--exec-navy);
+  font-size: 12px;
+}
+
+.exec-broadcast-submit span {
+  color: var(--exec-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.exec-broadcast-success,
+.exec-broadcast-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.exec-broadcast-success {
+  color: #26795e;
+  background: #eaf5ee;
+  border: 1px solid #d5e9dc;
+}
+
+.exec-broadcast-success > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.exec-broadcast-success small {
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+
+.exec-broadcast-error {
+  color: #a34444;
+  background: #fff0ee;
+  border: 1px solid #f0d4d0;
+}
+
+.exec-broadcast-success svg,
+.exec-broadcast-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.exec-broadcast-submit button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .exec-audience-options {
+    grid-template-columns: 1fr;
+  }
+
+  .exec-broadcast-banner {
+    align-items: flex-start;
+    padding: 17px;
+  }
+
+  .exec-broadcast-submit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .exec-broadcast-submit button {
+    width: 100%;
   }
 }
