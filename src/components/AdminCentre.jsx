@@ -31,9 +31,11 @@ import {
   CalendarDays,
   CircleAlert,
   Inbox,
+  Megaphone,
 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
+import AdminBroadcastCentre from "./AdminBroadcastCentre.jsx";
 import "../styles/admin-centre.css";
 
 const SECTIONS = [
@@ -42,6 +44,7 @@ const SECTIONS = [
   { id: "activity", label: "Activity Intelligence", icon: Activity },
   { id: "analytics", label: "Platform Analytics", icon: BarChart3 },
   { id: "support", label: "Support Inbox", icon: Headphones },
+  { id: "broadcast", label: "Broadcast & Notifications", icon: Megaphone },
   { id: "audit", label: "Administrative Audit", icon: ShieldCheck },
 ];
 
@@ -716,58 +719,7 @@ export default function AdminCentre() {
       <div className="exec-stats-grid">
         <StatCard
           label="Members Loaded"
-          value={metrics.totalUsers}
-          description="Latest directory records"
-          icon={Users}
-        />
-
-        <StatCard
-          label="Active Today"
-          value={metrics.activeToday}
-          description="Unique members with recorded activity today"
-          icon={Activity}
-        />
-
-        <StatCard
-          label="Total Activities"
-          value={metrics.totalActivities}
-          description="Recorded platform events"
-          icon={BarChart3}
-        />
-
-        <StatCard
-          label="Support Requests"
-          value={metrics.pendingSupport}
-          description="Requests awaiting resolution"
-          icon={Headphones}
-        />
-
-        <StatCard
-          label="User Reports"
-          value={metrics.totalReports}
-          description="Reports recorded in the database"
-          icon={FileText}
-        />
-      </div>
-
-      <div className="exec-panel">
-        <div className="exec-panel-heading">
-          <div>
-            <span className="exec-eyebrow">PLATFORM RECORDS</span>
-            <h3>Operational Summary</h3>
-          </div>
-        </div>
-
-        <p className="exec-data-note">
-          These figures are retrieved from the current database records.
-          Membership is limited to the latest 200 directory records until
-          pagination or a dedicated total-count function is implemented.
-        </p>
-      </div>
-    </>
-  );
-
-  const renderSupport = () => (
+       const renderSupport = () => (
     <>
       <div className="exec-section-intro">
         <span className="exec-eyebrow">OFFICIAL CORRESPONDENCE</span>
@@ -927,6 +879,10 @@ export default function AdminCentre() {
     </>
   );
 
+  const renderBroadcast = () => (
+    <AdminBroadcastCentre users={users} />
+  );
+
   const renderAudit = () => (
     <>
       <div className="exec-section-intro">
@@ -991,14 +947,22 @@ export default function AdminCentre() {
     switch (section) {
       case "users":
         return renderUsers();
+
       case "activity":
         return renderActivity();
+
       case "analytics":
         return renderAnalytics();
+
       case "support":
         return renderSupport();
+
+      case "broadcast":
+        return renderBroadcast();
+
       case "audit":
         return renderAudit();
+
       default:
         return renderOverview();
     }
@@ -1055,6 +1019,7 @@ export default function AdminCentre() {
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
+
                 {section === item.id && (
                   <span className="exec-nav-indicator" />
                 )}
