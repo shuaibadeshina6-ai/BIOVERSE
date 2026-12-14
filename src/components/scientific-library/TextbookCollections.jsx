@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   BookOpen,
   ExternalLink,
@@ -6,6 +6,7 @@ import {
   Microscope,
   Library,
   ArrowUpRight,
+  ArrowLeft,
 } from "lucide-react";
 
 import {
@@ -13,6 +14,8 @@ import {
   TEXTBOOK_COLLECTION_LINKS,
   getCollectionResources,
 } from "../../data/scientificLibraryCatalogue";
+
+import ResourceCard from "./ResourceCard";
 
 const ICONS = [
   BookOpen,
@@ -25,7 +28,89 @@ const ICONS = [
 export default function TextbookCollections({
   onOpenCollection,
 }) {
+  const [selectedCollection, setSelectedCollection] =
+    useState(null);
+
   const collections = LIBRARY_COLLECTIONS || [];
+
+  const openCollection = (collection) => {
+    if (typeof onOpenCollection === "function") {
+      onOpenCollection(collection);
+      return;
+    }
+
+    setSelectedCollection(collection);
+  };
+
+  const returnToCollections = () => {
+    setSelectedCollection(null);
+  };
+
+  if (selectedCollection) {
+    const resources = getCollectionResources(
+      selectedCollection.id
+    );
+
+    return (
+      <section className="sv-textbook-collections">
+        <div className="sv-library-section-heading">
+          <div>
+            <span className="sv-library-eyebrow">
+              SCIENTIFIC LIBRARY COLLECTION
+            </span>
+
+            <h2>{selectedCollection.title}</h2>
+
+            <p>{selectedCollection.description}</p>
+          </div>
+
+          <button
+            type="button"
+            className="sv-refresh-button"
+            onClick={returnToCollections}
+            aria-label="Back to all collections"
+            title="Back to all collections"
+          >
+            <ArrowLeft size={19} />
+          </button>
+        </div>
+
+        <p className="sv-collection-result-count">
+          {resources.length} curated resources
+        </p>
+
+        {resources.length > 0 ? (
+          <div className="sv-library-resource-grid">
+            {resources.map((resource) => (
+              <ResourceCard
+                key={resource.id}
+                resource={resource}
+                showUploader={false}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="sv-library-empty">
+            <Library size={38} />
+
+            <h3>No resources in this collection yet</h3>
+
+            <p>
+              This collection is ready for resources. Check
+              back as the BIOVERSE library expands.
+            </p>
+
+            <button
+              type="button"
+              onClick={returnToCollections}
+            >
+              Back to collections
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="sv-textbook-collections">
@@ -49,6 +134,7 @@ export default function TextbookCollections({
       <div className="sv-collections-grid">
         {collections.map((collection, index) => {
           const Icon = ICONS[index % ICONS.length];
+
           const resources = getCollectionResources(
             collection.id
           );
@@ -73,9 +159,7 @@ export default function TextbookCollections({
 
                 <button
                   type="button"
-                  onClick={() =>
-                    onOpenCollection?.(collection)
-                  }
+                  onClick={() => openCollection(collection)}
                 >
                   Explore collection
                   <ArrowUpRight size={16} />
@@ -90,6 +174,7 @@ export default function TextbookCollections({
         <div className="sv-external-library-heading">
           <div>
             <h3>External Scientific Libraries</h3>
+
             <p>
               Access established platforms hosting textbooks,
               open-access books, and research publications.
