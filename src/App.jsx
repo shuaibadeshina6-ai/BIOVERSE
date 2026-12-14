@@ -121,6 +121,10 @@ const NotificationsCentre = lazy(() =>
   import("./components/NotificationsCentre.jsx")
 );
 
+const SettingsCentre = lazy(() =>
+  import("./components/SettingsCentre.jsx")
+);
+
 const CertificateVerificationPage = lazy(() =>
   import("./components/CertificateVerificationPage.jsx")
 );
@@ -319,16 +323,12 @@ const routePages = [
     Component: NotificationsCentre,
   },
   {
+    path: "/settings",
+    Component: SettingsCentre,
+  },
+  {
     path: "/verify-certificate",
     Component: CertificateVerificationPage,
-  },
-
-  // FUTURE DEVELOPMENT PAGES
-
-  {
-    path: "/settings",
-    title: "Account Settings",
-    roadmap: true,
   },
 
   // ADMIN-ONLY PAGES
@@ -649,6 +649,8 @@ function DashboardLayout({
     </div>
   );
 }
+
+
 // ==========================================
 // DASHBOARD PAGE
 // ==========================================
@@ -693,8 +695,6 @@ async function verifyAdminRole(userId) {
     return false;
   }
 }
-
-
 // ==========================================
 // APPLICATION ROUTES
 // ==========================================
