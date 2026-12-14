@@ -111,6 +111,12 @@ const AchievementCentre = lazy(() =>
   import("./components/AchievementCentre.jsx")
 );
 
+// USER PROFILE CENTRE
+
+const ProfileCentre = lazy(() =>
+  import("./components/ProfileCentre.jsx")
+);
+
 // CERTIFICATE VERIFICATION
 
 const CertificateVerificationPage = lazy(() =>
@@ -178,12 +184,11 @@ const navigation = [
     path: "/science-hub",
     icon: Dna,
   },
-
-{
-  label: "Life Simulator",
-  path: "/life-simulator",
-  icon: Globe,
-},
+  {
+    label: "Life Simulator",
+    path: "/life-simulator",
+    icon: Globe,
+  },
   {
     label: "Virtual Laboratory",
     path: "/virtual-lab",
@@ -283,11 +288,10 @@ const routePages = [
     path: "/science-hub",
     Component: InteractiveScienceHub,
   },
-{
-  path: "/life-simulator",
-  Component: LifeSimulatorWorld,
-},
-
+  {
+    path: "/life-simulator",
+    Component: LifeSimulatorWorld,
+  },
   {
     path: "/virtual-lab",
     Component: VirtualLabHub,
@@ -308,6 +312,13 @@ const routePages = [
     Component: AchievementCentre,
   },
 
+  // USER PROFILE CENTRE
+
+  {
+    path: "/profile",
+    Component: ProfileCentre,
+  },
+
   // PUBLIC CERTIFICATE VERIFICATION
 
   {
@@ -320,11 +331,6 @@ const routePages = [
   {
     path: "/notifications",
     title: "Notifications",
-    roadmap: true,
-  },
-  {
-    path: "/profile",
-    title: "My Profile",
     roadmap: true,
   },
   {
@@ -415,6 +421,8 @@ function RoadmapPage({ title }) {
     </section>
   );
 }
+
+
 // ==========================================
 // SIDEBAR
 // ==========================================
@@ -513,8 +521,6 @@ function Sidebar({
     </>
   );
 }
-
-
 // ==========================================
 // TOPBAR
 // ==========================================
@@ -678,6 +684,8 @@ async function verifyAdminRole(userId) {
     return false;
   }
 }
+
+
 // ==========================================
 // APPLICATION ROUTES
 // ==========================================
