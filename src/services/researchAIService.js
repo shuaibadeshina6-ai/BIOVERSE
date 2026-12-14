@@ -1,7 +1,6 @@
 import {
-  askBIOVERSEAI,
-  AI_FEATURES,
-} from "./ai.js";
+  askResearchAssistant,
+} from "../lib/bioverseAI.js";
 
 import {
   createConversation,
@@ -15,21 +14,21 @@ export async function askResearchAI({
   history = [],
   context = {},
 }) {
-  if (!message?.trim()) {
+  const question = String(message || "").trim();
+
+  if (!question) {
     throw new Error("Enter your research question first.");
   }
 
-  return askBIOVERSEAI({
-    message: message.trim(),
-    feature: AI_FEATURES.RESEARCH,
-    history,
-    context: {
-      platform: "BIOVERSE",
-      workspace: "Research AI",
-      assistantType: "research",
-      academicStandard: "University and postgraduate research",
-      ...context,
-    },
+  return askResearchAssistant(question, {
+    platform: "BIOVERSE",
+    workspace: "Research AI",
+    assistantType: "research",
+    academicStandard: "University and postgraduate research",
+    conversationHistory: Array.isArray(history)
+      ? history.slice(-20)
+      : [],
+    ...context,
   });
 }
 
