@@ -36,6 +36,7 @@ import {
   UserRound,
   Settings,
   ShieldCheck,
+  Globe,
   BellRing,
 } from "lucide-react";
 
