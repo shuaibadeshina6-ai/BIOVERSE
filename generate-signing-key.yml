@@ -1,0 +1,42 @@
+name: Generate BIOVERSE Android Signing Key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate-key:
+    name: Generate Android signing key
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate release keystore
+        env:
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_PASSWORD" ]; then
+            echo "Signing password secret is missing."
+            exit 1
+          fi
+
+          keytool -genkeypair -v \
+            -keystore bioverse-release.jks \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias bioverse \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -dname "CN=BIOVERSE, OU=Android, O=Adeshina Technologies, L=Zaria, ST=Kaduna, C=NG"
+
+          openssl enc -aes-256-cbc -pbkdf2 \
+            -in bioverse-release.jks \
+            -out bioverse-release.jks.enc \
+            -pass env:KEY_PASSWORD
+
+      - name: Upload encrypted keystore backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIOVERSE-Release-Key-Backup
+          path: bioverse-release.jks.enc
+          retention-days: 7
