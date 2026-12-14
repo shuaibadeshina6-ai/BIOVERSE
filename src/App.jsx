@@ -94,6 +94,10 @@ const InteractiveScienceHub = lazy(() =>
   import("./components/InteractiveScienceHub.jsx")
 );
 
+const LifeSimulatorWorld = lazy(() =>
+  import("./components/life-simulator/LifeSimulatorWorld.jsx")
+);
+
 const VirtualLabHub = lazy(() =>
   import("./components/VirtualLabHub.jsx")
 );
