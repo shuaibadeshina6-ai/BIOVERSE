@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   X,
   Upload,
   FileText,
   AlertCircle,
   CheckCircle,
+  RefreshCw,
 } from "lucide-react";
 
 const DISCIPLINES = [
@@ -41,6 +42,8 @@ export default function UploadPDFModal({
   onUpload,
   isUploading = false,
 }) {
+  const fileInputRef = useRef(null);
+
   const [form, setForm] = useState({
     title: "",
     authors: "",
@@ -61,30 +64,50 @@ export default function UploadPDFModal({
     }));
   };
 
+  const openFilePicker = () => {
+    if (isUploading) return;
+
+    setError("");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+      fileInputRef.current.click();
+    }
+  };
+
   const handleFileChange = (event) => {
     const selectedFile = event.target.files?.[0];
 
-    setError("");
-    setFile(null);
-
     if (!selectedFile) return;
 
-    if (
-      selectedFile.type !== "application/pdf" &&
-      !selectedFile.name.toLowerCase().endsWith(".pdf")
-    ) {
+    setError("");
+
+    const isPDF =
+      selectedFile.type === "application/pdf" ||
+      selectedFile.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPDF) {
+      setFile(null);
       setError("Only PDF documents are accepted.");
       event.target.value = "";
       return;
     }
 
     if (selectedFile.size > MAX_FILE_SIZE) {
+      setFile(null);
       setError("The PDF exceeds the 50 MB upload limit.");
       event.target.value = "";
       return;
     }
 
     setFile(selectedFile);
+
+    if (!form.title.trim()) {
+      setForm((previous) => ({
+        ...previous,
+        title: selectedFile.name.replace(/\.pdf$/i, ""),
+      }));
+    }
   };
 
   const handleSubmit = async (event) => {
@@ -92,7 +115,7 @@ export default function UploadPDFModal({
     setError("");
 
     if (!file) {
-      setError("Please select a PDF document.");
+      setError("Please select a PDF document first.");
       return;
     }
 
@@ -123,7 +146,10 @@ export default function UploadPDFModal({
       className="sv-upload-overlay"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isUploading) {
+        if (
+          event.target === event.currentTarget &&
+          !isUploading
+        ) {
           onClose?.();
         }
       }}
@@ -139,9 +165,11 @@ export default function UploadPDFModal({
             <span className="sv-library-eyebrow">
               COMMUNITY CONTRIBUTION
             </span>
+
             <h2 id="sv-upload-title">
               Upload Scientific PDF
             </h2>
+
             <p>
               Share useful scientific learning materials
               with the BIOVERSE community.
@@ -159,31 +187,71 @@ export default function UploadPDFModal({
         </header>
 
         <form onSubmit={handleSubmit}>
-          <label className="sv-upload-file-area">
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={handleFileChange}
-              disabled={isUploading}
-              hidden
-            />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={handleFileChange}
+            disabled={isUploading}
+            aria-label="Choose a scientific PDF"
+            style={{
+              position: "absolute",
+              width: "1px",
+              height: "1px",
+              padding: 0,
+              margin: "-1px",
+              overflow: "hidden",
+              clip: "rect(0, 0, 0, 0)",
+              whiteSpace: "nowrap",
+              border: 0,
+            }}
+          />
 
+          <button
+            type="button"
+            className="sv-upload-file-area"
+            onClick={openFilePicker}
+            disabled={isUploading}
+            style={{
+              width: "100%",
+              cursor: isUploading ? "not-allowed" : "pointer",
+              font: "inherit",
+              color: "inherit",
+              textAlign: "center",
+            }}
+          >
             {file ? (
               <>
                 <CheckCircle size={30} />
-                <strong>{file.name}</strong>
+
+                <strong
+                  style={{
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {file.name}
+                </strong>
+
                 <span>
                   {(file.size / (1024 * 1024)).toFixed(2)} MB
                 </span>
+
+                <span>Tap to choose a different PDF</span>
               </>
             ) : (
               <>
                 <Upload size={30} />
+
                 <strong>Select a PDF document</strong>
-                <span>PDF format · Maximum size: 50 MB</span>
+
+                <span>
+                  PDF format · Maximum size: 50 MB
+                </span>
+
+                <span>Tap here to browse your files</span>
               </>
             )}
-          </label>
+          </button>
 
           <div className="sv-upload-fields">
             <label>
@@ -222,7 +290,10 @@ export default function UploadPDFModal({
                 }
               >
                 {DISCIPLINES.map((discipline) => (
-                  <option key={discipline} value={discipline}>
+                  <option
+                    key={discipline}
+                    value={discipline}
+                  >
                     {discipline}
                   </option>
                 ))}
@@ -253,7 +324,10 @@ export default function UploadPDFModal({
               <textarea
                 value={form.description}
                 onChange={(event) =>
-                  updateField("description", event.target.value)
+                  updateField(
+                    "description",
+                    event.target.value
+                  )
                 }
                 placeholder="Briefly describe this resource..."
                 rows={4}
@@ -263,7 +337,10 @@ export default function UploadPDFModal({
           </div>
 
           {error && (
-            <div className="sv-upload-error" role="alert">
+            <div
+              className="sv-upload-error"
+              role="alert"
+            >
               <AlertCircle size={17} />
               {error}
             </div>
@@ -271,9 +348,11 @@ export default function UploadPDFModal({
 
           <div className="sv-upload-notice">
             <FileText size={17} />
+
             <span>
-              Only upload documents you own or have permission
-              to share. Respect copyright and licensing.
+              Only upload documents you own or have
+              permission to share. Respect copyright
+              and licensing.
             </span>
           </div>
 
@@ -292,7 +371,12 @@ export default function UploadPDFModal({
               disabled={isUploading || !file}
               className="sv-upload-submit"
             >
-              <Upload size={17} />
+              {isUploading ? (
+                <RefreshCw size={17} />
+              ) : (
+                <Upload size={17} />
+              )}
+
               {isUploading ? "Uploading..." : "Upload PDF"}
             </button>
           </footer>
