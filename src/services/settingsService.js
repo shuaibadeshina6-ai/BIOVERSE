@@ -375,21 +375,34 @@ export async function getSettingsOverview() {
 
 export async function updateAccountSettings(updates = {}) {
   const supabase = getClient();
-
   const user = await getCurrentUser();
 
   const cleanName = String(
-    updates.full_name ?? ""
+    updates.fullName ?? updates.full_name ?? ""
   ).trim();
 
   if (!cleanName) {
     throw new Error("Your full name cannot be empty.");
   }
 
+  const cleanUsername = String(
+    updates.username ?? ""
+  ).trim();
+
+  const cleanBio = String(
+    updates.bio ?? ""
+  ).trim();
+
+  const cleanProfessionalTitle = String(
+    updates.professionalTitle ??
+    updates.professional_title ??
+    ""
+  ).trim();
+
   const profileUpdates = {
     full_name: cleanName,
-    username: String(updates.username ?? "").trim() || null,
-    bio: String(updates.bio ?? "").trim(),
+    username: cleanUsername || null,
+    bio: cleanBio,
     updated_at: new Date().toISOString(),
   };
 
@@ -403,11 +416,9 @@ export async function updateAccountSettings(updates = {}) {
   const metadataUpdates = {
     full_name: cleanName,
     display_name: cleanName,
-    username: profileUpdates.username || "",
-    bio: profileUpdates.bio,
-    professional_title: String(
-      updates.professional_title ?? ""
-    ).trim(),
+    username: cleanUsername,
+    bio: cleanBio,
+    professional_title: cleanProfessionalTitle,
   };
 
   const { data, error: metadataError } =
@@ -419,7 +430,6 @@ export async function updateAccountSettings(updates = {}) {
 
   return data.user;
 }
-
 // ============================================
 // UPDATE ACADEMIC AFFILIATION
 // ============================================
