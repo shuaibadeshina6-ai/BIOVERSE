@@ -1,5 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { navigationSections } from "../data/navigation.js";
 import {
   Atom,
   X,
