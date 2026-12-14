@@ -1,0 +1,366 @@
+/* =========================================
+   BIOVERSE — CONTACT ADMIN
+   Premium Student Support Interface
+========================================= */
+
+.ca-wrap {
+  --ca-navy: #102a35;
+  --ca-teal: #087f75;
+  --ca-teal-dark: #06665f;
+  --ca-gold: #c9a96e;
+  --ca-bg: #f4f8f7;
+  --ca-border: #e1eae7;
+  --ca-text: #20343a;
+  --ca-muted: #71838a;
+
+  width: 100%;
+  padding: 24px;
+  color: var(--ca-text);
+  background: var(--ca-bg);
+  border-radius: 20px;
+  box-sizing: border-box;
+}
+
+.ca-wrap * {
+  box-sizing: border-box;
+}
+
+.ca-hero {
+  padding: 30px;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #102a35, #087f75);
+  color: #fff;
+  margin-bottom: 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ca-hero::after {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  right: -65px;
+  top: -100px;
+}
+
+.ca-kicker {
+  color: #e2c58f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ca-hero h2,
+.ca-hero h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  margin: 12px 0;
+  color: #fff;
+}
+
+.ca-hero p {
+  color: #d5e6e3;
+  line-height: 1.7;
+  max-width: 650px;
+  margin: 0;
+}
+
+.ca-contact-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.ca-contact-strip > * {
+  min-width: 0;
+}
+
+.ca-contact-strip a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid var(--ca-border);
+  border-radius: 15px;
+  background: #fff;
+  color: var(--ca-text);
+  text-decoration: none;
+  transition: .2s ease;
+}
+
+.ca-contact-strip a:hover {
+  border-color: var(--ca-teal);
+  transform: translateY(-2px);
+}
+
+.ca-contact-strip svg {
+  color: var(--ca-teal);
+  flex-shrink: 0;
+}
+
+.ca-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.ca-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--ca-border);
+  border-radius: 18px;
+  padding: 23px;
+  box-shadow: 0 5px 20px rgba(16, 42, 53, .035);
+}
+
+.ca-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ca-card-heading h3 {
+  font-size: 18px;
+  color: var(--ca-navy);
+  margin: 0;
+}
+
+.ca-card-heading p {
+  font-size: 13px;
+  color: var(--ca-muted);
+  margin: 6px 0 0;
+}
+
+.ca-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ca-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ca-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ca-form input,
+.ca-form textarea,
+.ca-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #dce7e4;
+  border-radius: 11px;
+  background: #fbfdfc;
+  color: var(--ca-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: .2s ease;
+}
+
+.ca-form textarea {
+  min-height: 125px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.ca-form input:focus,
+.ca-form textarea:focus,
+.ca-form select:focus {
+  border-color: var(--ca-teal);
+  box-shadow: 0 0 0 3px rgba(8, 127, 117, .10);
+}
+
+.ca-submit {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 11px;
+  background: var(--ca-teal);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ca-submit:hover {
+  background: var(--ca-teal-dark);
+  transform: translateY(-1px);
+}
+
+.ca-submit:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ca-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--ca-border);
+  background: #fff;
+  color: var(--ca-teal);
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ca-request {
+  padding: 15px;
+  margin-bottom: 11px;
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ca-request:hover,
+.ca-request.active {
+  border-color: var(--ca-teal);
+  background: #f2faf8;
+}
+
+.ca-request h4 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  color: var(--ca-navy);
+  overflow-wrap: anywhere;
+}
+
+.ca-request p {
+  margin: 0;
+  color: var(--ca-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ca-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  margin-top: 10px;
+  border-radius: 30px;
+  background: #e8f6f1;
+  color: #08775f;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.ca-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ca-message {
+  max-width: 90%;
+  padding: 13px 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.ca-user-message {
+  align-self: flex-end;
+  background: #e6f4f1;
+  border-bottom-right-radius: 4px;
+}
+
+.ca-admin-message {
+  align-self: flex-start;
+  background: #f0f2f5;
+  border-bottom-left-radius: 4px;
+}
+
+.ca-followup {
+  padding-top: 17px;
+  border-top: 1px solid var(--ca-border);
+}
+
+.ca-notice,
+.ca-error {
+  padding: 13px 15px;
+  border-radius: 10px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ca-notice {
+  color: #08775f;
+  background: #e8f7f0;
+  border: 1px solid #c9ebdc;
+}
+
+.ca-error {
+  color: #a52e37;
+  background: #fff0f0;
+  border: 1px solid #f3d0d0;
+}
+
+.ca-privacy-note {
+  margin-top: 16px;
+  color: var(--ca-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ca-resolved {
+  color: #08775f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 850px) {
+  .ca-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .ca-wrap {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .ca-hero {
+    padding: 23px 19px;
+  }
+
+  .ca-contact-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .ca-card {
+    padding: 17px;
+  }
+
+  .ca-card-heading {
+    align-items: flex-start;
+  }
+
+  .ca-message {
+    max-width: 96%;
+  }
+}
