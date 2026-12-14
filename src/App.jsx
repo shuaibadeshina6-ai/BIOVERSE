@@ -1,4 +1,4 @@
-import React,{
+import React, {
   Suspense,
   lazy,
   useEffect,
@@ -43,6 +43,8 @@ import {
 import FloatingAIDock from "./components/FloatingAIDock.jsx";
 import BIOVERSEAIController from "./components/BIOVERSEAIController.jsx";
 import AppStyles from "./components/AppStyles.jsx";
+
+import NotificationBell from "./components/NotificationBell.jsx";
 
 import { supabase } from "./lib/supabaseClient.js";
 
@@ -111,13 +113,13 @@ const AchievementCentre = lazy(() =>
   import("./components/AchievementCentre.jsx")
 );
 
-// USER PROFILE CENTRE
-
 const ProfileCentre = lazy(() =>
   import("./components/ProfileCentre.jsx")
 );
 
-// CERTIFICATE VERIFICATION
+const NotificationsCentre = lazy(() =>
+  import("./components/NotificationsCentre.jsx")
+);
 
 const CertificateVerificationPage = lazy(() =>
   import("./components/CertificateVerificationPage.jsx")
@@ -304,23 +306,18 @@ const routePages = [
     path: "/bioverse-ai",
     Component: BIOVERSEAIController,
   },
-
-  // ACHIEVEMENT CENTRE
-
   {
     path: "/achievements",
     Component: AchievementCentre,
   },
-
-  // USER PROFILE CENTRE
-
   {
     path: "/profile",
     Component: ProfileCentre,
   },
-
-  // PUBLIC CERTIFICATE VERIFICATION
-
+  {
+    path: "/notifications",
+    Component: NotificationsCentre,
+  },
   {
     path: "/verify-certificate",
     Component: CertificateVerificationPage,
@@ -328,11 +325,6 @@ const routePages = [
 
   // FUTURE DEVELOPMENT PAGES
 
-  {
-    path: "/notifications",
-    title: "Notifications",
-    roadmap: true,
-  },
   {
     path: "/settings",
     title: "Account Settings",
@@ -354,8 +346,6 @@ const routePages = [
     adminOnly: true,
   },
 ];
-
-
 // ==========================================
 // LOADING SCREEN
 // ==========================================
@@ -521,11 +511,16 @@ function Sidebar({
     </>
   );
 }
+
+
 // ==========================================
 // TOPBAR
 // ==========================================
 
-function Topbar({ openSidebar, isAdmin }) {
+function Topbar({
+  openSidebar,
+  isAdmin,
+}) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -580,6 +575,22 @@ function Topbar({ openSidebar, isAdmin }) {
             Admin
           </span>
         )}
+
+        {/* NOTIFICATION ACCESS */}
+
+        <NotificationBell />
+
+        {/* PROFILE ACCESS */}
+
+        <button
+          type="button"
+          className="bv-profile-shortcut"
+          onClick={() => navigate("/profile")}
+          aria-label="Open my profile"
+          title="My Profile"
+        >
+          <UserRound size={20} />
+        </button>
 
         <button
           type="button"
@@ -638,8 +649,6 @@ function DashboardLayout({
     </div>
   );
 }
-
-
 // ==========================================
 // DASHBOARD PAGE
 // ==========================================
