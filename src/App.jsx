@@ -178,10 +178,6 @@ const navigation = [
     path: "/science-hub",
     icon: Dna,
   },
-{
-  path: "/life-simulator",
-  Component: LifeSimulatorWorld,
-},
 
 {
   label: "Life Simulator",
@@ -287,6 +283,11 @@ const routePages = [
     path: "/science-hub",
     Component: InteractiveScienceHub,
   },
+{
+  path: "/life-simulator",
+  Component: LifeSimulatorWorld,
+},
+
   {
     path: "/virtual-lab",
     Component: VirtualLabHub,
