@@ -195,11 +195,25 @@ export const navigationSections = [
         adminOnly: true,
       },
       {
-        label: "Admin Notifications",
-        path: "/admin/notifications",
-        icon: Bell,
-        adminOnly: true,
-      },
+        {
+  id: "administration",
+  title: "ADMINISTRATION",
+  adminOnly: true,
+  items: [
+    {
+      label: "Admin Dashboard",
+      path: "/admin",
+      icon: ShieldCheck,
+      adminOnly: true,
+    },
+    {
+      label: "Admin Notifications",
+      path: "/admin/notifications",
+      icon: Bell,
+      adminOnly: true,
+    },
+  ],
+},
       {
         label: "Support Messages",
         path: "/admin/support",
