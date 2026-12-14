@@ -1,14 +1,11 @@
-name: BIOVERSE Android APK
+name: BIOVERSE Signed Android Release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
-  build-android:
-    name: Build BIOVERSE Android APK
+  build-release:
+    name: Build signed BIOVERSE APK and AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -29,15 +26,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Copy uploaded BIOVERSE icons
+      - name: Copy BIOVERSE icons
         run: |
           mkdir -p public resources
-
           cp apple-touch-icon.png public/apple-touch-icon.png
           cp bioverse-icon-192.png public/bioverse-icon-192.png
           cp bioverse-icon-512.png public/bioverse-icon-512.png
           cp bioverse-maskable-512.png public/bioverse-maskable-512.png
-
           cp icon.png resources/icon.png
 
       - name: Install Capacitor asset generator
@@ -52,21 +47,81 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Generate Android launcher icons
+      - name: Generate Android icons
         run: npx capacitor-assets generate --android --assetPath resources
 
-      - name: Synchronize Android project
+      - name: Synchronize Android
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Signing key secret is missing."
+            exit 1
+          fi
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/bioverse-release.jks
+          test -s android/app/bioverse-release.jks
+
+      - name: Configure release signing
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+
+          if "bioverse-release.jks" in source:
+              raise SystemExit("Signing configuration already exists.")
+
+          match = re.search(r'android\s*\{', source)
+          if not match:
+              raise SystemExit("Android configuration not found.")
+
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("bioverse-release.jks")
+                      storePassword System.getenv("RELEASE_STORE_PASSWORD")
+                      keyAlias "bioverse"
+                      keyPassword System.getenv("RELEASE_STORE_PASSWORD")
+                  }
+              }
+          """
+
+          source = source[:match.end()] + "\n" + signing + source[match.end():]
+
+          release = re.search(r'buildTypes\s*\{\s*release\s*\{', source)
+          if not release:
+              raise SystemExit("Release build type not found.")
+
+          source = (
+              source[:release.end()]
+              + "\n            signingConfig signingConfigs.release"
+              + source[release.end():]
+          )
+
+          path.write_text(source)
+          PY
+
+      - name: Build signed APK and AAB
         working-directory: android
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease bundleRelease
 
-      - name: Upload BIOVERSE APK
+      - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: BIOVERSE-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: BIOVERSE-Signed-Release
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
