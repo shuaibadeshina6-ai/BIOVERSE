@@ -177,6 +177,11 @@ const navigation = [
     path: "/science-hub",
     icon: Dna,
   },
+{
+  label: "Life Simulator",
+  path: "/life-simulator",
+  icon: Globe,
+},
   {
     label: "Virtual Laboratory",
     path: "/virtual-lab",
