@@ -706,19 +706,83 @@ export default function AdminCentre() {
     </>
   );
 
-  const renderAnalytics = () => (
+    const renderAnalytics = () => (
     <>
       <div className="exec-section-intro">
-        <span className="exec-eyebrow">INSTITUTIONAL PERFORMANCE</span>
+        <span className="exec-eyebrow">
+          INSTITUTIONAL PERFORMANCE
+        </span>
+
         <h2>Platform Analytics</h2>
+
         <p>
           Operational figures derived from the current database records.
         </p>
       </div>
 
       <div className="exec-stats-grid">
+
         <StatCard
           label="Members Loaded"
+          value={metrics.totalUsers}
+          description="Accounts returned by the user directory"
+          icon={Users}
+        />
+
+        <StatCard
+          label="Active Today"
+          value={metrics.activeToday}
+          description="Unique users with recorded activity today"
+          icon={Activity}
+        />
+
+        <StatCard
+          label="Total Activities"
+          value={metrics.totalActivities}
+          description="Activity events recorded in the database"
+          icon={BarChart3}
+        />
+
+        <StatCard
+          label="Pending Support"
+          value={metrics.pendingSupport}
+          description="Requests not marked as resolved"
+          icon={MessageSquare}
+        />
+
+        <StatCard
+          label="User Reports"
+          value={metrics.totalReports}
+          description="Reports recorded by the platform"
+          icon={FileText}
+        />
+
+      </div>
+
+      <div className="exec-panel">
+
+        <div className="exec-panel-heading">
+          <div>
+            <h3>Data Coverage</h3>
+
+            <span className="exec-muted">
+              Latest records loaded for this administrative session
+            </span>
+          </div>
+
+          <BarChart3 size={20} />
+        </div>
+
+        <div className="exec-data-note">
+          The user directory is limited to the latest 200 accounts.
+          Activity, support and audit timelines display up to 100
+          recent records each. Database totals are shown where
+          exact counts are available.
+        </div>
+
+      </div>
+    </>
+  );
        const renderSupport = () => (
     <>
       <div className="exec-section-intro">
