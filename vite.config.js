@@ -9,12 +9,15 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
 
-      includeAssets: [],
+      includeAssets: [
+        "bioverse-icon.svg"
+      ],
 
       manifest: {
         id: "/",
         name: "BIOVERSE",
         short_name: "Bioverse",
+
         description:
           "Explore Life. Understand Science. An interactive Life Sciences learning and research platform.",
 
@@ -34,19 +37,15 @@ export default defineConfig({
 
         icons: [
           {
-            src: "/bioverse-icon-192.png",
-            sizes: "192x192",
-            type: "image/png"
+            src: "/bioverse-icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any"
           },
           {
-            src: "/bioverse-icon-512.png",
-            sizes: "512x512",
-            type: "image/png"
-          },
-          {
-            src: "/bioverse-maskable-512.png",
-            sizes: "512x512",
-            type: "image/png",
+            src: "/bioverse-icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
             purpose: "maskable"
           }
         ]
