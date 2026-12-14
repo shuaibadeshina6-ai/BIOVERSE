@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-android:
-    name: Build BIOVERSE APK
+    name: Build BIOVERSE Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,16 +29,36 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Copy uploaded BIOVERSE icons
+        run: |
+          mkdir -p public resources
+
+          cp apple-touch-icon.png public/apple-touch-icon.png
+          cp bioverse-icon-192.png public/bioverse-icon-192.png
+          cp bioverse-icon-512.png public/bioverse-icon-512.png
+          cp bioverse-maskable-512.png public/bioverse-maskable-512.png
+
+          cp icon.png resources/icon.png
+
+      - name: Install Capacitor asset generator
+        run: npm install --no-save @capacitor/assets
+
       - name: Build BIOVERSE
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Generate Android launcher icons
+        run: npx capacitor-assets generate --android --assetPath resources
+
       - name: Synchronize Android project
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
