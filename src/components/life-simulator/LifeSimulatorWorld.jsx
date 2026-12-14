@@ -926,211 +926,39 @@ export default function LifeSimulatorWorld() {
           gap: "15px",
         }}
       >
-        {/* ECOSYSTEM WORLD */}
+             {/* ECOSYSTEM WORLD */}
 
-        <div style={panelStyle}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "10px",
-              flexWrap: "wrap",
-              marginBottom: "12px",
-            }}
-          >
-            <div>
-              <strong style={{ fontSize: "15px" }}>
-                🌍 {habitatId === "forest" ? "Forest" : "Grassland"} World
-              </strong>
+<div style={panelStyle}>
+  <LifeSimulatorHabitat
+    habitatId={habitatId}
+    world={world}
+    selectedOrganism={selectedOrganism}
+    onSelectOrganism={setSelectedOrganism}
+    onPlaceOrganism={(position) =>
+      introduceOrganism(selectedPaletteOrganism, position)
+    }
+  />
 
-              <p
-                style={{
-                  margin: "4px 0 0",
-                  color: "#819087",
-                  fontSize: "10px",
-                }}
-              >
-                Select an organism below, then tap the world to place it.
-              </p>
-            </div>
-
-            <span
-              style={{
-                background: "#e6f4eb",
-                color: "#19744e",
-                padding: "6px 9px",
-                borderRadius: "20px",
-                fontSize: "10px",
-                fontWeight: 700,
-              }}
-            >
-              {world.organisms.length} organisms
-            </span>
-          </div>
-
-          <div
-            onClick={handleStageClick}
-            style={{
-              width: "100%",
-              height: "390px",
-              position: "relative",
-              overflow: "hidden",
-              borderRadius: "15px",
-              cursor: "crosshair",
-              background:
-                habitatId === "forest"
-                  ? "linear-gradient(180deg, #bce7c9 0%, #d7edc9 48%, #9ac47e 100%)"
-                  : "linear-gradient(180deg, #c8e9f4 0%, #e1efc9 50%, #b6d88e 100%)",
-              border: "2px solid #b9d6bd",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                top: "10px",
-                left: "12px",
-                fontSize: "26px",
-                opacity: 0.6,
-                pointerEvents: "none",
-              }}
-            >
-              ☀️
-            </div>
-
-            <div
-              style={{
-                position: "absolute",
-                bottom: "8px",
-                right: "12px",
-                fontSize: "27px",
-                opacity: 0.5,
-                pointerEvents: "none",
-              }}
-            >
-              🌱
-            </div>
-
-            {habitatId === "forest" && (
-              <>
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "30px",
-                    right: "13%",
-                    fontSize: "45px",
-                    opacity: 0.3,
-                    pointerEvents: "none",
-                  }}
-                >
-                  🌲
-                </div>
-
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: "25px",
-                    left: "8%",
-                    fontSize: "38px",
-                    opacity: 0.35,
-                    pointerEvents: "none",
-                  }}
-                >
-                  🌳
-                </div>
-              </>
-            )}
-
-            {world.organisms.map((instance) => {
-              const organism = getLifeSimulatorOrganism(
-                instance.organismId
-              );
-
-              if (!organism) return null;
-
-              const selected =
-                selectedOrganism === instance.instanceId;
-
-              return (
-                <button
-                  type="button"
-                  key={instance.instanceId}
-                  title={organism.name}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSelectedOrganism(instance.instanceId);
-                  }}
-                  style={{
-                    position: "absolute",
-                    left: `${instance.x}%`,
-                    top: `${instance.y}%`,
-                    transform: "translate(-50%, -50%)",
-                    width: "43px",
-                    height: "43px",
-                    borderRadius: "50%",
-                    border: selected
-                      ? "3px solid #087c50"
-                      : "1px solid rgba(255,255,255,0.8)",
-                    background: selected
-                      ? "#ffffff"
-                      : "rgba(255,255,255,0.78)",
-                    boxShadow: selected
-                      ? "0 0 0 5px rgba(20,130,80,0.2)"
-                      : "0 2px 6px rgba(0,0,0,0.12)",
-                    cursor: "pointer",
-                    fontSize: "24px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    zIndex: selected ? 5 : 2,
-                    padding: 0,
-                  }}
-                >
-                  {organism.emoji}
-                </button>
-              );
-            })}
-
-            {world.organisms.length === 0 && (
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#52765d",
-                  fontSize: "13px",
-                  textAlign: "center",
-                  padding: "20px",
-                }}
-              >
-                Your ecosystem is empty.
-                <br />
-                Select an organism and place it here.
-              </div>
-            )}
-          </div>
-
-          <div
-            style={{
-              background: "#edf6ef",
-              borderRadius: "10px",
-              padding: "10px",
-              marginTop: "10px",
-              fontSize: "11px",
-              color: "#547061",
-            }}
-          >
-            Selected for placement:{" "}
-            <strong>
-              {getLifeSimulatorOrganism(
-                selectedPaletteOrganism
-              )?.name || "None"}
-            </strong>
-          </div>
-        </div>
-
+  <div
+    style={{
+      background: "#edf6ef",
+      borderRadius: "10px",
+      padding: "10px",
+      marginTop: "10px",
+      fontSize: "11px",
+      color: "#547061",
+    }}
+  >
+    Selected for placement:{" "}
+    <strong>
+      {getLifeSimulatorOrganism(
+        selectedPaletteOrganism
+      )?.name || "None"}
+    </strong>
+    <br />
+    Organisms in ecosystem: {world.organisms.length}
+  </div>
+</div>
         {/* ORGANISM SELECTOR */}
 
         <div style={panelStyle}>
