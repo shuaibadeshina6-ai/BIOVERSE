@@ -44,7 +44,57 @@ export default function LifeSimulatorHabitat({
     });
   };
 
-  return (
+  return (    <>
+      <style>{`
+        @keyframes life-cloud-drift {
+          0%, 100% { translate: 0 0; }
+          50% { translate: 22px 0; }
+        }
+
+        @keyframes life-sun-pulse {
+          0%, 100% { box-shadow: 0 0 25px #fff3a6; }
+          50% { box-shadow: 0 0 48px #fff3a6; }
+        }
+
+        @keyframes life-plant-sway {
+          0%, 100% { rotate: -3deg; }
+          50% { rotate: 4deg; }
+        }
+
+        @keyframes life-organism-float {
+          0%, 100% { translate: 0 0; }
+          50% { translate: 0 -4px; }
+        }
+
+        .life-cloud {
+          animation: life-cloud-drift 12s ease-in-out infinite;
+        }
+
+        .life-sun {
+          animation: life-sun-pulse 4s ease-in-out infinite;
+        }
+
+        .life-plant {
+          animation: life-plant-sway 3s ease-in-out infinite;
+          transform-origin: bottom center;
+        }
+
+        .life-tree {
+          animation: life-plant-sway 5s ease-in-out infinite;
+          transform-origin: bottom center;
+        }
+
+        .life-organism {
+          animation: life-organism-float 3s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .life-cloud, .life-sun, .life-plant,
+          .life-tree, .life-organism {
+            animation: none;
+          }
+        }
+      `}</style>
     <div
       style={{
         width: "100%",
@@ -302,6 +352,7 @@ export default function LifeSimulatorHabitat({
         🌱 Select an organism to inspect it. Tap an open
         area to introduce the currently selected species.
       </div>
-    </div>
+        </div>
+    </>
   );
 }
