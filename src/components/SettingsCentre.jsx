@@ -1,29 +1,34 @@
 import React, { useCallback, useEffect, useState } from "react";
-
 import {
-  Settings,
   UserRound,
   GraduationCap,
   BookOpen,
+  Settings,
   Bell,
+  Eye,
+  EyeOff,
   ShieldCheck,
-  HelpCircle,
-  LogOut,
+  Lock,
   Save,
   RefreshCw,
   Check,
   AlertCircle,
-  Eye,
-  EyeOff,
-  Lock,
+  HelpCircle,
+  LogOut,
   Building2,
+  Globe,
+  Palette,
+  SlidersHorizontal,
   Accessibility,
   Monitor,
+  MessageCircle,
   Mail,
+  Camera,
   ChevronRight,
-  Sparkles,
-  SlidersHorizontal,
+  Database,
 } from "lucide-react";
+
+import "./settingsCentre.css";
 
 import {
   getSettingsOverview,
@@ -31,49 +36,36 @@ import {
   updateAcademicSettings,
   updateLearningPreferences,
   updateSettingsNotifications,
+  updateGeneralSettings,
+  updatePrivacyPreferences,
   changeAccountPassword,
   signOutAccount,
 } from "../services/settingsService";
 
-import "./settingsCentre.css";
-
-const SETTINGS_SECTIONS = [
-  {
-    id: "account",
-    label: "Account",
-    description: "Personal information",
-    icon: UserRound,
-  },
-  {
-    id: "academic",
-    label: "Academic Affiliation",
-    description: "Your academic background",
-    icon: GraduationCap,
-  },
-  {
-    id: "learning",
-    label: "Learning Preferences",
-    description: "Customise your experience",
-    icon: BookOpen,
-  },
-  {
-    id: "notifications",
-    label: "Notifications",
-    description: "Communication preferences",
-    icon: Bell,
-  },
-  {
-    id: "security",
-    label: "Security & Privacy",
-    description: "Protect your account",
-    icon: ShieldCheck,
-  },
-  {
-    id: "support",
-    label: "Help & Support",
-    description: "Get assistance",
-    icon: HelpCircle,
-  },
+const DISCIPLINES = [
+  "Biochemistry",
+  "Microbiology",
+  "Botany",
+  "Zoology",
+  "Biology",
+  "Anatomy",
+  "Physiology",
+  "Genetics",
+  "Molecular Biology",
+  "Cell Biology",
+  "Ecology",
+  "Evolutionary Biology",
+  "Neuroscience",
+  "Immunology",
+  "Parasitology",
+  "Virology",
+  "Mycology",
+  "Biotechnology",
+  "Pharmacology",
+  "Biomedical Science",
+  "Marine Biology",
+  "Environmental Biology",
+  "Bioinformatics",
 ];
 
 const ACADEMIC_LEVELS = [
@@ -83,41 +75,22 @@ const ACADEMIC_LEVELS = [
   "400L",
   "500L",
   "600L",
-  "Postgraduate",
+  "700L",
   "Masters",
   "PhD",
-  "Researcher",
-  "Independent Learner",
-];
-
-const DISCIPLINES = [
-  "Biochemistry",
-  "Microbiology",
-  "Botany",
-  "Zoology",
-  "Biology",
+  "Research",
 ];
 
 const NOTIFICATION_CATEGORIES = [
   {
-    id: "system",
-    label: "System Updates",
-    description: "Important BIOVERSE platform updates.",
+    id: "learning",
+    label: "Learning Updates",
+    description: "Course, lesson and learning progress updates.",
   },
   {
-    id: "mentions",
-    label: "Mentions & Replies",
-    description: "When someone mentions or replies to you.",
-  },
-  {
-    id: "research",
-    label: "Research Activities",
-    description: "Updates relating to research activities.",
-  },
-  {
-    id: "community",
-    label: "Community Activities",
-    description: "Community discussions and interactions.",
+    id: "assessments",
+    label: "Assessments",
+    description: "Examinations, quizzes and assessment results.",
   },
   {
     id: "achievements",
@@ -125,17 +98,86 @@ const NOTIFICATION_CATEGORIES = [
     description: "Badges, certificates and milestones.",
   },
   {
-    id: "contributions",
-    label: "Contributions",
-    description: "Updates about your shared contributions.",
+    id: "community",
+    label: "Community",
+    description: "Community activity and connections.",
+  },
+  {
+    id: "research",
+    label: "Research",
+    description: "Research updates and collaboration activity.",
+  },
+  {
+    id: "system",
+    label: "System Updates",
+    description: "Important BIOVERSE announcements.",
   },
 ];
+
+const DEFAULT_SETTINGS = {
+  account: {
+    fullName: "",
+    username: "",
+    email: "",
+    bio: "",
+    professionalTitle: "",
+  },
+  academic: {
+    institution: "",
+    faculty: "",
+    department: "",
+    programme: "",
+    academicLevel: "100L",
+    specialisation: "",
+    researchInterests: "",
+  },
+  learningPreferences: {
+    fontSize: "medium",
+    readingLayout: "comfortable",
+    preferredLevel: "100L",
+    preferredDisciplines: [],
+    preferredContent: "all",
+    accessibility: {
+      reduceMotion: false,
+      highContrast: false,
+    },
+  },
+  generalSettings: {
+    theme: "system",
+    language: "en",
+    timezone: "Africa/Lagos",
+    date_format: "DD/MM/YYYY",
+    reduced_motion: false,
+    email_visibility: false,
+    profile_visibility: true,
+  },
+  notificationPreferences: {
+    in_app_enabled: true,
+    push_enabled: false,
+    email_enabled: true,
+    email_digest: "weekly",
+    category_preferences: {},
+  },
+  privacyPreferences: {
+    profile_discoverability: true,
+    show_academic_affiliation: true,
+    show_achievements: true,
+    allow_direct_messages: true,
+    allow_connection_requests: true,
+    allow_activity_tracking: true,
+    allow_ai_personalization: true,
+    allow_research_contributions: false,
+    data_collection_consent: false,
+  },
+  accountCreatedAt: null,
+  emailConfirmedAt: null,
+};
 
 function FormField({
   label,
   value,
   onChange,
-  placeholder,
+  placeholder = "",
   type = "text",
   required = false,
   disabled = false,
@@ -147,7 +189,7 @@ function FormField({
         type={type}
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder || ""}
+        placeholder={placeholder}
         required={required}
         disabled={disabled}
       />
@@ -159,17 +201,15 @@ function SelectField({
   label,
   value,
   onChange,
-  options,
-  placeholder = "Select an option",
+  options = [],
 }) {
   return (
     <label className="sc-field">
       <span>{label}</span>
       <select
-        value={value || ""}
+        value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">{placeholder}</option>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -180,10 +220,15 @@ function SelectField({
   );
 }
 
-function Toggle({ checked, onChange, label, description }) {
+function Toggle({
+  label,
+  description,
+  checked,
+  onChange,
+}) {
   return (
     <div className="sc-toggle-row">
-      <div>
+      <div className="sc-toggle-copy">
         <strong>{label}</strong>
         {description && <p>{description}</p>}
       </div>
@@ -201,28 +246,88 @@ function Toggle({ checked, onChange, label, description }) {
   );
 }
 
+function SectionButton({
+  id,
+  label,
+  description,
+  icon: Icon,
+  active,
+  onClick,
+}) {
+  return (
+    <button
+      type="button"
+      className={`sc-nav-item ${active ? "active" : ""}`}
+      onClick={() => onClick(id)}
+    >
+      <Icon size={19} />
+      <span>
+        <strong>{label}</strong>
+        <small>{description}</small>
+      </span>
+      <ChevronRight size={16} />
+    </button>
+  );
+}
+
 export default function SettingsCentre() {
   const [activeSection, setActiveSection] = useState("account");
-  const [settings, setSettings] = useState(null);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
-
-  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     try {
-      setLoading(true);
-      setMessage(null);
       const result = await getSettingsOverview();
-      setSettings(result);
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message || "Unable to load your settings.",
-      });
+
+      if (result) {
+        setSettings((previous) => ({
+          ...DEFAULT_SETTINGS,
+          ...previous,
+          ...result,
+          account: {
+            ...DEFAULT_SETTINGS.account,
+            ...result.account,
+          },
+          academic: {
+            ...DEFAULT_SETTINGS.academic,
+            ...result.academic,
+          },
+          learningPreferences: {
+            ...DEFAULT_SETTINGS.learningPreferences,
+            ...result.learningPreferences,
+            accessibility: {
+              ...DEFAULT_SETTINGS.learningPreferences.accessibility,
+              ...result.learningPreferences?.accessibility,
+            },
+            preferredDisciplines:
+              result.learningPreferences?.preferredDisciplines ?? [],
+          },
+          generalSettings: {
+            ...DEFAULT_SETTINGS.generalSettings,
+            ...result.generalSettings,
+          },
+          notificationPreferences: {
+            ...DEFAULT_SETTINGS.notificationPreferences,
+            ...result.notificationPreferences,
+          },
+          privacyPreferences: {
+            ...DEFAULT_SETTINGS.privacyPreferences,
+            ...result.privacyPreferences,
+          },
+        }));
+      }
+    } catch (err) {
+      console.error("Settings loading error:", err);
+      setError(err.message || "Unable to load your settings.");
     } finally {
       setLoading(false);
     }
@@ -240,6 +345,7 @@ export default function SettingsCentre() {
         [field]: value,
       },
     }));
+    setMessage("");
   };
 
   const updateNestedLocal = (section, parent, field, value) => {
@@ -253,61 +359,54 @@ export default function SettingsCentre() {
         },
       },
     }));
+    setMessage("");
   };
 
   const saveSettings = async () => {
-    if (!settings || saving) return;
+    setSaving(true);
+    setMessage("");
+    setError("");
 
     try {
-      setSaving(true);
-      setMessage(null);
+      switch (activeSection) {
+        case "account":
+          await updateAccountSettings(settings.account);
+          break;
 
-      if (activeSection === "account") {
-        await updateAccountSettings({
-          full_name: settings.account.fullName,
-          username: settings.account.username,
-          bio: settings.account.bio,
-          professional_title:
-            settings.account.professionalTitle,
-        });
+        case "academic":
+          await updateAcademicSettings(settings.academic);
+          break;
+
+        case "learning":
+          await updateLearningPreferences(
+            settings.learningPreferences
+          );
+          break;
+
+        case "general":
+          await updateGeneralSettings(settings.generalSettings);
+          break;
+
+        case "notifications":
+          await updateSettingsNotifications(
+            settings.notificationPreferences
+          );
+          break;
+
+        case "privacy":
+          await updatePrivacyPreferences(
+            settings.privacyPreferences
+          );
+          break;
+
+        default:
+          throw new Error("This section cannot be saved here.");
       }
 
-      if (activeSection === "academic") {
-        await updateAcademicSettings({
-          institution: settings.academic.institution,
-          faculty: settings.academic.faculty,
-          department: settings.academic.department,
-          programme: settings.academic.programme,
-          academic_level: settings.academic.academicLevel,
-          specialisation: settings.academic.specialisation,
-          research_interests:
-            settings.academic.researchInterests,
-        });
-      }
-
-      if (activeSection === "learning") {
-        await updateLearningPreferences(
-          settings.learningPreferences
-        );
-      }
-
-      if (activeSection === "notifications") {
-        await updateSettingsNotifications(
-          settings.notificationPreferences
-        );
-      }
-
-      await loadSettings();
-
-      setMessage({
-        type: "success",
-        text: "Your settings have been saved successfully.",
-      });
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message || "Unable to save your settings.",
-      });
+      setMessage("Your settings have been saved successfully.");
+    } catch (err) {
+      console.error("Settings save error:", err);
+      setError(err.message || "Unable to save your settings.");
     } finally {
       setSaving(false);
     }
@@ -315,41 +414,28 @@ export default function SettingsCentre() {
 
   const handlePasswordChange = async (event) => {
     event.preventDefault();
+    setMessage("");
+    setError("");
 
     if (password.length < 8) {
-      setMessage({
-        type: "error",
-        text: "Your password must contain at least 8 characters.",
-      });
+      setError("Your password must contain at least eight characters.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage({
-        type: "error",
-        text: "Your passwords do not match.",
-      });
+      setError("Your passwords do not match.");
       return;
     }
 
+    setSaving(true);
+
     try {
-      setSaving(true);
-      setMessage(null);
-
       await changeAccountPassword(password);
-
       setPassword("");
       setConfirmPassword("");
-
-      setMessage({
-        type: "success",
-        text: "Your password has been updated.",
-      });
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message || "Password update failed.",
-      });
+      setMessage("Your password has been updated.");
+    } catch (err) {
+      setError(err.message || "Password update failed.");
     } finally {
       setSaving(false);
     }
@@ -357,150 +443,173 @@ export default function SettingsCentre() {
 
   const handleSignOut = async () => {
     try {
-      setSaving(true);
       await signOutAccount();
-    } catch (error) {
-      setSaving(false);
-      setMessage({
-        type: "error",
-        text: error.message || "Unable to sign out.",
-      });
+    } catch (err) {
+      setError(err.message || "Unable to sign out.");
     }
   };
+  const sections = [
+    {
+      id: "account",
+      label: "Account",
+      description: "Personal information",
+      icon: UserRound,
+    },
+    {
+      id: "academic",
+      label: "Academic Profile",
+      description: "Education and research",
+      icon: GraduationCap,
+    },
+    {
+      id: "learning",
+      label: "Learning Preferences",
+      description: "Your learning experience",
+      icon: BookOpen,
+    },
+    {
+      id: "general",
+      label: "General Settings",
+      description: "Appearance and language",
+      icon: Settings,
+    },
+    {
+      id: "notifications",
+      label: "Notifications",
+      description: "Communication preferences",
+      icon: Bell,
+    },
+    {
+      id: "privacy",
+      label: "Privacy Controls",
+      description: "Information and visibility",
+      icon: Eye,
+    },
+    {
+      id: "security",
+      label: "Security",
+      description: "Password and account access",
+      icon: ShieldCheck,
+    },
+    {
+      id: "support",
+      label: "Support",
+      description: "Help and account assistance",
+      icon: HelpCircle,
+    },
+  ];
 
   if (loading) {
     return (
-      <main className="sc-page sc-loading">
-        <RefreshCw className="sc-spin" size={30} />
-        <p>Loading your BIOVERSE settings...</p>
-      </main>
+      <div className="settings-centre sc-loading">
+        <RefreshCw className="sc-spin" size={28} />
+        <p>Loading your settings...</p>
+      </div>
     );
   }
-
-  if (!settings) {
-    return (
-      <main className="sc-page">
-        <div className="sc-error-state">
-          <AlertCircle size={30} />
-          <h2>Settings unavailable</h2>
-          <p>We couldn't retrieve your account settings.</p>
-          <button onClick={loadSettings}>Try Again</button>
-        </div>
-      </main>
-    );
-  }
-
-  const currentSection = SETTINGS_SECTIONS.find(
-    (section) => section.id === activeSection
-  );
 
   return (
-    <main className="sc-page">
+    <div className="settings-centre">
       <header className="sc-header">
-        <div className="sc-header-icon">
-          <Settings size={27} />
-        </div>
-
         <div>
-          <span className="sc-eyebrow">
-            BIOVERSE PERSONALISATION
-          </span>
+          <span className="sc-eyebrow">PERSONALISATION</span>
           <h1>Settings Centre</h1>
           <p>
-            Manage your account, academic identity and
-            learning experience.
+            Manage your BIOVERSE account, learning experience
+            and preferences.
           </p>
         </div>
 
         <button
-          className="sc-refresh"
+          type="button"
+          className="sc-refresh-button"
           onClick={loadSettings}
-          title="Refresh settings"
+          disabled={loading}
         >
-          <RefreshCw size={18} />
+          <RefreshCw size={17} />
+          Refresh
         </button>
       </header>
 
       {message && (
-        <div
-          className={`sc-message sc-${message.type}`}
-          role="status"
-        >
-          {message.type === "success" ? (
-            <Check size={18} />
-          ) : (
-            <AlertCircle size={18} />
-          )}
-
-          <span>{message.text}</span>
-
-          <button onClick={() => setMessage(null)}>×</button>
+        <div className="sc-alert sc-success">
+          <Check size={18} />
+          {message}
         </div>
       )}
 
-      <div className="sc-workspace">
-        <aside className="sc-navigation">
-          <div className="sc-nav-heading">
-            <SlidersHorizontal size={17} />
-            <span>SETTINGS</span>
+      {error && (
+        <div className="sc-alert sc-error">
+          <AlertCircle size={18} />
+          {error}
+        </div>
+      )}
+
+      <div className="sc-layout">
+        <aside className="sc-sidebar">
+          <div className="sc-sidebar-heading">
+            <h3>Preferences</h3>
+            <span>Manage your account</span>
           </div>
 
-          {SETTINGS_SECTIONS.map((section) => {
-            const Icon = section.icon;
-
-            return (
-              <button
+          <nav className="sc-navigation">
+            {sections.map((section) => (
+              <SectionButton
                 key={section.id}
-                className={`sc-nav-item ${
-                  activeSection === section.id ? "active" : ""
-                }`}
-                onClick={() => {
-                  setActiveSection(section.id);
-                  setMessage(null);
-                }}
-              >
-                <Icon size={19} />
+                {...section}
+                active={activeSection === section.id}
+                onClick={setActiveSection}
+              />
+            ))}
+          </nav>
 
-                <span>
-                  <strong>{section.label}</strong>
-                  <small>{section.description}</small>
-                </span>
-
-                <ChevronRight size={16} />
-              </button>
-            );
-          })}
-
-          <div className="sc-nav-footer">
-            <Sparkles size={17} />
-            <span>
-              Your BIOVERSE experience, your preferences.
-            </span>
+          <div className="sc-sidebar-bottom">
+            <ShieldCheck size={19} />
+            <div>
+              <strong>Your account matters</strong>
+              <p>
+                Keep your information accurate and your
+                preferences up to date.
+              </p>
+            </div>
           </div>
         </aside>
 
-        <section className="sc-content">
-          <div className="sc-section-heading">
-            <div>
-              <span className="sc-eyebrow">
-                PERSONAL SETTINGS
-              </span>
-              <h2>{currentSection?.label}</h2>
-              <p>{currentSection?.description}</p>
-            </div>
-          </div>
-
+        <main className="sc-content">
           {activeSection === "account" && (
             <div className="sc-panel">
               <div className="sc-panel-heading">
-                <UserRound size={20} />
+                <UserRound size={21} />
                 <div>
-                  <h3>Personal Information</h3>
+                  <h3>Account Information</h3>
                   <p>
-                    Manage the information associated with
-                    your BIOVERSE account.
+                    Manage the personal information associated
+                    with your BIOVERSE account.
                   </p>
                 </div>
+              </div>
+
+              <div className="sc-profile-overview">
+                <div className="sc-avatar-placeholder">
+                  <UserRound size={32} />
+                </div>
+                <div>
+                  <h3>
+                    {settings.account.fullName || "BIOVERSE Member"}
+                  </h3>
+                  <p>
+                    {settings.account.email || "Account email"}
+                  </p>
+                  <small>
+                    Your profile information helps identify
+                    you across BIOVERSE.
+                  </small>
+                </div>
+              </div>
+
+              <div className="sc-subheading">
+                <h3>Personal Details</h3>
+                <p>Update your basic account information.</p>
               </div>
 
               <div className="sc-form-grid">
@@ -510,6 +619,7 @@ export default function SettingsCentre() {
                   onChange={(value) =>
                     updateLocal("account", "fullName", value)
                   }
+                  placeholder="Enter your full name"
                   required
                 />
 
@@ -519,14 +629,13 @@ export default function SettingsCentre() {
                   onChange={(value) =>
                     updateLocal("account", "username", value)
                   }
-                  placeholder="Your username"
+                  placeholder="Choose a username"
                 />
 
                 <FormField
                   label="Email Address"
                   value={settings.account.email}
                   onChange={() => {}}
-                  type="email"
                   disabled
                 />
 
@@ -540,12 +649,12 @@ export default function SettingsCentre() {
                       value
                     )
                   }
-                  placeholder="e.g. Student, Researcher"
+                  placeholder="e.g. Biology Student"
                 />
               </div>
 
               <label className="sc-field">
-                <span>Personal Introduction</span>
+                <span>About Me</span>
                 <textarea
                   value={settings.account.bio}
                   onChange={(event) =>
@@ -559,26 +668,9 @@ export default function SettingsCentre() {
               <div className="sc-information">
                 <ShieldCheck size={18} />
                 <span>
-                  Your email address is managed through
-                  your authentication account.
-                </span>
-              </div>
-
-              <div className="sc-account-meta">
-                <span>
-                  Account created:{" "}
-                  {settings.accountCreatedAt
-                    ? new Date(
-                        settings.accountCreatedAt
-                      ).toLocaleDateString()
-                    : "Unavailable"}
-                </span>
-
-                <span>
-                  Email confirmation:{" "}
-                  {settings.emailConfirmedAt
-                    ? "Confirmed"
-                    : "Not confirmed"}
+                  Your email address is managed through your
+                  authentication account. Contact support if
+                  you need to change it.
                 </span>
               </div>
             </div>
@@ -589,22 +681,29 @@ export default function SettingsCentre() {
               <div className="sc-panel-heading">
                 <GraduationCap size={21} />
                 <div>
-                  <h3>Academic Affiliation</h3>
+                  <h3>Academic Profile</h3>
                   <p>
-                    Tell BIOVERSE about your academic
-                    background and interests.
+                    Tell BIOVERSE about your educational
+                    background and scientific interests.
                   </p>
                 </div>
               </div>
 
+              <div className="sc-subheading">
+                <h3>Institutional Information</h3>
+                <p>
+                  Add your institution and academic affiliation.
+                </p>
+              </div>
+
               <div className="sc-form-grid">
                 <FormField
-                  label="Institution / University"
+                  label="Institution"
                   value={settings.academic.institution}
                   onChange={(value) =>
                     updateLocal("academic", "institution", value)
                   }
-                  placeholder="Your institution"
+                  placeholder="University or institution"
                 />
 
                 <FormField
@@ -613,7 +712,7 @@ export default function SettingsCentre() {
                   onChange={(value) =>
                     updateLocal("academic", "faculty", value)
                   }
-                  placeholder="Your faculty"
+                  placeholder="Faculty or school"
                 />
 
                 <FormField
@@ -626,7 +725,7 @@ export default function SettingsCentre() {
                 />
 
                 <FormField
-                  label="Programme of Study"
+                  label="Programme"
                   value={settings.academic.programme}
                   onChange={(value) =>
                     updateLocal("academic", "programme", value)
@@ -638,11 +737,7 @@ export default function SettingsCentre() {
                   label="Academic Level"
                   value={settings.academic.academicLevel}
                   onChange={(value) =>
-                    updateLocal(
-                      "academic",
-                      "academicLevel",
-                      value
-                    )
+                    updateLocal("academic", "academicLevel", value)
                   }
                   options={ACADEMIC_LEVELS}
                 />
@@ -657,14 +752,21 @@ export default function SettingsCentre() {
                       value
                     )
                   }
-                  placeholder="Your specialisation"
+                  placeholder="Your area of specialisation"
                 />
+              </div>
+
+              <div className="sc-subheading">
+                <h3>Research Interests</h3>
+                <p>
+                  Identify the scientific areas you are
+                  interested in exploring.
+                </p>
               </div>
 
               <label className="sc-field">
                 <span>Research Interests</span>
                 <textarea
-                  rows={4}
                   value={settings.academic.researchInterests}
                   onChange={(event) =>
                     updateLocal(
@@ -673,19 +775,13 @@ export default function SettingsCentre() {
                       event.target.value
                     )
                   }
-                  placeholder="Describe your scientific or academic interests..."
+                  placeholder="Describe your scientific and research interests..."
+                  rows={5}
                 />
               </label>
-
-              <div className="sc-information">
-                <GraduationCap size={18} />
-                <span>
-                  Academic information helps personalise
-                  your learning experience.
-                </span>
-              </div>
             </div>
           )}
+
           {activeSection === "learning" && (
             <div className="sc-panel">
               <div className="sc-panel-heading">
@@ -693,15 +789,20 @@ export default function SettingsCentre() {
                 <div>
                   <h3>Learning Preferences</h3>
                   <p>
-                    Customise how you read and explore
-                    scientific materials.
+                    Customise how you study and explore
+                    scientific content.
                   </p>
                 </div>
               </div>
 
+              <div className="sc-subheading">
+                <h3>Reading Experience</h3>
+                <p>Adjust your preferred reading presentation.</p>
+              </div>
+
               <div className="sc-form-grid">
                 <SelectField
-                  label="Reading Font Size"
+                  label="Font Size"
                   value={settings.learningPreferences.fontSize}
                   onChange={(value) =>
                     updateLocal(
@@ -710,12 +811,7 @@ export default function SettingsCentre() {
                       value
                     )
                   }
-                  options={[
-                    "small",
-                    "medium",
-                    "large",
-                    "extra-large",
-                  ]}
+                  options={["small", "medium", "large"]}
                 />
 
                 <SelectField
@@ -731,7 +827,7 @@ export default function SettingsCentre() {
                   options={[
                     "comfortable",
                     "compact",
-                    "wide",
+                    "spacious",
                   ]}
                 />
 
@@ -856,6 +952,126 @@ export default function SettingsCentre() {
               />
             </div>
           )}
+          {activeSection === "general" && (
+            <div className="sc-panel">
+              <div className="sc-panel-heading">
+                <SlidersHorizontal size={21} />
+                <div>
+                  <h3>General Settings</h3>
+                  <p>
+                    Configure the appearance and general
+                    behaviour of BIOVERSE.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sc-subheading">
+                <h3>Appearance</h3>
+                <p>Choose how BIOVERSE looks on your device.</p>
+              </div>
+
+              <SelectField
+                label="Application Theme"
+                value={settings.generalSettings.theme}
+                onChange={(value) =>
+                  updateLocal("generalSettings", "theme", value)
+                }
+                options={["system", "light", "dark"]}
+              />
+
+              <div className="sc-subheading">
+                <h3>Regional Preferences</h3>
+                <p>
+                  Set your preferred language, timezone and
+                  date presentation.
+                </p>
+              </div>
+
+              <div className="sc-form-grid">
+                <SelectField
+                  label="Language"
+                  value={settings.generalSettings.language}
+                  onChange={(value) =>
+                    updateLocal("generalSettings", "language", value)
+                  }
+                  options={["en", "fr", "es", "ar"]}
+                />
+
+                <FormField
+                  label="Timezone"
+                  value={settings.generalSettings.timezone}
+                  onChange={(value) =>
+                    updateLocal("generalSettings", "timezone", value)
+                  }
+                  placeholder="e.g. Africa/Lagos"
+                />
+
+                <SelectField
+                  label="Date Format"
+                  value={settings.generalSettings.date_format}
+                  onChange={(value) =>
+                    updateLocal(
+                      "generalSettings",
+                      "date_format",
+                      value
+                    )
+                  }
+                  options={[
+                    "DD/MM/YYYY",
+                    "MM/DD/YYYY",
+                    "YYYY-MM-DD",
+                  ]}
+                />
+              </div>
+
+              <div className="sc-subheading">
+                <h3>Display Behaviour</h3>
+                <p>
+                  Control accessibility and profile display
+                  defaults.
+                </p>
+              </div>
+
+              <Toggle
+                label="Reduce Motion"
+                description="Reduce animations throughout the platform."
+                checked={settings.generalSettings.reduced_motion}
+                onChange={(value) =>
+                  updateLocal(
+                    "generalSettings",
+                    "reduced_motion",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Show Email on Profile"
+                description="Allow your email address to appear on your profile."
+                checked={settings.generalSettings.email_visibility}
+                onChange={(value) =>
+                  updateLocal(
+                    "generalSettings",
+                    "email_visibility",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Public Profile"
+                description="Allow other users to view your BIOVERSE profile."
+                checked={settings.generalSettings.profile_visibility}
+                onChange={(value) =>
+                  updateLocal(
+                    "generalSettings",
+                    "profile_visibility",
+                    value
+                  )
+                }
+              />
+            </div>
+          )}
 
           {activeSection === "notifications" && (
             <div className="sc-panel">
@@ -965,6 +1181,187 @@ export default function SettingsCentre() {
             </div>
           )}
 
+          {activeSection === "privacy" && (
+            <div className="sc-panel">
+              <div className="sc-panel-heading">
+                <Eye size={21} />
+                <div>
+                  <h3>Privacy Controls</h3>
+                  <p>
+                    Decide how your information and activity
+                    are shared across BIOVERSE.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sc-subheading">
+                <h3>Profile Visibility</h3>
+                <p>
+                  Control what other BIOVERSE users can
+                  discover about you.
+                </p>
+              </div>
+
+              <Toggle
+                label="Profile Discoverability"
+                description="Allow other users to discover your profile."
+                checked={
+                  settings.privacyPreferences.profile_discoverability
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "profile_discoverability",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Show Academic Affiliation"
+                description="Allow others to see your institution and academic background."
+                checked={
+                  settings.privacyPreferences.show_academic_affiliation
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "show_academic_affiliation",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Show Achievements"
+                description="Display your achievements, badges and certificates."
+                checked={
+                  settings.privacyPreferences.show_achievements
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "show_achievements",
+                    value
+                  )
+                }
+              />
+
+              <div className="sc-subheading">
+                <h3>Community Interactions</h3>
+                <p>
+                  Manage how other members interact with you.
+                </p>
+              </div>
+
+              <Toggle
+                label="Direct Messages"
+                description="Allow other users to send you direct messages."
+                checked={
+                  settings.privacyPreferences.allow_direct_messages
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "allow_direct_messages",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Connection Requests"
+                description="Allow other users to send connection requests."
+                checked={
+                  settings.privacyPreferences.allow_connection_requests
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "allow_connection_requests",
+                    value
+                  )
+                }
+              />
+
+              <div className="sc-subheading">
+                <h3>Data & Personalisation</h3>
+                <p>
+                  Control how your activity and preferences
+                  support BIOVERSE services.
+                </p>
+              </div>
+
+              <Toggle
+                label="Activity Tracking"
+                description="Allow BIOVERSE to record your learning activity for progress tracking."
+                checked={
+                  settings.privacyPreferences.allow_activity_tracking
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "allow_activity_tracking",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="AI Personalisation"
+                description="Allow BIOVERSE AI to use your learning preferences to personalise assistance."
+                checked={
+                  settings.privacyPreferences.allow_ai_personalization
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "allow_ai_personalization",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Research Contributions"
+                description="Allow your eligible research contributions to be used in BIOVERSE research activities."
+                checked={
+                  settings.privacyPreferences.allow_research_contributions
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "allow_research_contributions",
+                    value
+                  )
+                }
+              />
+
+              <Toggle
+                label="Data Collection Consent"
+                description="Consent to the data collection described in BIOVERSE's applicable privacy policy."
+                checked={
+                  settings.privacyPreferences.data_collection_consent
+                }
+                onChange={(value) =>
+                  updateLocal(
+                    "privacyPreferences",
+                    "data_collection_consent",
+                    value
+                  )
+                }
+              />
+
+              <div className="sc-information">
+                <ShieldCheck size={18} />
+                <span>
+                  Your privacy choices should be respected
+                  throughout the platform. Some settings may
+                  affect the availability of certain features.
+                </span>
+              </div>
+            </div>
+          )}
           {activeSection === "security" && (
             <div className="sc-panel">
               <div className="sc-panel-heading">
@@ -978,7 +1375,7 @@ export default function SettingsCentre() {
               </div>
 
               <div className="sc-security-card">
-                <div>
+                <div className="sc-security-heading">
                   <Lock size={21} />
                   <div>
                     <h4>Change Password</h4>
@@ -1042,32 +1439,62 @@ export default function SettingsCentre() {
                     className="sc-primary-button"
                     disabled={saving}
                   >
-                    <Lock size={16} />
-                    Update Password
+                    <Lock size={17} />
+                    {saving ? "Updating..." : "Update Password"}
                   </button>
                 </form>
               </div>
 
-              <div className="sc-information">
-                <ShieldCheck size={18} />
-                <span>
-                  BIOVERSE uses your authentication account
-                  to manage your sign-in credentials.
-                </span>
+              <div className="sc-security-card">
+                <div className="sc-security-heading">
+                  <Database size={21} />
+                  <div>
+                    <h4>Account Information</h4>
+                    <p>
+                      Review your account registration details.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="sc-account-metadata">
+                  <div>
+                    <span>Account Created</span>
+                    <strong>
+                      {settings.accountCreatedAt
+                        ? new Date(
+                            settings.accountCreatedAt
+                          ).toLocaleDateString()
+                        : "Not available"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Email Confirmation</span>
+                    <strong>
+                      {settings.emailConfirmedAt
+                        ? "Confirmed"
+                        : "Not confirmed"}
+                    </strong>
+                  </div>
+                </div>
               </div>
 
-              <div className="sc-account-action">
-                <div>
-                  <h4>Sign Out</h4>
-                  <p>
-                    Sign out of your current BIOVERSE session.
-                  </p>
+              <div className="sc-security-card sc-danger-card">
+                <div className="sc-security-heading">
+                  <LogOut size={21} />
+                  <div>
+                    <h4>Sign Out</h4>
+                    <p>
+                      Sign out of your BIOVERSE account
+                      on this device.
+                    </p>
+                  </div>
                 </div>
 
                 <button
+                  type="button"
                   className="sc-danger-button"
                   onClick={handleSignOut}
-                  disabled={saving}
                 >
                   <LogOut size={17} />
                   Sign Out
@@ -1083,75 +1510,83 @@ export default function SettingsCentre() {
                 <div>
                   <h3>Help & Support</h3>
                   <p>
-                    Find assistance with your BIOVERSE
-                    experience.
+                    Find assistance with your BIOVERSE account
+                    and settings.
                   </p>
                 </div>
               </div>
 
-              <div className="sc-support-list">
-                <div className="sc-support-item">
-                  <BookOpen size={21} />
-                  <div>
-                    <h4>Learning Assistance</h4>
-                    <p>
-                      Explore BIOVERSE learning resources
-                      and academic tools.
-                    </p>
-                  </div>
+              <div className="sc-support-card">
+                <div className="sc-support-icon">
+                  <MessageCircle size={23} />
                 </div>
-
-                <div className="sc-support-item">
-                  <Mail size={21} />
-                  <div>
-                    <h4>Contact & Feedback</h4>
-                    <p>
-                      Use the available BIOVERSE support
-                      channels to report an issue or
-                      share feedback.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="sc-support-item">
-                  <ShieldCheck size={21} />
-                  <div>
-                    <h4>Privacy & Account Safety</h4>
-                    <p>
-                      Keep your account credentials private
-                      and use a strong password.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="sc-about-card">
-                <Sparkles size={23} />
                 <div>
-                  <h3>About BIOVERSE</h3>
+                  <h4>Need Assistance?</h4>
                   <p>
-                    Explore life. Understand science.
-                    Discover knowledge without limits.
+                    If you experience problems with your
+                    account, settings or platform features,
+                    contact the BIOVERSE support team.
                   </p>
-                  <span>
-                    Your scientific learning ecosystem.
-                  </span>
                 </div>
+              </div>
+
+              <div className="sc-support-card">
+                <div className="sc-support-icon">
+                  <BookOpen size={23} />
+                </div>
+                <div>
+                  <h4>Learning Resources</h4>
+                  <p>
+                    Explore the Learning Centre, Scientific
+                    Library and other BIOVERSE resources
+                    to get the most out of the platform.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sc-support-card">
+                <div className="sc-support-icon">
+                  <ShieldCheck size={23} />
+                </div>
+                <div>
+                  <h4>Privacy & Security</h4>
+                  <p>
+                    Review your privacy preferences and
+                    account security settings regularly.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sc-information">
+                <Mail size={18} />
+                <span>
+                  Official support contact information will
+                  be provided through BIOVERSE's support
+                  infrastructure.
+                </span>
               </div>
             </div>
           )}
 
-          {(activeSection === "account" ||
-            activeSection === "academic" ||
-            activeSection === "learning" ||
-            activeSection === "notifications") && (
+          {[
+            "account",
+            "academic",
+            "learning",
+            "general",
+            "notifications",
+            "privacy",
+          ].includes(activeSection) && (
             <div className="sc-save-area">
-              <span>
-                Your changes are not saved until you
-                select Save Changes.
-              </span>
+              <div>
+                <strong>Save your changes</strong>
+                <p>
+                  Your preferences will be saved to your
+                  BIOVERSE account.
+                </p>
+              </div>
 
               <button
+                type="button"
                 className="sc-primary-button"
                 onClick={saveSettings}
                 disabled={saving}
@@ -1166,17 +1601,13 @@ export default function SettingsCentre() {
               </button>
             </div>
           )}
-        </section>
-      </div>
 
-      <footer className="sc-footer">
-        <span>
-          BIOVERSE Settings Centre
-        </span>
-        <span>
-          Personalise your scientific journey.
-        </span>
-      </footer>
-    </main>
+          <footer className="sc-footer">
+            <span>BIOVERSE Settings Centre</span>
+            <span>Manage your experience. Explore science.</span>
+          </footer>
+        </main>
+      </div>
+    </div>
   );
 }
