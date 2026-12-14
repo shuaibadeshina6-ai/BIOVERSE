@@ -17,17 +17,13 @@ import {
   UserRound,
   Settings,
   ShieldCheck,
-  MessageSquare,
-  Users,
-  BarChart3,
-  FileText,
-  Database,
-  LifeBuoy,
-  Globe,
   Dna,
 } from "lucide-react";
 
+
 export const navigationSections = [
+
+  // WORKSPACE
   {
     id: "workspace",
     title: "WORKSPACE",
@@ -45,6 +41,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // EXPLORE SCIENCE
   {
     id: "explore",
     title: "EXPLORE SCIENCE",
@@ -67,6 +65,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // PRACTICAL SCIENCE
   {
     id: "practical",
     title: "PRACTICAL SCIENCE",
@@ -94,6 +94,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // ACADEMIC CENTRE
   {
     id: "academic",
     title: "ACADEMIC CENTRE",
@@ -116,6 +118,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // SCIENCE EXPERIENCES
   {
     id: "experiences",
     title: "SCIENCE EXPERIENCES",
@@ -133,6 +137,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // PERSONAL SPACE
   {
     id: "personal",
     title: "PERSONAL SPACE",
@@ -165,6 +171,8 @@ export const navigationSections = [
     ],
   },
 
+
+  // ADMINISTRATION
   {
     id: "administration",
     title: "ADMINISTRATION",
@@ -177,57 +185,15 @@ export const navigationSections = [
         adminOnly: true,
       },
       {
-        label: "User Management",
-        path: "/admin/users",
-        icon: Users,
-        adminOnly: true,
-      },
-      {
-        label: "Activity & Analytics",
-        path: "/admin/analytics",
-        icon: BarChart3,
-        adminOnly: true,
-      },
-      {
-        label: "Content Management",
-        path: "/admin/content",
-        icon: FileText,
-        adminOnly: true,
-      },
-      {
-        {
-  id: "administration",
-  title: "ADMINISTRATION",
-  adminOnly: true,
-  items: [
-    {
-      label: "Admin Dashboard",
-      path: "/admin",
-      icon: ShieldCheck,
-      adminOnly: true,
-    },
-    {
-      label: "Admin Notifications",
-      path: "/admin/notifications",
-      icon: Bell,
-      adminOnly: true,
-    },
-  ],
-},
-      {
-        label: "Support Messages",
-        path: "/admin/support",
-        icon: MessageSquare,
-        adminOnly: true,
-      },
-      {
-        label: "Database Overview",
-        path: "/admin/database",
-        icon: Database,
+        label: "Admin Notifications",
+        path: "/admin/notifications",
+        icon: Bell,
         adminOnly: true,
       },
     ],
   },
+
 ];
+
 
 export default navigationSections;
