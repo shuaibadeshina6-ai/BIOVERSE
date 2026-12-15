@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071d24">
+
   <meta name="description" content="Download BIOVERSE — Explore Life. Understand Science. Your gateway to interactive life sciences learning.">
+
   <title>BIOVERSE | Official Download Centre</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
@@ -22,7 +25,15 @@
       --border: rgba(164,245,210,.13);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
 
     body {
       background: var(--bg);
@@ -45,6 +56,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 15px;
     }
 
     .brand {
@@ -54,7 +66,9 @@
       letter-spacing: 2px;
     }
 
-    .brand span { color: var(--green); }
+    .brand span {
+      color: var(--green);
+    }
 
     .official {
       color: var(--mint);
@@ -91,7 +105,9 @@
       margin-bottom: 20px;
     }
 
-    h1 span { color: var(--green); }
+    h1 span {
+      color: var(--green);
+    }
 
     .hero p {
       max-width: 650px;
@@ -107,6 +123,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
     }
 
     .download-box h2 {
@@ -123,19 +140,19 @@
       display: block;
       width: 100%;
       margin-top: 24px;
-      padding: 16px;
+      padding: 17px;
       border-radius: 12px;
       background: var(--green);
       color: #06251b;
       font-weight: 800;
       text-decoration: none;
       font-size: 16px;
+      transition: .25s ease;
     }
 
-    .download-btn.disabled {
-      background: #29443e;
-      color: #a6c0b9;
-      cursor: not-allowed;
+    .download-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(54,214,154,.2);
     }
 
     .version {
@@ -145,7 +162,15 @@
       font-size: 12px;
     }
 
-    section { padding: 65px 0; }
+    .release-info {
+      margin-top: 15px;
+      font-size: 12px;
+      color: var(--mint);
+    }
+
+    section {
+      padding: 65px 0;
+    }
 
     .section-title {
       text-align: center;
@@ -171,6 +196,12 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 24px;
+      transition: .25s ease;
+    }
+
+    .feature:hover {
+      transform: translateY(-4px);
+      border-color: rgba(54,214,154,.4);
     }
 
     .icon {
@@ -211,7 +242,10 @@
       font-weight: 800;
     }
 
-    .step p { color: var(--muted); font-size: 14px; }
+    .step p {
+      color: var(--muted);
+      font-size: 14px;
+    }
 
     .notice {
       max-width: 700px;
@@ -224,6 +258,22 @@
       font-size: 13px;
     }
 
+    .playstore {
+      text-align: center;
+      padding: 35px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 700px;
+      margin: auto;
+    }
+
+    .playstore p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 30px 0;
@@ -232,13 +282,26 @@
       font-size: 13px;
     }
 
-    footer strong { color: var(--green); }
+    footer strong {
+      color: var(--green);
+    }
 
     @media(max-width:600px) {
-      .hero { padding: 70px 0 50px; }
-      .download-box { padding: 23px; }
-      .section-title { font-size: 29px; }
-      .official { font-size: 10px; }
+      .hero {
+        padding: 70px 0 50px;
+      }
+
+      .download-box {
+        padding: 23px;
+      }
+
+      .section-title {
+        font-size: 29px;
+      }
+
+      .official {
+        font-size: 10px;
+      }
     }
   </style>
 </head>
@@ -256,36 +319,55 @@
 
   <div class="hero">
     <div class="container">
-      <div class="badge">THE FUTURE OF LIFE SCIENCES LEARNING</div>
 
-      <h1>Explore Life.<br><span>Understand Science.</span></h1>
+      <div class="badge">
+        THE FUTURE OF LIFE SCIENCES LEARNING
+      </div>
+
+      <h1>
+        Explore Life.<br>
+        <span>Understand Science.</span>
+      </h1>
 
       <p>
-        Discover a smarter way to learn, explore and understand the life sciences.
-        Your scientific journey begins with BIOVERSE.
+        Discover a smarter way to learn, explore and understand
+        the life sciences. Your scientific journey begins with BIOVERSE.
       </p>
 
       <div class="download-box">
+
         <h2>Get BIOVERSE for Android</h2>
+
         <p>
-          Access interactive learning, scientific tools and an expanding
-          world of life sciences from your mobile device.
+          Access interactive learning, scientific tools and an
+          expanding world of life sciences from your mobile device.
         </p>
 
-        <a class="download-btn disabled" aria-disabled="true">
-          ANDROID DOWNLOAD — COMING SOON
+        <a
+          class="download-btn"
+          href="https://github.com/shuaibadeshina6-ai/BIOVERSE/releases/download/v1.0.0/app-release.apk"
+        >
+          ⬇ DOWNLOAD BIOVERSE APK
         </a>
 
         <span class="version">
-          The official signed release will appear here after publication.
+          Version 1.0.0 · Official signed Android release
         </span>
+
+        <div class="release-info">
+          ✓ Official release · ✓ Signed APK · ✓ Android
+        </div>
+
       </div>
+
     </div>
   </div>
 
   <section>
     <div class="container">
+
       <h2 class="section-title">Explore BIOVERSE</h2>
+
       <p class="section-subtitle">
         One platform. Multiple dimensions of scientific discovery.
       </p>
@@ -295,49 +377,65 @@
         <div class="feature">
           <div class="icon">🧬</div>
           <h3>23 Scientific Disciplines</h3>
-          <p>Explore diverse areas of life sciences and biological knowledge.</p>
+          <p>
+            Explore diverse areas of life sciences and biological knowledge.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">📚</div>
           <h3>Interactive Learning</h3>
-          <p>Study structured scientific content and track your learning progress.</p>
+          <p>
+            Study structured scientific content and track your learning progress.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">🔬</div>
           <h3>Virtual Laboratory</h3>
-          <p>Explore laboratory procedures, practical concepts and scientific tools.</p>
+          <p>
+            Explore laboratory procedures, practical concepts and scientific tools.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">🧪</div>
           <h3>Sample Identification</h3>
-          <p>Explore scientific sample identification and interpretation resources.</p>
+          <p>
+            Explore scientific sample identification and interpretation resources.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">📝</div>
           <h3>Assessment Centre</h3>
-          <p>Test your knowledge and monitor your academic development.</p>
+          <p>
+            Test your knowledge and monitor your academic development.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">🤖</div>
           <h3>BIOVERSE AI</h3>
-          <p>Get AI-assisted explanations, revision support and scientific guidance.</p>
+          <p>
+            Get AI-assisted explanations, revision support and scientific guidance.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">🔍</div>
           <h3>Research Resources</h3>
-          <p>Explore research support and resources for scientific discovery.</p>
+          <p>
+            Explore research support and resources for scientific discovery.
+          </p>
         </div>
 
         <div class="feature">
           <div class="icon">🏆</div>
           <h3>Progress & Achievements</h3>
-          <p>Build your learning journey and celebrate your milestones.</p>
+          <p>
+            Build your learning journey and celebrate your milestones.
+          </p>
         </div>
 
       </div>
@@ -346,8 +444,12 @@
 
   <section>
     <div class="container">
+
       <h2 class="section-title">How to Install</h2>
-      <p class="section-subtitle">Your journey starts in a few simple steps.</p>
+
+      <p class="section-subtitle">
+        Your journey starts in a few simple steps.
+      </p>
 
       <div class="steps">
 
@@ -355,7 +457,9 @@
           <div class="number">1</div>
           <div>
             <h3>Download the official APK</h3>
-            <p>Use the download button above when the signed release becomes available.</p>
+            <p>
+              Tap the download button above to download BIOVERSE.
+            </p>
           </div>
         </div>
 
@@ -363,7 +467,9 @@
           <div class="number">2</div>
           <div>
             <h3>Open the downloaded file</h3>
-            <p>Locate the APK in your phone's Downloads folder.</p>
+            <p>
+              Locate the APK in your phone's Downloads folder.
+            </p>
           </div>
         </div>
 
@@ -371,7 +477,10 @@
           <div class="number">3</div>
           <div>
             <h3>Allow installation if prompted</h3>
-            <p>Android may ask you to permit installation from your browser or file manager.</p>
+            <p>
+              Android may ask you to permit installation from your browser
+              or file manager.
+            </p>
           </div>
         </div>
 
@@ -379,18 +488,36 @@
           <div class="number">4</div>
           <div>
             <h3>Install and explore</h3>
-            <p>Open BIOVERSE and begin your scientific learning journey.</p>
+            <p>
+              Open BIOVERSE and begin your scientific learning journey.
+            </p>
           </div>
         </div>
 
       </div>
 
       <div class="notice">
-        <strong>Security notice:</strong> Download BIOVERSE only from this
-        official download centre or its verified official release source.
-        Android may display a security warning for apps installed outside
-        Google Play. Always verify that you are installing the official release.
+        <strong>Security notice:</strong>
+        Download BIOVERSE only from this official download centre
+        or its verified official release source. Android may display
+        a security warning for apps installed outside Google Play.
+        Always verify that you are installing the official release.
       </div>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+
+      <div class="playstore">
+        <h2>Google Play Store</h2>
+        <p>
+          BIOVERSE Google Play availability will be announced
+          when the Play Store release is ready.
+        </p>
+      </div>
+
     </div>
   </section>
 
@@ -398,16 +525,25 @@
 
 <footer>
   <div class="container">
+
     <div class="brand">BIO<span>VERSE</span></div>
+
     <p>Explore Life. Understand Science.</p>
-    <p>Developed under <strong>ADESHINA TECHNOLOGIES</strong></p>
-    <p>© <span id="year"></span> BIOVERSE. All rights reserved.</p>
-    <p>Google Play availability: Coming soon.</p>
+
+    <p>
+      Developed under <strong>ADESHINA TECHNOLOGIES</strong>
+    </p>
+
+    <p>
+      © <span id="year"></span> BIOVERSE. All rights reserved.
+    </p>
+
   </div>
 </footer>
 
 <script>
-  document.getElementById("year").textContent = new Date().getFullYear();
+  document.getElementById("year").textContent =
+    new Date().getFullYear();
 </script>
 
 </body>
