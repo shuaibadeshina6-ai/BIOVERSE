@@ -12,8 +12,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout latest repository code
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -29,6 +31,22 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Prepare BIOVERSE icons
+        run: |
+          mkdir -p public resources
+
+          cp apple-touch-icon.png public/apple-touch-icon.png
+          cp bioverse-icon-192.png public/bioverse-icon-192.png
+          cp bioverse-icon-512.png public/bioverse-icon-512.png
+          cp bioverse-maskable-512.png public/bioverse-maskable-512.png
+
+          cp icon.png resources/icon.png
+
+          echo "BIOVERSE icons copied successfully."
+
+      - name: Install Capacitor asset generator
+        run: npm install --no-save @capacitor/assets
+
       - name: Build BIOVERSE web app
         run: npm run build
         env:
@@ -41,10 +59,14 @@ jobs:
             npx cap add android
           fi
 
-      - name: Sync Capacitor
+      - name: Generate Android launcher icons
+        run: |
+          npx capacitor-assets generate --android --assetPath resources
+
+      - name: Synchronize Android project
         run: npx cap sync android
 
-      - name: Add Maven Central mirror
+      - name: Configure Maven mirror
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -52,7 +74,7 @@ jobs:
           path = Path("android/build.gradle")
 
           if not path.exists():
-              raise SystemExit("android/build.gradle was not found")
+              raise SystemExit("android/build.gradle not found")
 
           content = path.read_text()
 
@@ -65,14 +87,17 @@ jobs:
               )
 
           path.write_text(content)
+
           print("Maven mirror configured.")
           PY
 
-      - name: Restore signing keystore
+      - name: Restore existing BIOVERSE signing key
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/bioverse-release.jks
+
           test -s android/app/bioverse-release.jks
-          echo "Signing keystore restored."
+
+          echo "Existing signing key restored successfully."
 
       - name: Configure Android release signing
         run: |
@@ -84,7 +109,10 @@ jobs:
           content = path.read_text()
 
           if "signingConfigs" in content:
-              raise SystemExit("Signing configuration already exists. Stopping to avoid duplication.")
+              raise SystemExit(
+                  "Signing configuration already exists. "
+                  "Stopping to prevent duplicate configuration."
+              )
 
           signing = """
               signingConfigs {
@@ -101,17 +129,24 @@ jobs:
           pattern = r'(buildTypes\s*\{\s*release\s*\{)'
 
           if not re.search(pattern, content):
-              raise SystemExit("Could not find the Android release build type.")
+              raise SystemExit(
+                  "Could not find Android release build configuration."
+              )
 
           content = re.sub(
               pattern,
-              lambda match: signing + match.group(1) + '\n            signingConfig signingConfigs.release',
+              lambda match: (
+                  signing
+                  + match.group(1)
+                  + "\n            signingConfig signingConfigs.release"
+              ),
               content,
               count=1
           )
 
           path.write_text(content)
-          print("Release signing configured.")
+
+          print("Release signing configured successfully.")
           PY
 
       - name: Build signed APK and AAB
@@ -138,11 +173,25 @@ jobs:
           echo "Android release build failed after 3 attempts."
           exit 1
 
+      - name: Verify signed APK
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          test -s "$APK"
+
+          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+
+          echo "APK signature verification successful."
+
       - name: Verify release files
         run: |
           test -s android/app/build/outputs/apk/release/app-release.apk
+
           test -s android/app/build/outputs/bundle/release/app-release.aab
-          echo "APK and AAB files verified."
+
+          echo "APK and AAB verified."
 
       - name: Publish BIOVERSE GitHub Release
         uses: softprops/action-gh-release@v2
