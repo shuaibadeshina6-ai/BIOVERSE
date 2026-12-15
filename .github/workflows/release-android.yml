@@ -19,7 +19,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -51,10 +50,12 @@ jobs:
           from pathlib import Path
 
           path = Path("android/build.gradle")
+
           if not path.exists():
               raise SystemExit("android/build.gradle was not found")
 
           content = path.read_text()
+
           mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
 
           if mirror not in content:
@@ -97,12 +98,14 @@ jobs:
 
           """
 
-          if not re.search(r'buildTypes\\s*\\{\\s*release\\s*\\{', content):
+          pattern = r'(buildTypes\s*\{\s*release\s*\{)'
+
+          if not re.search(pattern, content):
               raise SystemExit("Could not find the Android release build type.")
 
           content = re.sub(
-              r'(buildTypes\\s*\\{\\s*release\\s*\\{)',
-              signing + r'\\1\\n            signingConfig signingConfigs.release',
+              pattern,
+              lambda match: signing + match.group(1) + '\n            signingConfig signingConfigs.release',
               content,
               count=1
           )
