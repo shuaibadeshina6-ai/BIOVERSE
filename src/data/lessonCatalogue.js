@@ -132,6 +132,7 @@ const loadDetailedLessons = async () => {
     import("./lessons/microbiology/mic101-lesson-02.js"),
     import("./lessons/microbiology/mic101-additional-lessons.js"),
     import("./lessons/microbiology/mic102-lessons-01-10.js"),
+    import("./lessons/microbiology/mic101-mic102-lessons-11-12.js"),
   ]);
 
   const lessons = [
@@ -139,6 +140,8 @@ const loadDetailedLessons = async () => {
     second.default,
     ...(additional.mic101AdditionalLessons || []),
     ...(mic102.mic102Lessons || []),
+    ...(await import("./lessons/microbiology/mic101-mic102-lessons-11-12.js")).default.mic101Lessons11to12,
+    ...(await import("./lessons/microbiology/mic101-mic102-lessons-11-12.js")).default.mic102Lessons11to12,
   ].filter(Boolean);
 
   detailedLessonMap = new Map(
