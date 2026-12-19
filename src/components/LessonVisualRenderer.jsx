@@ -1,4 +1,5 @@
 import React from "react";
+import ScientificDiagram from "./ScientificDiagram.jsx";
 
 const palette = {
   ink: "#173b32",
@@ -148,6 +149,7 @@ export default function LessonVisualRenderer({ visual }) {
   if (!visual || typeof visual !== "object") return null;
   const title = visual.title || "Scientific illustration";
   const type = visual.type;
+  if (type === "scientific") return <ScientificDiagram diagramId={visual.diagramId} />;
   if (type === "image" && visual.imageUrl) {
     return <figure style={{ margin: "14px 0", padding: 12, border: "1px solid #dce9e1", borderRadius: 14 }}>
       <img src={visual.imageUrl} alt={visual.alt || title} loading="lazy"
