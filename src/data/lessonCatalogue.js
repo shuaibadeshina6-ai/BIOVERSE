@@ -127,7 +127,7 @@ const updateStatistics = () => {
 };
 
 const loadDetailedLessons = async () => {
-  const [first, second, additional, mic102, remaining] = await Promise.all([
+  const [first, second, additional, mic102, mic103, remaining] = await Promise.all([
     import("./lessons/microbiology/mic101-lesson-01.js"),
     import("./lessons/microbiology/mic101-lesson-02.js"),
     import("./lessons/microbiology/mic101-additional-lessons.js"),
@@ -141,7 +141,8 @@ const loadDetailedLessons = async () => {
     second.default,
     ...(additional.mic101AdditionalLessons || []),
     ...(mic102.mic102Lessons || []),
-    ...(await import("./lessons/microbiology/mic103-lessons-01-10.js")).mic103Lessons01to10,
+    ...(mic103.mic103Lessons01to10 || []),
+    ...(await import("./lessons/microbiology/mic104-lessons-01-10.js")).mic104Lessons01to10,
     ...(remaining.default.mic101Lessons11to12 || []),
     ...(remaining.default.mic102Lessons11to12 || []),
   ].filter(Boolean);
