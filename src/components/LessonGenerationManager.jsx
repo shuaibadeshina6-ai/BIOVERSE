@@ -89,7 +89,7 @@ const renderContent = (value) => {
         {value.map((item, index) => (
           <div key={index} className="lgm-rendered-item">
             {item && typeof item === "object" &&
-            ["image", "labelled", "diagram", "flowchart", "cycle", "comparison"].includes(item.type) ? (
+            ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(item.type) ? (
               <LessonVisualRenderer visual={item} />
             ) : typeof item === "string" ? (
               <p>{item}</p>
@@ -104,7 +104,7 @@ const renderContent = (value) => {
     );
   }
   if (value && typeof value === "object" &&
-      ["image", "labelled", "diagram", "flowchart", "cycle", "comparison"].includes(value.type)) {
+      ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(value.type)) {
     return <LessonVisualRenderer visual={value} />;
   }
   if (typeof value === "string") return <p>{value}</p>;
