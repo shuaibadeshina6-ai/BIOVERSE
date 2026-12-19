@@ -150,6 +150,7 @@ const loadDetailedLessons = async () => {
     ...(await import("./lessons/microbiology/mic203-lessons-01-10.js")).mic203Lessons01to10,
     ...(await import("./lessons/microbiology/mic204-lessons-01-10.js")).mic204Lessons01to10,
     ...(await import("./lessons/microbiology/mic205-lessons-01-10.js")).mic205Lessons01to10,
+    ...(await import("./lessons/microbiology/mic206-lessons-01-08.js")).mic206Lessons01to08,
     ...(remaining.default.mic101Lessons11to12 || []),
     ...(remaining.default.mic102Lessons11to12 || []),
   ].filter(Boolean);
