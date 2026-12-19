@@ -155,6 +155,39 @@ const loadDetailedLessons = async () => {
     ...(remaining.default.mic102Lessons11to12 || []),
   ].filter(Boolean);
 
+  const scientificDiagramRules = [
+    { course: "mic202", match: /prokaryotic cell|cytoplasm, nucleoid|bacterial cell wall|cell envelope|cell structure/i, id: "bacterial_cell" },
+    { course: "mic202", match: /gram-positive|gram-negative/i, id: "gram_envelope" },
+    { course: "mic202", match: /biofilm/i, id: "biofilm" },
+    { course: "mic203", match: /bacterial growth curve|microbial growth and growth measurement|generation time and growth rate/i, id: "growth_curve" },
+    { course: "mic204", match: /dna replication|enzymes involved in dna replication/i, id: "dna_replication" },
+    { course: "mic205", match: /biofilm/i, id: "biofilm" },
+    { course: "mic205", match: /nitrogen cycle|nitrogen-fixing|nitrogen transformations/i, id: "nitrogen_cycle" },
+    { course: "mic206", match: /phagocytosis|natural killer/i, id: "phagocytosis" },
+    { course: "mic206", match: /antigens and antibodies|b-lymphocyte|antibody responses/i, id: "antibody" },
+  ];
+
+  lessons.forEach((lesson) => {
+    const course = normalize(lesson.courseCode);
+    const title = lesson.title || "";
+    const rule = scientificDiagramRules.find((item) =>
+      course === item.course && item.match.test(title)
+    );
+    if (rule) {
+      const visuals = Array.isArray(lesson.diagramsAndIllustrations)
+        ? lesson.diagramsAndIllustrations
+        : [];
+      if (!visuals.some((visual) => visual?.diagramId === rule.id)) {
+        visuals.push({
+          type: "scientific",
+          title: title + " — scientific schematic",
+          diagramId: rule.id,
+        });
+      }
+      lesson.diagramsAndIllustrations = visuals;
+    }
+  });
+
   detailedLessonMap = new Map(
     lessons.map((lesson) => [
       `${normalize(lesson.courseCode)}::${normalize(lesson.title)}`,
