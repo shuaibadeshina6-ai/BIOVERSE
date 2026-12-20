@@ -46,6 +46,7 @@ import {
 } from "../data/lessonGenerationWorkflow.js";
 
 import AIResponseRenderer from "./AIResponseRenderer.jsx";
+import LessonVisualRenderer from "./LessonVisualRenderer.jsx";
 
 const LessonGenerationQueue = lazy(
   () => import("./LessonGenerationQueue.jsx")
@@ -87,31 +88,19 @@ const renderContent = (value) => {
     return (
       <div className="lgm-rendered-content">
         {value.map((item, index) => (
-          <div
-            key={index}
-            className="lgm-rendered-item"
-          >
-            {typeof item === "string" ? (
+          <div key={index} className="lgm-rendered-item">
+            {item && typeof item === "object" &&
+            ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(item.type) ? (
+              <LessonVisualRenderer visual={item} />
+            ) : typeof item === "string" ? (
               <AIResponseRenderer content={item} />
             ) : item?.title ? (
               <>
                 <strong>{item.title}</strong>
-                <AIResponseRenderer
-                  content={
-                    item.content ||
-                    item.description ||
-                    ""
-                  }
-                />
+                <AIResponseRenderer content={item.content || item.description || ""} />
               </>
             ) : (
-              <AIResponseRenderer
-                content={
-                  item?.content ||
-                  item?.description ||
-                  JSON.stringify(item)
-                }
-              />
+              <AIResponseRenderer content={item?.content || item?.description || JSON.stringify(item)} />
             )}
           </div>
         ))}
@@ -119,10 +108,12 @@ const renderContent = (value) => {
     );
   }
 
-  if (
-    typeof value === "string" ||
-    (value && typeof value === "object")
-  ) {
+  if (value && typeof value === "object" &&
+      ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(value.type)) {
+    return <LessonVisualRenderer visual={value} />;
+  }
+
+  if (typeof value === "string" || (value && typeof value === "object")) {
     return <AIResponseRenderer content={value} />;
   }
 

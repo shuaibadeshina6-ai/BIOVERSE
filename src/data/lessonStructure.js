@@ -29,6 +29,7 @@ export const LESSON_VISUAL_TYPES = [
   "flowchart",
   "cycle",
   "comparison",
+  "scientific",
 ];
 
 export const LESSON_VISUAL_SCHEMA = {
@@ -49,6 +50,9 @@ export const LESSON_VISUAL_SCHEMA = {
   },
   comparison: {
     required: ["title", "items"],
+  },
+  scientific: {
+    required: ["title", "diagramId"],
   },
 };
 

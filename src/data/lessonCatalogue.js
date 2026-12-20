@@ -127,12 +127,16 @@ const updateStatistics = () => {
 };
 
 const loadDetailedLessons = async () => {
-  const [first, second, additional, mic102, remaining] = await Promise.all([
+  const [first, second, additional, mic102, mic103, remaining, batch02, batch03, batch04] = await Promise.all([
     import("./lessons/microbiology/mic101-lesson-01.js"),
     import("./lessons/microbiology/mic101-lesson-02.js"),
     import("./lessons/microbiology/mic101-additional-lessons.js"),
     import("./lessons/microbiology/mic102-lessons-01-10.js"),
+    import("./lessons/microbiology/mic103-lessons-01-10.js"),
     import("./lessons/microbiology/mic101-mic102-lessons-11-12.js"),
+    import("./lessons/microbiology/microbiology-batch-02-100.js"),
+    import("./lessons/microbiology/microbiology-batch-03-100.js"),
+    import("./lessons/microbiology/microbiology-batch-04-100.js"),
   ]);
 
   const lessons = [
@@ -140,9 +144,86 @@ const loadDetailedLessons = async () => {
     second.default,
     ...(additional.mic101AdditionalLessons || []),
     ...(mic102.mic102Lessons || []),
+    ...(mic103.mic103Lessons01to10 || []),
+    ...(await import("./lessons/microbiology/mic104-lessons-01-10.js")).mic104Lessons01to10,
+    ...(await import("./lessons/microbiology/mic105-lessons-01-10.js")).mic105Lessons01to10,
+    ...(await import("./lessons/microbiology/mic106-lessons-01-10.js")).mic106Lessons01to10,
+    ...(await import("./lessons/microbiology/mic201-lessons-01-10.js")).default,
+    ...(await import("./lessons/microbiology/mic202-lessons-01-10.js")).mic202Lessons01to10,
+    ...(await import("./lessons/microbiology/mic203-lessons-01-10.js")).mic203Lessons01to10,
+    ...(await import("./lessons/microbiology/mic204-lessons-01-10.js")).mic204Lessons01to10,
+    ...(await import("./lessons/microbiology/mic205-lessons-01-10.js")).mic205Lessons01to10,
+    ...(await import("./lessons/microbiology/mic206-lessons-01-08.js")).mic206Lessons01to08,
     ...(remaining.default.mic101Lessons11to12 || []),
     ...(remaining.default.mic102Lessons11to12 || []),
+    ...(batch02.microbiologyBatch02Lessons || []),
+    ...(batch03.microbiologyBatch03Lessons || []),
+    ...(batch04.microbiologyBatch04Lessons || []),
   ].filter(Boolean);
+
+  const scientificDiagramRules = [
+    { course: "mic202", match: /prokaryotic cell|cytoplasm, nucleoid|bacterial cell wall|cell envelope|cell structure/i, id: "bacterial_cell" },
+    { course: "mic202", match: /gram-positive|gram-negative/i, id: "gram_envelope" },
+    { course: "mic202", match: /biofilm/i, id: "biofilm" },
+    { course: "mic203", match: /bacterial growth curve|microbial growth and growth measurement|generation time and growth rate/i, id: "growth_curve" },
+    { course: "mic204", match: /dna replication|enzymes involved in dna replication/i, id: "dna_replication" },
+    { course: "mic205", match: /biofilm/i, id: "biofilm" },
+    { course: "mic205", match: /nitrogen cycle|nitrogen-fixing|nitrogen transformations/i, id: "nitrogen_cycle" },
+    { course: "mic206", match: /phagocytosis|natural killer/i, id: "phagocytosis" },
+    { course: "mic206", match: /antigens and antibodies|b-lymphocyte|antibody responses/i, id: "antibody" },
+    { course: "mic203", match: /metabolic regulation|metabolic adaptation/i, id: "growth_curve" },
+    { course: "mic204", match: /transformation|transduction|conjugation|genetic variation|antibiotic resistance/i, id: "gene_transfer" },
+    { course: "mic206", match: /t-lymphocyte|immunological memory|vaccination/i, id: "t_cell_synapse" },
+    { course: "mic206", match: /normal microbiota|host health|pathogenicity|host defence/i, id: "phagocytosis" },
+    { course: "mic301", match: /clinical|specimen|diagnos|laboratory|infection|pathogen|transmission|staining|culture|susceptibility|resistance|hospital/i, id: "clinical_workflow" },
+    { course: "mic301", match: /gram-positive|gram-negative|bacterial pathogen/i, id: "gram_envelope" },
+    { course: "mic302", match: /virus|viral|antiviral|vaccin/i, id: "viral_particle" },
+    { course: "mic303", match: /fung|mycos|yeast|mould|hypha/i, id: "fungal_morphology" },
+    { course: "mic303", match: /parasite|protozo|helminth|host relationship|life cycle/i, id: "parasite_cycle" },
+    { course: "mic304", match: /ferment|yoghurt|cheese|dairy|starter culture/i, id: "food_fermentation" },
+    { course: "mic305", match: /industrial|fermentation|bioreactor|oxygen transfer|process control|downstream|production/i, id: "bioreactor" },
+    { course: "mic306", match: /susceptibility|enumeration|culture|microscopy|staining|identification/i, id: "susceptibility_plate" },
+    { course: "mic401", match: /pathogen|pathogenesis|virulence|immune|clinical|specimen|diagnos|outbreak|infection/i, id: "clinical_workflow" },
+    { course: "mic402", match: /genome|gene regulation|operon|transcription|recombination|horizontal gene transfer|sequencing/i, id: "gene_regulation" },
+    { course: "mic302", match: /attachment|entry|genome replication|protein synthesis|assembly|maturation|release|persistent|latent|chronic/i, id: "viral_particle" },
+    { course: "mic303", match: /laboratory diagnosis of parasitic/i, id: "parasite_cycle" },
+    { course: "mic304", match: /food|contamination|spoilage|preservation|safety/i, id: "food_hurdles" },
+    { course: "mic305", match: /strain improvement|batch|fed-batch|continuous/i, id: "bioreactor" },
+    { course: "mic306", match: /aseptic|sterilisation|cultivation|colony morphology|microscopic findings|quality assurance/i, id: "clinical_workflow" },
+    { course: "mic401", match: /adhesion|toxins|immunopathology|advanced microbial identification|emerging|re-emerging/i, id: "clinical_workflow" },
+    { course: "mic402", match: /mobile genetic|comparative microbial genomics|evolution of microbial populations/i, id: "gene_regulation" },
+    { course: "mic403", match: /.*/, id: "bioreactor" },
+    { course: "mic404", match: /.*/, id: "food_hurdles" },
+    { course: "mic405", match: /.*/, id: "gene_transfer" },
+    { course: "mic406", match: /.*/, id: "susceptibility_plate" },
+    { course: "mic501", match: /.*/, id: "growth_curve" },
+    { course: "mic502", match: /.*/, id: "clinical_workflow" },
+    { course: "mic503", match: /.*/, id: "viral_particle" },
+    { course: "mic504", match: /.*/, id: "nitrogen_cycle" },
+    { course: "mic505", match: /.*/, id: "bioreactor" },
+    { course: "mic506", match: /.*/, id: "gene_transfer" },
+  ];
+
+  lessons.forEach((lesson) => {
+    const course = normalize(lesson.courseCode);
+    const title = lesson.title || "";
+    const matches = scientificDiagramRules.filter((item) =>
+      course === item.course && item.match.test(title)
+    );
+    const visuals = Array.isArray(lesson.diagramsAndIllustrations)
+      ? lesson.diagramsAndIllustrations
+      : [];
+    matches.forEach((rule) => {
+      if (!visuals.some((visual) => visual?.diagramId === rule.id)) {
+        visuals.push({
+          type: "scientific",
+          title: title + " — " + rule.id.replaceAll("_", " ") + " illustration",
+          diagramId: rule.id,
+        });
+      }
+    });
+    lesson.diagramsAndIllustrations = visuals;
+  });
 
   detailedLessonMap = new Map(
     lessons.map((lesson) => [

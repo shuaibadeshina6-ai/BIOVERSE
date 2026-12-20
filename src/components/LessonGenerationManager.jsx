@@ -45,6 +45,8 @@ import {
   GENERATION_STATES,
 } from "../data/lessonGenerationWorkflow.js";
 
+import LessonVisualRenderer from "./LessonVisualRenderer.jsx";
+
 const LessonGenerationQueue = lazy(
   () => import("./LessonGenerationQueue.jsx")
 );
@@ -83,38 +85,30 @@ const formatStatus = (status = "draft") =>
 const renderContent = (value) => {
   if (Array.isArray(value)) {
     return (
-      <ul>
+      <div className="lgm-rendered-content">
         {value.map((item, index) => (
-          <li key={index}>
-            {typeof item === "string"
-              ? item
-              : item?.title
-                ? `${item.title}: ${
-                    item.content ||
-                    item.description ||
-                    ""
-                  }`
-                : item?.content ||
-                  item?.description ||
-                  JSON.stringify(item)}
-          </li>
+          <div key={index} className="lgm-rendered-item">
+            {item && typeof item === "object" &&
+            ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(item.type) ? (
+              <LessonVisualRenderer visual={item} />
+            ) : typeof item === "string" ? (
+              <p>{item}</p>
+            ) : item?.title ? (
+              <div><strong>{item.title}</strong><p>{item.content || item.description || ""}</p></div>
+            ) : (
+              <p>{item?.content || item?.description || JSON.stringify(item)}</p>
+            )}
+          </div>
         ))}
-      </ul>
+      </div>
     );
   }
-
-  if (typeof value === "string") {
-    return <p>{value}</p>;
+  if (value && typeof value === "object" &&
+      ["image", "labelled", "diagram", "flowchart", "cycle", "comparison", "scientific"].includes(value.type)) {
+    return <LessonVisualRenderer visual={value} />;
   }
-
-  if (value && typeof value === "object") {
-    return (
-      <pre>
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    );
-  }
-
+  if (typeof value === "string") return <p>{value}</p>;
+  if (value && typeof value === "object") return <pre>{JSON.stringify(value, null, 2)}</pre>;
   return null;
 };
 
