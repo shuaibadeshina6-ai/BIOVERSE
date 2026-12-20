@@ -127,7 +127,7 @@ const updateStatistics = () => {
 };
 
 const loadDetailedLessons = async () => {
-  const [first, second, additional, mic102, mic103, remaining, batch02] = await Promise.all([
+  const [first, second, additional, mic102, mic103, remaining, batch02, batch03] = await Promise.all([
     import("./lessons/microbiology/mic101-lesson-01.js"),
     import("./lessons/microbiology/mic101-lesson-02.js"),
     import("./lessons/microbiology/mic101-additional-lessons.js"),
@@ -135,6 +135,7 @@ const loadDetailedLessons = async () => {
     import("./lessons/microbiology/mic103-lessons-01-10.js"),
     import("./lessons/microbiology/mic101-mic102-lessons-11-12.js"),
     import("./lessons/microbiology/microbiology-batch-02-100.js"),
+    import("./lessons/microbiology/microbiology-batch-03-100.js"),
   ]);
 
   const lessons = [
@@ -155,6 +156,7 @@ const loadDetailedLessons = async () => {
     ...(remaining.default.mic101Lessons11to12 || []),
     ...(remaining.default.mic102Lessons11to12 || []),
     ...(batch02.microbiologyBatch02Lessons || []),
+    ...(batch03.microbiologyBatch03Lessons || []),
   ].filter(Boolean);
 
   const scientificDiagramRules = [
@@ -188,6 +190,16 @@ const loadDetailedLessons = async () => {
     { course: "mic306", match: /aseptic|sterilisation|cultivation|colony morphology|microscopic findings|quality assurance/i, id: "clinical_workflow" },
     { course: "mic401", match: /adhesion|toxins|immunopathology|advanced microbial identification|emerging|re-emerging/i, id: "clinical_workflow" },
     { course: "mic402", match: /mobile genetic|comparative microbial genomics|evolution of microbial populations/i, id: "gene_regulation" },
+    { course: "mic403", match: /.*/, id: "bioreactor" },
+    { course: "mic404", match: /.*/, id: "food_hurdles" },
+    { course: "mic405", match: /.*/, id: "gene_transfer" },
+    { course: "mic406", match: /.*/, id: "susceptibility_plate" },
+    { course: "mic501", match: /.*/, id: "growth_curve" },
+    { course: "mic502", match: /.*/, id: "clinical_workflow" },
+    { course: "mic503", match: /.*/, id: "viral_particle" },
+    { course: "mic504", match: /.*/, id: "nitrogen_cycle" },
+    { course: "mic505", match: /.*/, id: "bioreactor" },
+    { course: "mic506", match: /.*/, id: "gene_transfer" },
   ];
 
   lessons.forEach((lesson) => {
