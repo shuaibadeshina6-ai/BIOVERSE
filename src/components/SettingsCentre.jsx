@@ -1504,8 +1504,10 @@ export default function SettingsCentre() {
             </div>
           )}
 
-          {activeSection === "support" && <ContactAdmin />}
-            <div className="sc-panel">
+          {activeSection === "support" && (
+            <>
+              <ContactAdmin />
+              <div className="sc-panel">
               <div className="sc-panel-heading">
                 <HelpCircle size={21} />
                 <div>
@@ -1566,7 +1568,8 @@ export default function SettingsCentre() {
                   infrastructure.
                 </span>
               </div>
-            </div>
+              </div>
+            </>
           )}
 
           {[
