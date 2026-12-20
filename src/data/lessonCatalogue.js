@@ -181,6 +181,13 @@ const loadDetailedLessons = async () => {
     { course: "mic306", match: /susceptibility|enumeration|culture|microscopy|staining|identification/i, id: "susceptibility_plate" },
     { course: "mic401", match: /pathogen|pathogenesis|virulence|immune|clinical|specimen|diagnos|outbreak|infection/i, id: "clinical_workflow" },
     { course: "mic402", match: /genome|gene regulation|operon|transcription|recombination|horizontal gene transfer|sequencing/i, id: "gene_regulation" },
+    { course: "mic302", match: /attachment|entry|genome replication|protein synthesis|assembly|maturation|release|persistent|latent|chronic/i, id: "viral_particle" },
+    { course: "mic303", match: /laboratory diagnosis of parasitic/i, id: "parasite_cycle" },
+    { course: "mic304", match: /food|contamination|spoilage|preservation|safety/i, id: "food_hurdles" },
+    { course: "mic305", match: /strain improvement|batch|fed-batch|continuous/i, id: "bioreactor" },
+    { course: "mic306", match: /aseptic|sterilisation|cultivation|colony morphology|microscopic findings|quality assurance/i, id: "clinical_workflow" },
+    { course: "mic401", match: /adhesion|toxins|immunopathology|advanced microbial identification|emerging|re-emerging/i, id: "clinical_workflow" },
+    { course: "mic402", match: /mobile genetic|comparative microbial genomics|evolution of microbial populations/i, id: "gene_regulation" },
   ];
 
   lessons.forEach((lesson) => {
