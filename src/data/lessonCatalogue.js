@@ -167,27 +167,41 @@ const loadDetailedLessons = async () => {
     { course: "mic205", match: /nitrogen cycle|nitrogen-fixing|nitrogen transformations/i, id: "nitrogen_cycle" },
     { course: "mic206", match: /phagocytosis|natural killer/i, id: "phagocytosis" },
     { course: "mic206", match: /antigens and antibodies|b-lymphocyte|antibody responses/i, id: "antibody" },
+    { course: "mic203", match: /metabolic regulation|metabolic adaptation/i, id: "growth_curve" },
+    { course: "mic204", match: /transformation|transduction|conjugation|genetic variation|antibiotic resistance/i, id: "gene_transfer" },
+    { course: "mic206", match: /t-lymphocyte|immunological memory|vaccination/i, id: "t_cell_synapse" },
+    { course: "mic206", match: /normal microbiota|host health|pathogenicity|host defence/i, id: "phagocytosis" },
+    { course: "mic301", match: /clinical|specimen|diagnos|laboratory|infection|pathogen|transmission|staining|culture|susceptibility|resistance|hospital/i, id: "clinical_workflow" },
+    { course: "mic301", match: /gram-positive|gram-negative|bacterial pathogen/i, id: "gram_envelope" },
+    { course: "mic302", match: /virus|viral|antiviral|vaccin/i, id: "viral_particle" },
+    { course: "mic303", match: /fung|mycos|yeast|mould|hypha/i, id: "fungal_morphology" },
+    { course: "mic303", match: /parasite|protozo|helminth|host relationship|life cycle/i, id: "parasite_cycle" },
+    { course: "mic304", match: /ferment|yoghurt|cheese|dairy|starter culture/i, id: "food_fermentation" },
+    { course: "mic305", match: /industrial|fermentation|bioreactor|oxygen transfer|process control|downstream|production/i, id: "bioreactor" },
+    { course: "mic306", match: /susceptibility|enumeration|culture|microscopy|staining|identification/i, id: "susceptibility_plate" },
+    { course: "mic401", match: /pathogen|pathogenesis|virulence|immune|clinical|specimen|diagnos|outbreak|infection/i, id: "clinical_workflow" },
+    { course: "mic402", match: /genome|gene regulation|operon|transcription|recombination|horizontal gene transfer|sequencing/i, id: "gene_regulation" },
   ];
 
   lessons.forEach((lesson) => {
     const course = normalize(lesson.courseCode);
     const title = lesson.title || "";
-    const rule = scientificDiagramRules.find((item) =>
+    const matches = scientificDiagramRules.filter((item) =>
       course === item.course && item.match.test(title)
     );
-    if (rule) {
-      const visuals = Array.isArray(lesson.diagramsAndIllustrations)
-        ? lesson.diagramsAndIllustrations
-        : [];
+    const visuals = Array.isArray(lesson.diagramsAndIllustrations)
+      ? lesson.diagramsAndIllustrations
+      : [];
+    matches.forEach((rule) => {
       if (!visuals.some((visual) => visual?.diagramId === rule.id)) {
         visuals.push({
           type: "scientific",
-          title: title + " — scientific schematic",
+          title: title + " — " + rule.id.replaceAll("_", " ") + " illustration",
           diagramId: rule.id,
         });
       }
-      lesson.diagramsAndIllustrations = visuals;
-    }
+    });
+    lesson.diagramsAndIllustrations = visuals;
   });
 
   detailedLessonMap = new Map(
