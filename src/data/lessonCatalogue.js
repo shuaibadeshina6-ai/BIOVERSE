@@ -127,7 +127,7 @@ const updateStatistics = () => {
 };
 
 const loadDetailedLessons = async () => {
-  const [first, second, additional, mic102, mic103, remaining, batch02, batch03, batch04] = await Promise.all([
+  const [first, second, additional, mic102, mic103, remaining, batch02, batch03, batch04, batch05] = await Promise.all([
     import("./lessons/microbiology/mic101-lesson-01.js"),
     import("./lessons/microbiology/mic101-lesson-02.js"),
     import("./lessons/microbiology/mic101-additional-lessons.js"),
@@ -137,6 +137,7 @@ const loadDetailedLessons = async () => {
     import("./lessons/microbiology/microbiology-batch-02-100.js"),
     import("./lessons/microbiology/microbiology-batch-03-100.js"),
     import("./lessons/microbiology/microbiology-batch-04-100.js"),
+    import("./lessons/biochemistry/biochemistry-batch-05-100.js"),
   ]);
 
   const lessons = [
@@ -159,6 +160,7 @@ const loadDetailedLessons = async () => {
     ...(batch02.microbiologyBatch02Lessons || []),
     ...(batch03.microbiologyBatch03Lessons || []),
     ...(batch04.microbiologyBatch04Lessons || []),
+    ...(batch05.biochemistryBatch05Lessons || []),
   ].filter(Boolean);
 
   const scientificDiagramRules = [
