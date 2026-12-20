@@ -889,7 +889,7 @@ const topics = [
   },
   {
     "courseCode": "MIC502",
-    "courseTitle": "Advanced Medical Microbiology and Clinical Research",
+    "courseTitle": "Advanced Medical and Clinical Microbiology",
     "academicLevel": "500L–600L",
     "title": "Antimicrobial Resistance in Clinical Practice",
     "focus": "Connect susceptibility phenotypes, resistance mechanisms, antimicrobial exposure and clinical outcomes while accounting for breakpoint version, specimen quality and confounding.",
@@ -898,7 +898,7 @@ const topics = [
   },
   {
     "courseCode": "MIC502",
-    "courseTitle": "Advanced Medical Microbiology and Clinical Research",
+    "courseTitle": "Advanced Medical and Clinical Microbiology",
     "academicLevel": "500L–600L",
     "title": "Research Priorities in Medical Microbiology",
     "focus": "Develop clinically relevant research priorities by integrating disease burden, diagnostic gaps, pathogen evolution, feasibility, equity and implementation evidence.",
